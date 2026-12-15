@@ -1,4 +1,5 @@
-// Persist YoWASP's .wasm/.tar downloads (~85 MB) in Cache Storage so later visits skip them.
+// Persist YoWASP's .wasm/.tar downloads in Cache Storage (Yosys ~18 MB + nextpnr ~6 MB sent
+// gzip-compressed; ~85 + ~20 MB unpacked) so later visits skip them.
 // MUST be imported before @yowasp/yosys: the package captures globalThis.fetch when it loads.
 // Production only: built asset URLs are content-hashed, so a URL never changes meaning.
 // (Dev URLs are not hashed, so caching them could serve stale files.)

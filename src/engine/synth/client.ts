@@ -1,15 +1,17 @@
 // Main-thread client for the engine worker (one worker, reused by synthesize and placeAndRoute).
 import type {
   AnalysisResult,
+  EngineTool,
   FlowOptions,
   PnrResult,
   SynthProgress,
   SynthResult,
 } from '../../shared/types.ts'
-import type { ToolName, WorkerRequest, WorkerResponse } from './protocol.ts'
+import { createLoader } from './loader.ts'
+import type { RunRequest, ToolName, WorkerRequest, WorkerResponse } from './protocol.ts'
 
 interface Pending {
-  resolve: (r: SynthResult | PnrResult | AnalysisResult) => void
+  resolve: (r: SynthResult | PnrResult | AnalysisResult | boolean) => void
   reject: (e: Error) => void
 }
 
@@ -23,11 +25,33 @@ export function setToolProgress(tool: ToolName, cb: SynthProgress | undefined): 
   progressCb[tool] = cb
 }
 
+/** A request without its id (distributes over the union). */
+type NoId<T> = T extends unknown ? Omit<T, 'id'> : never
+
+function post(req: NoId<WorkerRequest>): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const id = nextId++
+    pending.set(id, { resolve, reject })
+    getWorker().postMessage({ ...req, id } as WorkerRequest)
+  })
+}
+
+/** One shared promise per tool on this side too, so repeated preload() calls post one message. */
+const preloads = createLoader<EngineTool>(async (tool) => {
+  if (!(await post({ kind: 'preload', tool }))) throw new Error(`preload ${tool} failed`)
+})
+
+/** PreloadFn: download + compile `tool` in the worker. Never rejects. */
+export function preloadTool(tool: EngineTool): Promise<boolean> {
+  return preloads.ensure(tool)
+}
+
 function failAll(err: Error): void {
   for (const p of pending.values()) p.reject(err)
   pending.clear()
   worker?.terminate()
   worker = undefined // next call starts a fresh worker
+  preloads.reset() // ...which has loaded nothing yet
 }
 
 function getWorker(): Worker {
@@ -43,6 +67,7 @@ function getWorker(): Worker {
     if (!p) return
     pending.delete(msg.id)
     if (msg.type === 'result') p.resolve(msg.result)
+    else if (msg.type === 'preloaded') p.resolve(msg.ok)
     else p.reject(new Error(msg.message))
   }
   w.onerror = (ev) => {
@@ -62,17 +87,13 @@ export function request(
   opts?: FlowOptions,
 ): Promise<AnalysisResult>
 export function request(
-  kind: WorkerRequest['kind'],
+  kind: RunRequest['kind'],
   source: string,
   top?: string,
   opts?: FlowOptions,
 ): Promise<SynthResult | PnrResult | AnalysisResult> {
-  return new Promise((resolve, reject) => {
-    const id = nextId++
-    pending.set(id, { resolve, reject })
-    const req: WorkerRequest = { id, kind, source }
-    if (top !== undefined) req.top = top
-    if (opts !== undefined) req.opts = { ...opts } // plain object for structured clone
-    getWorker().postMessage(req)
-  })
+  const req: Omit<RunRequest, 'id'> = { kind, source }
+  if (top !== undefined) req.top = top
+  if (opts !== undefined) req.opts = { ...opts } // plain object for structured clone
+  return post(req) as Promise<SynthResult | PnrResult | AnalysisResult>
 }
