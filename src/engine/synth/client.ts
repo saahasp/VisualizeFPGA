@@ -1,9 +1,9 @@
 // Main-thread client for the engine worker (one worker, reused by synthesize and placeAndRoute).
-import type { PnrResult, SynthProgress, SynthResult } from '../../shared/types.ts'
+import type { AnalysisResult, PnrResult, SynthProgress, SynthResult } from '../../shared/types.ts'
 import type { ToolName, WorkerRequest, WorkerResponse } from './protocol.ts'
 
 interface Pending {
-  resolve: (r: SynthResult | PnrResult) => void
+  resolve: (r: SynthResult | PnrResult | AnalysisResult) => void
   reject: (e: Error) => void
 }
 
@@ -49,11 +49,12 @@ function getWorker(): Worker {
 
 export function request(kind: 'synth', source: string, top?: string): Promise<SynthResult>
 export function request(kind: 'pnr', source: string, top?: string): Promise<PnrResult>
+export function request(kind: 'analysis', source: string, top?: string): Promise<AnalysisResult>
 export function request(
   kind: WorkerRequest['kind'],
   source: string,
   top?: string,
-): Promise<SynthResult | PnrResult> {
+): Promise<SynthResult | PnrResult | AnalysisResult> {
   return new Promise((resolve, reject) => {
     const id = nextId++
     pending.set(id, { resolve, reject })
