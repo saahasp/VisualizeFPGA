@@ -34,6 +34,8 @@ Read `SPEC.md` and `src/shared/types.ts` before writing code.
 ## Definition of done
 
 1. `npm test`, `npm run build`, and `npm run lint` all pass with no errors.
+   Browser features must also be checked in **both** `npm run dev` and a production build (`npm run build` +
+   `npx vite preview`): dev-only bundling problems (e.g. Vite pre-bundling a WASM package) don't show up in tests.
 2. Works on all five example designs in `examples/` (tests prove it, not claims).
 3. Contracts in `src/shared/` unchanged (or a change was approved by the lead).
 4. Report: what was done, what was verified (commands + results), what's blocked. Keep it short.

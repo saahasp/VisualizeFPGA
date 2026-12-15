@@ -5,8 +5,9 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   worker: { format: 'es' },
-  // YoWASP locates its .wasm/.tar files via import.meta.url; pre-bundling breaks that in dev.
-  optimizeDeps: { exclude: ['@yowasp/yosys'] },
+  // YoWASP packages locate their .wasm/.tar files via import.meta.url; pre-bundling breaks that in dev
+  // (the bundle ends up importing every file in .vite/deps). Add every @yowasp/* package here.
+  optimizeDeps: { exclude: ['@yowasp/yosys', '@yowasp/nextpnr-ice40'] },
   test: {
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
     environment: 'node',

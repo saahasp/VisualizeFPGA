@@ -118,7 +118,8 @@ raw output). Strip ANSI, parse `design.sv:<line>:` into `SynthError.line`. Yosys
 
 ## Integration notes (Phase 2)
 
-- Vite must not pre-bundle `@yowasp/yosys` (`optimizeDeps.exclude` in `vite.config.ts`). Pre-bundling
+- Vite must not pre-bundle **any** `@yowasp/*` package (`optimizeDeps.exclude` in `vite.config.ts`; currently
+  `@yowasp/yosys` and `@yowasp/nextpnr-ice40`). Pre-bundling
   breaks the package's `import.meta.url` asset lookup, and the worker fails with a MIME-type error in dev.
 - Run Yosys with `-q -l yosys.log`. Without `-q`, ABC's console output crashes the WASM build
   (`WebAssembly.Exception`). The full log is read back from the virtual file instead.
