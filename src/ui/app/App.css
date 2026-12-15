@@ -68,7 +68,6 @@
   width: 90px;
 }
 .cycle {
-  margin-left: auto;
   color: #9fb3c8;
   font-variant-numeric: tabular-nums;
 }
@@ -389,4 +388,23 @@
   background: #ffc94d;
   width: 3px !important;
   margin-left: 3px;
+}
+
+/* Phase 7: background download status */
+.tool-status {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  color: #8fa3b8;
+  white-space: nowrap;
+}
+.tool-status .tool-downloading {
+  color: #9cc7f5;
+}
+.tool-status .tool-ready {
+  color: #7fd19b;
+}
+.tool-status .tool-failed {
+  color: #ffb86b;
 }
