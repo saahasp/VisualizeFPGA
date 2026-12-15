@@ -225,3 +225,27 @@
 .wv-group-band {
   fill: #1a2533;
 }
+.wv-cursor-past {
+  stroke: #6fb7ff;
+  stroke-width: 2;
+}
+.wv-marker {
+  cursor: pointer;
+  stroke: #0d1520;
+  stroke-width: 1;
+}
+.wv-marker-pass {
+  fill: #3fbf6f;
+}
+.wv-marker-fail {
+  fill: #ff5c6c;
+}
+.wv-marker:hover {
+  stroke: #fff;
+}
+.wv-marker-line {
+  stroke: #ff5c6c;
+  stroke-opacity: 0.35;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}

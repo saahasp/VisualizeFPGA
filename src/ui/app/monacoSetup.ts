@@ -26,3 +26,26 @@ self.MonacoEnvironment = { getWorker: () => new EditorWorker() }
 loader.config({ monaco })
 
 export { monaco }
+
+// Phase 9: the testbench language (SPEC.md § Phase 9).
+export const TB_LANGUAGE = 'fpga-testbench'
+monaco.languages.register({ id: TB_LANGUAGE, extensions: ['.tb'] })
+monaco.languages.setLanguageConfiguration(TB_LANGUAGE, { comments: { lineComment: '#' } })
+monaco.languages.setMonarchTokensProvider(TB_LANGUAGE, {
+  tokenizer: {
+    root: [
+      [/(#|\/\/).*$/, 'comment'],
+      [/"[^"]*"?/, 'string'],
+      [/\b(set|step|reset|check|expect)\b/, 'keyword'],
+      [/\d+'[bB][01xX?_]+/, 'number'],
+      [/\d+'[hH][0-9a-fA-FxX?_]+/, 'number'],
+      [/\d+'[dD][0-9_]+/, 'number'],
+      [/0[xX][0-9a-fA-FxX?_]+/, 'number.hex'],
+      [/0[bB][01xX?_]+/, 'number'],
+      [/-?\d[\d_]*/, 'number'],
+      [/==|!=|=/, 'operator'],
+      [/;/, 'delimiter'],
+      [/[A-Za-z_][\w$]*/, 'identifier'],
+    ],
+  },
+})

@@ -87,3 +87,25 @@ describe('share links', () => {
     expect(fromBase64Url('a+b')).toBeNull()
   })
 })
+
+describe('share links: testbench (Phase 9)', () => {
+  it('round-trips tb; links without it still load', async () => {
+    const src = EXAMPLES[0].source
+    const tb = 'set a = 1\nset b = 1\ncheck y == 0 "broken on purpose"\n'
+    expect(await decodeShareHash(await encodeShareHash({ src, tb }))).toEqual({ kind: 'source', src, tb })
+    expect(await decodeShareHash(await encodeShareHash({ src }))).toEqual({ kind: 'source', src })
+  })
+
+  it('ignores a non-string tb', async () => {
+    const json = JSON.stringify({ src: 'module m; endmodule', tb: 42 })
+    const bytes = new Uint8Array(
+      await new Response(
+        new Blob([new TextEncoder().encode(json)]).stream().pipeThrough(new CompressionStream('deflate-raw')),
+      ).arrayBuffer(),
+    )
+    expect(await decodeShareHash(`#v1/${toBase64Url(bytes)}`)).toEqual({
+      kind: 'source',
+      src: 'module m; endmodule',
+    })
+  })
+})

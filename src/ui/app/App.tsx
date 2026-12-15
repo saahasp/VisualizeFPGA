@@ -15,28 +15,35 @@ import type {
   RenderEvent,
   Simulator,
   SynthError,
+  TbCheck,
+  TbError,
+  TestbenchResult,
   Trace,
-  TraceRecorder,
   YosysNetlist,
 } from '../../shared/types.ts'
 import { ChipView } from '../chip/index.ts'
 import { FsmdView } from '../fsmd/index.ts'
 import { CircuitView } from '../render/index.ts'
-import { WaveformView } from '../wave/index.ts'
+import { WaveformView, type WaveMarker } from '../wave/index.ts'
 import {
   analyzeDesign,
   createTraceRecorder,
   createIce40Simulator,
   createSimulator,
   hasPreload,
+  hasTestbenchRunner,
+  parseTestbench,
   placeAndRoute,
   preload,
+  runTestbench,
   setPnrProgress,
   setSynthProgress,
   synthesize,
 } from './engine.ts'
 import { planFlows, type FlowRequest } from './flows.ts'
 import { bitsToNumber, bitsToString, toggleBit } from './logic.ts'
+import { defaultTestbench, describeCheck, lineStatus, STARTER_TESTBENCH, summarize } from './testbench.ts'
+import { MAX_SAMPLES, Timeline, type Action } from './timeline.ts'
 import { cellLines, instanceLines, pickHierarchy, validCollapsed } from './sourceLink.ts'
 import { loadExampleLayout } from '../render/exampleLayouts.ts'
 import { findInstance, instanceTitle } from '../render/hierarchy.ts'
@@ -163,9 +170,6 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** Everything the user does to the simulators; replayed on the iCE40 sim if it arrives late. */
-type Action = { t: 'set'; port: string; value: Logic[] } | { t: 'step' } | { t: 'reset' }
-
 interface Snapshot {
   values: ReadonlyMap<BitId, Logic>
   /** Values before the last clock step (only right after a step), for the FSM-D transition animation. */
@@ -179,13 +183,15 @@ interface Snapshot {
 
 const DEFAULT_EXAMPLE = 'counter4'
 const DEFAULT_SOURCE = EXAMPLES.find((e) => e.name === DEFAULT_EXAMPLE)!.source
-const EMPTY: Snapshot = { values: new Map(), iceValues: new Map(), ports: {}, cycle: 0, mismatch: [] }
+const TB_LANGUAGE = 'fpga-testbench' // registered in monacoSetup.ts
+type EditorTab = 'source' | 'tb'
 
-function applyAction(sim: Simulator, a: Action) {
-  if (a.t === 'set') sim.setInput(a.port, a.value)
-  else if (a.t === 'step') sim.step()
-  else sim.reset()
+/** Latest testbench run. `stale`: the trace no longer holds its samples (changed afterwards). */
+interface TbRun {
+  result: TestbenchResult
+  stale: boolean
 }
+const EMPTY: Snapshot = { values: new Map(), iceValues: new Map(), ports: {}, cycle: 0, mismatch: [] }
 
 function outputMismatch(gate: Simulator, ice: Simulator): string[] {
   const g = gate.getOutputs()
@@ -233,8 +239,16 @@ export function App() {
   const [pnrDownloadPct, setPnrDownloadPct] = useState<number | null>(null)
   const [analysis, setAnalysis] = useState<AnalysisState>({ status: 'idle' })
   const [trace, setTrace] = useState<Trace | null>(null)
-  /** Waveform cursor; null = follow the latest sample. */
-  const [waveCursor, setWaveCursor] = useState<number | null>(null)
+  /** Time travel: the sample being viewed; null = live (follow the latest sample). */
+  const [viewing, setViewing] = useState<number | null>(null)
+  /** "Continued from cycle N…" after acting while viewing the past. */
+  const [travelNote, setTravelNote] = useState<string | null>(null)
+  const [editorTab, setEditorTab] = useState<EditorTab>('source')
+  const [tbText, setTbText] = useState(() => defaultTestbench(DEFAULT_SOURCE))
+  const [tbRun, setTbRun] = useState<TbRun | null>(null)
+  /** Testbench line of the result the user clicked (highlighted in the testbench editor). */
+  const [tbActiveLine, setTbActiveLine] = useState<number | null>(null)
+  const [tbRunning, setTbRunning] = useState(false)
   const [waveOpen, setWaveOpen] = useState(true)
   const [waveHeight, setWaveHeight] = useState(220)
 
@@ -251,28 +265,26 @@ export function App() {
     setTools((s) => (s[t].state === 'ready' ? s : { ...s, [t]: { state: 'downloading', pct } }))
   }, [])
 
-  const simRef = useRef<Simulator | null>(null)
-  const iceRef = useRef<Simulator | null>(null)
-  /** Actions since the gate sim was created, while the iCE40 sim isn't ready yet. */
-  const pendingActions = useRef<Action[] | null>(null)
-  const recRef = useRef<TraceRecorder | null>(null)
+  /** Both simulators, the waveform recorder and time travel (src/ui/app/timeline.ts). */
+  const tlRef = useRef<Timeline | null>(null)
   const editorRef = useRef<MonacoEditor | null>(null)
+  const tbEditorRef = useRef<MonacoEditor | null>(null)
+  const tbDecorations = useRef<ReturnType<MonacoEditor['createDecorationsCollection']> | null>(null)
+  const [tbEditorReady, setTbEditorReady] = useState(false)
   const [monaco, setMonaco] = useState<Monaco | null>(null)
   const requestId = useRef(0)
   /** Collapsed paths to apply to the next synthesized design (from a link, or [] for a new design). */
   const pendingCollapsed = useRef<string[] | null>(null)
   const decorations = useRef<ReturnType<MonacoEditor['createDecorationsCollection']> | null>(null)
 
-  /** Re-read both simulators. `sample` records a waveform sample; `stepped` keeps the old values. */
-  const refresh = useCallback((opts: { sample?: boolean; stepped?: boolean } = {}) => {
-    const sim = simRef.current
-    if (!sim) return setSnap(EMPTY)
-    const ice = iceRef.current
-    const rec = recRef.current
-    if (opts.sample && rec) {
-      rec.sample()
-      setTrace(rec.trace)
-    }
+  /** Re-read both simulators and the trace. `stepped` keeps the old values (FSM-D transition animation). */
+  const refresh = useCallback((opts: { stepped?: boolean } = {}) => {
+    const tl = tlRef.current
+    if (!tl) return setSnap(EMPTY)
+    const sim = tl.sim
+    const ice = tl.ice
+    setTrace(tl.trace)
+    setViewing(tl.viewing)
     setSnap((s) => ({
       values: new Map(sim.getWireValues()),
       previousValues: opts.stepped ? s.values : undefined,
@@ -300,9 +312,7 @@ export function App() {
           return
         }
         const ice = createIce40Simulator(r.design)
-        for (const a of pendingActions.current ?? []) applyAction(ice, a)
-        pendingActions.current = null
-        iceRef.current = ice
+        tlRef.current?.attachIce(ice)
         setChip({ design: r.design, sim: ice })
         setPnr({ status: 'ok', ...info(r) })
         refresh()
@@ -336,7 +346,7 @@ export function App() {
   )
 
   const runSynth = useCallback(
-    async (src: string, req: FlowRequest) => {
+    async (src: string, req: FlowRequest): Promise<boolean> => {
       const id = ++requestId.current
       setBusy(true)
       setRunning(false)
@@ -346,32 +356,31 @@ export function App() {
         const plan = planFlows(src, req)
         const pre = plan.kind === 'precomputed' ? plan.results : undefined
         const r = pre ? pre.synth : await synthesize(src, req.top, { frontend: req.frontend })
-        if (id !== requestId.current) return
+        if (id !== requestId.current) return false
         if (!pre) markReady('yosys')
         setLog(r.log)
         setSynthInfo(r.ok ? info(r) : { warnings: [] })
         if (!r.ok) {
           setErrors(r.errors.length ? r.errors : [{ message: 'Synthesis failed (no error message)' }])
-          return
+          return false
         }
         let sim: Simulator
         try {
           sim = createSimulator(r.netlist, r.top)
         } catch (e) {
           setErrors([{ message: `Simulator: ${errorMessage(e)}` }])
-          return
+          return false
         }
-        simRef.current = sim
-        iceRef.current = null
+        let rec = null
         try {
-          recRef.current = createTraceRecorder(sim, r.netlist, r.top)
+          rec = createTraceRecorder(sim, r.netlist, r.top, { maxSamples: MAX_SAMPLES })
         } catch (e) {
-          recRef.current = null
-          setTrace(null)
           console.error('Trace recorder failed', e)
         }
-        setWaveCursor(null)
-        pendingActions.current = []
+        tlRef.current = new Timeline(sim, rec)
+        setTravelNote(null)
+        setTbRun(null)
+        setTbActiveLine(null)
         setErrors([])
         setSelectedCell(null)
         setSelectedInst(null)
@@ -385,11 +394,13 @@ export function App() {
         setCollapsed((prev) => validCollapsed(hierarchy, wanted ?? prev))
         setDesign({ netlist: r.netlist, top: r.top, sim, source: src, hierarchy })
         setChip(null)
-        refresh({ sample: true })
+        refresh()
         void runPnr(src, r.top, req.frontend, id, pre?.pnr)
         void runAnalysis(src, r.top, req.frontend, id, pre?.analysis)
+        return true
       } catch (e) {
         if (id === requestId.current) setErrors([{ message: `Synthesis crashed: ${errorMessage(e)}` }])
+        return false
       } finally {
         if (id === requestId.current) setBusy(false)
       }
@@ -398,10 +409,10 @@ export function App() {
   )
 
   const flow: FlowRequest = { frontend, top: linkTop }
-  // Latest source/synth for the Ctrl+Enter editor command and the hash loader.
-  const latest = useRef({ source, runSynth, flow })
+  // Latest state for the Ctrl+Enter editor commands, the hash loader and runTests.
+  const latest = useRef({ source, runSynth, flow, tbText, design })
   useEffect(() => {
-    latest.current = { source, runSynth, flow }
+    latest.current = { source, runSynth, flow, tbText, design }
   })
 
   // Show the one-time ~18 MB Yosys download (cached by the browser afterwards).
@@ -479,6 +490,7 @@ export function App() {
         setFileName(null)
         setLinkTop(undefined)
         setSource(DEFAULT_SOURCE)
+        setTbText(defaultTestbench(DEFAULT_SOURCE))
         pendingCollapsed.current = []
         void latest.current.runSynth(DEFAULT_SOURCE, { frontend: flow.frontend })
       }
@@ -494,6 +506,7 @@ export function App() {
         setFileName(null)
         setLinkTop(undefined)
         setSource(ex.source)
+        setTbText(ex.testbench)
         pendingCollapsed.current = []
         void latest.current.runSynth(ex.source, { frontend: flow.frontend })
         return
@@ -505,6 +518,8 @@ export function App() {
       setFileName(ex ? null : 'shared design')
       setLinkTop(target.top)
       setSource(target.src)
+      setTbText(target.tb ?? defaultTestbench(target.src))
+      if (target.tb !== undefined) setEditorTab('tb')
       if (target.view) setView(target.view)
       if (target.frontend) setFrontend(target.frontend)
       pendingCollapsed.current = target.collapsed ?? []
@@ -515,22 +530,84 @@ export function App() {
     return () => window.removeEventListener('hashchange', load)
   }, [])
 
-  /** Apply one action to both simulators (lockstep), then refresh the views. */
+  /**
+   * Apply one action to both simulators (lockstep), then refresh the views. While viewing the past this
+   * continues from there: the later samples are dropped, and the UI says so.
+   */
   const perform = useCallback(
     (a: Action) => {
-      const sim = simRef.current
-      if (!sim) return
+      const tl = tlRef.current
+      if (!tl) return
       try {
-        applyAction(sim, a)
-        if (iceRef.current) applyAction(iceRef.current, a)
-        else pendingActions.current?.push(a)
+        const { continuedFrom: c } = tl.perform(a)
+        if (c) {
+          setTravelNote(
+            `Continued from cycle ${c.cycle} (sample #${c.sample}); ${c.dropped} later sample${c.dropped === 1 ? ' was' : 's were'} dropped.`,
+          )
+          // The run's later samples are gone: its markers no longer point anywhere.
+          setTbRun((r) =>
+            r && !r.stale && r.result.ok && r.result.checks.some((k) => k.sample > c.sample)
+              ? { ...r, stale: true }
+              : r,
+          )
+        }
       } catch (e) {
         setErrors([{ message: errorMessage(e) }])
       }
-      refresh({ sample: true, stepped: a.t === 'step' })
+      refresh({ stepped: a.t === 'step' })
     },
     [refresh],
   )
+
+  /** Time travel: show sample `i` everywhere (gates, FPGA, FSM-D, inputs/outputs). At the end = live. */
+  const viewSample = useCallback(
+    (i: number) => {
+      const tl = tlRef.current
+      if (!tl) return
+      setRunning(false)
+      setTravelNote(null)
+      tl.view(i)
+      refresh()
+    },
+    [refresh],
+  )
+
+  const backToLive = useCallback(() => {
+    tlRef.current?.live()
+    setTravelNote(null)
+    refresh()
+  }, [refresh])
+
+  /** Run the testbench on the current design (re-synthesizing first if the source was edited). */
+  const runTests = useCallback(async () => {
+    const { source: src, runSynth: synth, flow: fl, tbText: text, design: d } = latest.current
+    setTbRunning(true)
+    setEditorTab('tb')
+    try {
+      if (!d || d.source !== src) {
+        if (!(await synth(src, fl))) return
+      }
+      const tl = tlRef.current
+      if (!tl) return
+      setRunning(false)
+      setTravelNote(null)
+      setTbActiveLine(null)
+      let result: TestbenchResult
+      try {
+        result = tl.runTestbench(text, runTestbench)
+      } catch (e) {
+        result = { ok: false, errors: [{ line: 1, message: `Testbench crashed: ${errorMessage(e)}` }] }
+      }
+      setTbRun({ result, stale: false })
+      refresh()
+    } finally {
+      setTbRunning(false)
+    }
+  }, [refresh])
+  const runTestsRef = useRef(runTests)
+  useEffect(() => {
+    runTestsRef.current = runTests
+  })
 
   // Auto-run the clock.
   useEffect(() => {
@@ -592,14 +669,49 @@ export function App() {
   const onEditorMount: OnMount = (editor, m) => {
     editorRef.current = editor
     setMonaco(m)
-    editor.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.Enter, () => {
-      void latest.current.runSynth(editor.getValue(), latest.current.flow)
+    // addAction (not addCommand): keybindings stay per editor with two editors on the page.
+    editor.addAction({
+      id: 'fpga.synthesize',
+      label: 'Synthesize',
+      keybindings: [m.KeyMod.CtrlCmd | m.KeyCode.Enter],
+      run: () => void latest.current.runSynth(editor.getValue(), latest.current.flow),
     })
     decorations.current = editor.createDecorationsCollection()
     // Only the user's own cursor moves link to gates (not programmatic ones like loading a design).
     editor.onDidChangeCursorPosition((e) => {
       if (e.source === 'mouse' || e.source === 'keyboard') setCursorLine(e.position.lineNumber)
     })
+  }
+
+  const onTbEditorMount: OnMount = (editor, m) => {
+    tbEditorRef.current = editor
+    setMonaco(m)
+    editor.addAction({
+      id: 'fpga.runTests',
+      label: 'Run tests',
+      keybindings: [m.KeyMod.CtrlCmd | m.KeyCode.Enter],
+      run: () => void runTestsRef.current(),
+    })
+    tbDecorations.current = editor.createDecorationsCollection()
+    setTbEditorReady(true)
+  }
+
+  /** Show a testbench line: switch to the Testbench tab, scroll there and highlight it. */
+  const jumpToTbLine = (line: number) => {
+    setEditorTab('tb')
+    setTbActiveLine(line)
+    const ed = tbEditorRef.current
+    if (!ed) return
+    requestAnimationFrame(() => {
+      ed.revealLineInCenter(line)
+      ed.setPosition({ lineNumber: line, column: 1 })
+    })
+  }
+
+  /** A check result (row or waveform marker): jump to its moment and its line. */
+  const openCheck = (c: TbCheck) => {
+    if (tbRun && !tbRun.stale) viewSample(c.sample)
+    jumpToTbLine(c.line)
   }
 
   const jumpTo = (line: number) => {
@@ -622,6 +734,7 @@ export function App() {
     const ex = EXAMPLES.find((e) => e.name === name)
     if (!ex) return
     setExampleName(name)
+    setTbText(ex.testbench)
     setFileName(null)
     setUrlHash(exampleHash(name))
     loadSource(ex.source)
@@ -632,6 +745,7 @@ export function App() {
     const text = await file.text()
     setExampleName('')
     setFileName(file.name)
+    setTbText(STARTER_TESTBENCH)
     setUrlHash('')
     loadSource(text)
   }
@@ -645,11 +759,25 @@ export function App() {
   /** Copy a link to the current design (example link if it's an unmodified example in its defaults). */
   const copyLink = async () => {
     const ex = EXAMPLES.find((e) => e.name === exampleName)
+    const tbDefault = tbText === defaultTestbench(source)
     const plain =
-      ex && ex.source === source && view === 'gates' && frontend === 'auto' && !linkTop && !collapsed.size
+      ex &&
+      ex.source === source &&
+      view === 'gates' &&
+      frontend === 'auto' &&
+      !linkTop &&
+      !collapsed.size &&
+      tbDefault
     const hash = plain
       ? exampleHash(ex.name)
-      : await encodeShareHash({ src: source, top: linkTop, view, frontend, collapsed: [...collapsed] })
+      : await encodeShareHash({
+          src: source,
+          top: linkTop,
+          view,
+          frontend,
+          collapsed: [...collapsed],
+          tb: tbDefault ? undefined : tbText,
+        })
     setUrlHash(hash)
     if (await copyText(location.href)) {
       setCopied(true)
@@ -658,7 +786,7 @@ export function App() {
   }
 
   const toggleInput = (port: string, bit: number) => {
-    const cur = simRef.current?.getPortValues()[port]
+    const cur = tlRef.current?.sim.getPortValues()[port]
     if (cur) perform({ t: 'set', port, value: toggleBit(cur, bit) })
   }
 
@@ -686,7 +814,7 @@ export function App() {
   }
 
   const exportVcd = () => {
-    const rec = recRef.current
+    const rec = tlRef.current?.rec
     if (!rec || !design) return
     const url = URL.createObjectURL(new Blob([rec.toVcd()], { type: 'text/plain' }))
     const a = document.createElement('a')
@@ -817,6 +945,78 @@ export function App() {
     )
     if (lines.length) ed.revealLinesInCenterIfOutsideViewport(lines[0], lines[lines.length - 1])
   }, [selectionKey, monaco])
+
+  // Testbench problems: the last run's errors, else (as you type) the engine's parse errors.
+  const tbLiveErrors = useMemo<TbError[]>(() => {
+    if (!hasTestbenchRunner || !sim) return []
+    const p = parseTestbench(tbText, sim.ports)
+    return p.ok ? [] : p.errors
+  }, [tbText, sim])
+  const tbResult = tbRun?.result ?? null
+  const tbErrors: TbError[] = tbResult && !tbResult.ok ? tbResult.errors : tbLiveErrors
+  const tbChecks = useMemo(() => (tbResult?.ok ? tbResult.checks : []), [tbResult])
+
+  // Testbench editor: error underlines (like source errors) and ✓/✗ gutter marks per check line.
+  useEffect(() => {
+    const ed = tbEditorRef.current
+    const model = ed?.getModel()
+    if (!model || !monaco || !tbEditorReady) return
+    const lines = model.getLineCount()
+    const clamp = (l: number) => Math.min(Math.max(1, l), lines)
+    monaco.editor.setModelMarkers(
+      model,
+      'tb',
+      tbErrors.map((e) => {
+        const line = clamp(e.line)
+        return {
+          startLineNumber: line,
+          endLineNumber: line,
+          startColumn: e.col ?? 1,
+          endColumn: model.getLineMaxColumn(line),
+          message: e.message,
+          severity: monaco.MarkerSeverity.Error,
+        }
+      }),
+    )
+    const status = lineStatus(tbChecks)
+    tbDecorations.current?.set([
+      ...[...status].map(([l, st]) => ({
+        range: new monaco.Range(clamp(l), 1, clamp(l), 1),
+        options: {
+          glyphMarginClassName: `tb-glyph tb-glyph-${st}`,
+          glyphMarginHoverMessage: {
+            value: tbChecks
+              .filter((c) => c.line === l)
+              .map((c) => `${c.pass ? '✓' : '✗'} ${describeCheck(c)}`)
+              .join('\n\n'),
+          },
+          overviewRuler:
+            st === 'fail' ? { color: '#ff5c6c', position: monaco.editor.OverviewRulerLane.Left } : undefined,
+        },
+      })),
+      ...(tbActiveLine !== null
+        ? [
+            {
+              range: new monaco.Range(clamp(tbActiveLine), 1, clamp(tbActiveLine), 1),
+              options: { isWholeLine: true, className: 'tb-active-line' },
+            },
+          ]
+        : []),
+    ])
+  }, [tbErrors, tbChecks, tbActiveLine, monaco, tbEditorReady])
+
+  const waveMarkers = useMemo<WaveMarker[]>(
+    () =>
+      tbRun && !tbRun.stale
+        ? tbChecks.map((c, i) => ({
+            id: i,
+            sample: c.sample,
+            pass: c.pass,
+            label: `${c.pass ? '✓' : '✗'} line ${c.line}: ${c.message ? `${c.message} — ` : ''}${describeCheck(c)}`,
+          }))
+        : [],
+    [tbRun, tbChecks],
+  )
 
   const selectedInstInfo = useMemo(() => {
     if (!design || !selectedInst) return null
@@ -980,8 +1180,11 @@ export function App() {
             </span>
           ))}
         </span>
-        <span className="cycle">
-          cycle <b>{snap.cycle}</b>
+        <span
+          className={`cycle${viewing !== null ? ' past' : ''}`}
+          title={viewing !== null ? 'Viewing the past' : undefined}
+        >
+          {viewing !== null && '⏪ '}cycle <b>{snap.cycle}</b>
         </span>
       </header>
 
@@ -995,7 +1198,51 @@ export function App() {
       )}
       <div className="main">
         <section className="left">
-          <div className="editor">
+          <div className="editor-tabs" role="tablist" aria-label="Editor">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorTab === 'source'}
+              className={editorTab === 'source' ? 'on' : ''}
+              onClick={() => setEditorTab('source')}
+            >
+              Design
+              {allErrors.length > 0 && <span className="warn">!</span>}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorTab === 'tb'}
+              className={editorTab === 'tb' ? 'on' : ''}
+              onClick={() => setEditorTab('tb')}
+              title="Testbench: set / step / reset / check"
+            >
+              Testbench
+              {tbResult?.ok && (
+                <span className={`tb-count ${tbResult.failed ? 'fail' : 'pass'}`}>
+                  {tbResult.failed ? `✗${tbResult.failed}` : `✓${tbResult.passed}`}
+                </span>
+              )}
+              {tbErrors.length > 0 && <span className="warn">!</span>}
+            </button>
+            <span className="tab-spacer" />
+            <button
+              type="button"
+              className="btn primary small"
+              disabled={tbRunning || busy || !design}
+              onClick={() => void runTests()}
+              title="Run the testbench on the design (Ctrl/Cmd+Enter in the testbench editor)"
+            >
+              {tbRunning ? (
+                <>
+                  <span className="spinner" /> Running…
+                </>
+              ) : (
+                '▶ Run tests'
+              )}
+            </button>
+          </div>
+          <div className={`editor${editorTab === 'source' ? '' : ' view-hidden'}`}>
             <Suspense fallback={<div className="placeholder">Loading editor…</div>}>
               <EditorPane
                 language="systemverilog"
@@ -1003,11 +1250,95 @@ export function App() {
                 value={source}
                 onChange={(v) => setSource(v ?? '')}
                 onMount={onEditorMount}
-                options={{ minimap: { enabled: false }, fontSize: 13, scrollBeyondLastLine: false }}
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 13,
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                }}
               />
             </Suspense>
           </div>
-          <div className={`errors${allErrors.length ? ' has-errors' : ''}`}>
+          <div className={`editor${editorTab === 'tb' ? '' : ' view-hidden'}`}>
+            <Suspense fallback={<div className="placeholder">Loading editor…</div>}>
+              <EditorPane
+                path="testbench.tb"
+                language={TB_LANGUAGE}
+                theme="vs-dark"
+                value={tbText}
+                onChange={(v) => setTbText(v ?? '')}
+                onMount={onTbEditorMount}
+                options={{
+                  minimap: { enabled: false },
+                  fontSize: 13,
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                  glyphMargin: true,
+                }}
+              />
+            </Suspense>
+          </div>
+          {editorTab === 'tb' && (
+            <div
+              className={`errors tb-results${tbErrors.length || (tbResult?.ok && tbResult.failed) ? ' has-errors' : ''}`}
+            >
+              <div className="errors-head">
+                {tbErrors.length
+                  ? `${tbErrors.length} testbench error${tbErrors.length > 1 ? 's' : ''}`
+                  : tbResult?.ok
+                    ? summarize(tbResult)
+                    : 'Not run yet'}
+                {tbResult?.ok && (
+                  <span className="muted">
+                    {' '}
+                    · {tbResult.cycles} cycle{tbResult.cycles === 1 ? '' : 's'}
+                    {tbRun?.stale ? ' · trace changed since the run' : ''}
+                  </span>
+                )}
+                {design && design.source !== source && (
+                  <span className="muted"> · design edited: Run tests synthesizes first</span>
+                )}
+              </div>
+              <ul>
+                {tbErrors.map((e, i) => (
+                  <li key={`e${i}`}>
+                    <button type="button" className="err-line" onClick={() => jumpToTbLine(e.line)}>
+                      line {e.line}
+                    </button>
+                    <span>{e.message}</span>
+                  </li>
+                ))}
+                {!tbErrors.length &&
+                  tbChecks.map((c, i) => (
+                    <li key={i} className={`tb-row${c.pass ? ' pass' : ' fail'}`}>
+                      <button
+                        type="button"
+                        className="tb-row-btn"
+                        onClick={() => openCheck(c)}
+                        title={
+                          tbRun?.stale
+                            ? 'Show this line (the trace changed since the run, so its moment is gone)'
+                            : `Jump to cycle ${c.cycle} (sample #${c.sample})`
+                        }
+                      >
+                        <span className="tb-mark">{c.pass ? '✓' : '✗'}</span>
+                        <span className="err-line">line {c.line}</span>
+                        <span className="tb-msg">
+                          {c.message && <b>{c.message} </b>}
+                          <span className={c.message ? 'muted' : ''}>{describeCheck(c)}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                {!tbErrors.length && tbResult?.ok && !tbChecks.length && (
+                  <li className="muted">The testbench ran but has no check/expect lines.</li>
+                )}
+              </ul>
+            </div>
+          )}
+          <div
+            className={`errors${allErrors.length ? ' has-errors' : ''}${editorTab === 'source' ? '' : ' view-hidden'}`}
+          >
             <div className="errors-head">
               {allErrors.length ? `${allErrors.length} error${allErrors.length > 1 ? 's' : ''}` : 'No errors'}
               {allWarnings.length > 0 && (
@@ -1153,6 +1484,31 @@ export function App() {
               </div>
             )}
           </div>
+          {viewing !== null && trace && (
+            <div
+              className="travel-banner"
+              role="status"
+              title="Changing an input or stepping continues from this moment and drops the later samples."
+            >
+              <span>
+                ⏪ Viewing cycle <b>{trace.samples[viewing]?.cycle ?? '?'}</b>{' '}
+                <span className="muted">
+                  · sample {viewing}/{trace.samples.length - 1} · inputs or Step continue from here
+                </span>
+              </span>
+              <button type="button" className="btn small" onClick={backToLive}>
+                Back to live
+              </button>
+            </div>
+          )}
+          {travelNote && viewing === null && (
+            <div className="travel-banner note" role="status">
+              <span>{travelNote}</span>
+              <button type="button" className="link" onClick={() => setTravelNote(null)} aria-label="Dismiss">
+                ×
+              </button>
+            </div>
+          )}
           {trace && (
             <div className={`wave-panel${waveOpen ? '' : ' closed'}`}>
               {waveOpen && (
@@ -1174,10 +1530,15 @@ export function App() {
                   <WaveformView
                     trace={trace}
                     fsms={fsms}
-                    cursor={waveCursor ?? Math.max(0, trace.samples.length - 1)}
-                    onCursorChange={(i) => setWaveCursor(i >= trace.samples.length - 1 ? null : i)}
+                    cursor={viewing ?? Math.max(0, trace.samples.length - 1)}
+                    onCursorChange={viewSample}
                     onExportVcd={exportVcd}
                     hierarchy={design?.hierarchy}
+                    markers={waveMarkers}
+                    onMarkerClick={(m) => {
+                      const c = tbChecks[m.id]
+                      if (c) openCheck(c)
+                    }}
                   />
                 </div>
               )}

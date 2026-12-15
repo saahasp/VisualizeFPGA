@@ -408,3 +408,133 @@
 .tool-status .tool-failed {
   color: #ffb86b;
 }
+
+/* Phase 9: editor tabs, testbench results, time travel */
+.editor-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px 0;
+  border-bottom: 1px solid #1f2a36;
+  background: #111821;
+}
+.editor-tabs [role='tab'] {
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: #8a9db1;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.editor-tabs [role='tab'].on {
+  background: #1e1e1e;
+  border-color: #2a3746;
+  color: #fff;
+}
+.editor-tabs .warn {
+  color: #ff8a95;
+  font-weight: 700;
+}
+.tab-spacer {
+  flex: 1;
+}
+.btn.small {
+  height: 24px;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+.tb-count {
+  font-size: 11px;
+  font-weight: 700;
+}
+.tb-count.pass {
+  color: #3fbf6f;
+}
+.tb-count.fail {
+  color: #ff5c6c;
+}
+.tb-results {
+  max-height: 40%;
+}
+.errors.tb-results:not(.has-errors) .errors-head {
+  color: #7fd19b;
+}
+.errors li.tb-row {
+  padding: 0;
+}
+.tb-row-btn {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 10px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tb-row-btn:hover {
+  background: #17212d;
+}
+.tb-row-btn .err-line {
+  text-decoration: none;
+}
+.tb-mark {
+  flex: none;
+  width: 12px;
+  font-weight: 700;
+}
+.tb-row.pass .tb-mark {
+  color: #3fbf6f;
+}
+.tb-row.fail .tb-mark,
+.tb-row.fail .tb-msg {
+  color: #ff8a95;
+}
+.tb-msg .muted {
+  color: #8a9db1;
+}
+.tb-glyph {
+  text-align: center;
+  font-weight: 700;
+}
+.tb-glyph-pass::before {
+  content: '✓';
+  color: #3fbf6f;
+}
+.tb-glyph-fail::before {
+  content: '✗';
+  color: #ff5c6c;
+}
+.tb-active-line {
+  background: rgba(111, 183, 255, 0.18);
+}
+.travel-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+  border-top: 1px solid #2e5a8a;
+  background: #13263d;
+  color: #cfe4ff;
+  font-size: 13px;
+}
+.travel-banner .btn {
+  margin: 0 0 0 auto;
+}
+.travel-banner.note {
+  border-top-color: #5a4a1f;
+  background: #2a2412;
+  color: #f2d27a;
+}
+.cycle.past,
+.cycle.past b {
+  color: #6fb7ff;
+}

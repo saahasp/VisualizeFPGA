@@ -26,6 +26,18 @@ export interface WaveformViewExtraProps {
   onExportVcd?: () => void
   /** Module tree: hierarchical signals (e.g. `bit_slice[0].u_fa.a`) are grouped under instance rows. */
   hierarchy?: HierarchyNode
+  /** Phase 9: testbench checks, drawn on the ruler (green pass / red fail); clicking one jumps to it. */
+  markers?: readonly WaveMarker[]
+  onMarkerClick?: (m: WaveMarker) => void
+}
+
+export interface WaveMarker {
+  sample: number
+  pass: boolean
+  /** Tooltip, e.g. "line 4: expected 4'b0100, got 4'b0000 at cycle 7". */
+  label: string
+  /** Opaque id for the app (e.g. the check's index). */
+  id: number
 }
 
 type Layout = {
@@ -43,6 +55,8 @@ export function WaveformView({
   onCursorChange,
   onExportVcd,
   hierarchy,
+  markers,
+  onMarkerClick,
 }: WaveformViewProps & WaveformViewExtraProps) {
   const n = trace.samples.length
   const [px, setPx] = useState(16)
@@ -88,6 +102,15 @@ export function WaveformView({
     const el = scrollRef.current
     if (el && following) el.scrollLeft = el.scrollWidth
   }, [n, following, px])
+
+  // Jumping to a sample outside the visible window (e.g. a check marker): scroll it into view.
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el || following || cur < 0) return
+    const x = cur * px
+    if (x < el.scrollLeft || x + px > el.scrollLeft + el.clientWidth)
+      el.scrollLeft = Math.max(0, x - el.clientWidth / 2)
+  }, [cur, following, px])
 
   const total = Math.max(n * px, 1)
   const first = Math.floor(scrollLeft / px) - 1
@@ -157,6 +180,10 @@ export function WaveformView({
   const cursorX = cur >= 0 ? cur * px + px / 2 - scrollLeft : null
   const sample = cur >= 0 ? trace.samples[cur] : null
   const ticks = rulerTicks(trace, first, last, px)
+  // Failures drawn last (on top); only markers inside the drawn window.
+  const visibleMarkers = (markers ?? [])
+    .filter((m) => m.sample >= Math.max(0, first) && m.sample <= last && m.sample < n)
+    .sort((a, b) => Number(b.pass) - Number(a.pass))
 
   return (
     <div className="wv-root">
@@ -233,6 +260,24 @@ export function WaveformView({
             ))}
           </g>
           {cursorX !== null && <line x1={cursorX} x2={cursorX} y1={0} y2={20} className="wv-cursor" />}
+          <g transform={`translate(${-scrollLeft},0)`}>
+            {visibleMarkers.map((m) => {
+              const x = m.sample * px + px / 2
+              return (
+                <path
+                  key={m.id}
+                  d={`M${x - 5},4 L${x + 5},4 L${x},13 Z`}
+                  className={`wv-marker ${m.pass ? 'wv-marker-pass' : 'wv-marker-fail'}`}
+                  onPointerDown={(e) => {
+                    e.stopPropagation()
+                    onMarkerClick?.(m)
+                  }}
+                >
+                  <title>{m.label}</title>
+                </path>
+              )
+            })}
+          </g>
         </svg>
       </div>
 
@@ -335,9 +380,27 @@ export function WaveformView({
                     />
                   ),
                 )}
+                {visibleMarkers
+                  .filter((m) => !m.pass)
+                  .map((m) => (
+                    <line
+                      key={m.id}
+                      x1={m.sample * px + px / 2}
+                      x2={m.sample * px + px / 2}
+                      y1={0}
+                      y2={height}
+                      className="wv-marker-line"
+                    />
+                  ))}
               </g>
               {cursorX !== null && (
-                <line x1={cursorX} x2={cursorX} y1={0} y2={height} className="wv-cursor" />
+                <line
+                  x1={cursorX}
+                  x2={cursorX}
+                  y1={0}
+                  y2={height}
+                  className={`wv-cursor${following ? '' : ' wv-cursor-past'}`}
+                />
               )}
             </svg>
           </div>
