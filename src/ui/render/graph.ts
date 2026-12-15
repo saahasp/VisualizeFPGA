@@ -90,11 +90,38 @@ const ROOT_OPTIONS: Record<string, string> = {
   'elk.spacing.nodeNode': '28',
   'elk.spacing.edgeEdge': '10',
   'elk.spacing.edgeNode': '14',
-  'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
   'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
   'elk.layered.mergeEdges': 'false',
   'elk.padding': '[top=24,left=24,bottom=24,right=24]',
 }
+
+/**
+ * Phase 8: NETWORK_SIMPLEX node placement gives the tidiest drawings but its time is erratic in the browser
+ * (gcd, 134 nodes: 1.3 s; cpu8, 185 nodes: 5.4 s; mult16: stack overflow) while BRANDES_KOEPF stays fast
+ * (gcd 0.12 s, mult8 0.44 s). Above BIG_GRAPH_NODES also cut crossing-minimization effort (thoroughness 1).
+ */
+export const SIMPLEX_MAX_NODES = 100
+export const BIG_GRAPH_NODES = 600
+
+export function sizeOptions(nodeCount: number): Record<string, string> {
+  if (nodeCount <= SIMPLEX_MAX_NODES) return { 'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX' }
+  return {
+    'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+    ...(nodeCount > BIG_GRAPH_NODES ? { 'elk.layered.thoroughness': '1' } : {}),
+  }
+}
+
+/**
+ * Size guard (Phase 8): above this many drawn gates the gate view asks before laying out. Measured in the
+ * production build (headless Chrome): mult8 (347 gates) 0.26 s, mult16 (1534) 0.6 s, mult24 (3504) 1.3 s
+ * of worker time, then ~4 / 11k / 26k SVG elements. Up to 1000 gates the drawing is ready within ~0.5 s,
+ * so it isn't worth a click.
+ */
+export const GATE_LIMIT = 1000
+
+/** Ask before drawing `gates` gates, when the user already approved drawing up to `approved`? */
+export const askBeforeDrawing = (gates: number, approved = 0): boolean =>
+  gates > Math.max(GATE_LIMIT, approved)
 
 function pinPort(nodeId: string, pin: string, g: PinGeom): ElkPort {
   // ELK port positions are the port's top-left corner; we use zero-size ports so x/y is the pin point.
@@ -309,11 +336,12 @@ export function netlistToElk(mod: YosysModule, opts: HierarchyOptions = {}): Elk
   const layoutOptions = hier
     ? {
         ...ROOT_OPTIONS,
+        ...sizeOptions(nodes.size),
         'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
         'elk.json.shapeCoords': 'ROOT',
         'elk.json.edgeCoords': 'ROOT',
       }
-    : ROOT_OPTIONS
+    : { ...ROOT_OPTIONS, ...sizeOptions(nodes.size) }
   return {
     graph: { id: 'root', layoutOptions, children, edges: elkEdges },
     nodes,
