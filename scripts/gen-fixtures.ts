@@ -1,5 +1,6 @@
 // Regenerate fixtures from examples/*.sv, following the runtime frontend policy (SPEC Phase 5):
-//   tests/fixtures/<name>.json               gate-level netlist (buildYosysScript, slang)
+//   tests/fixtures/<name>.json               gate-level netlist (buildYosysScript, slang; $scopeinfo removed)
+//   tests/fixtures/hierarchy/<name>.json     module instance tree (buildHierarchy, Phase 6)
 //   tests/fixtures/ice40/<name>.placed.json  nextpnr-ice40 placed netlist (slang)
 //   tests/fixtures/analysis/<name>.json      word-level FSM-D analysis (read_verilog, slang fallback)
 // Every netlist gets sortPortsBySource, like the engine does. Usage: npm run fixtures
@@ -14,9 +15,12 @@ import {
   ICE40_PLACED_FILE,
   ICE40_SYNTH_FILE,
 } from '../src/shared/ice40.ts'
+import { buildHierarchy, SCOPEINFO_CELL, stripMetadataCells } from '../src/shared/hierarchy.ts'
 import { parsePlacedDesign } from '../src/shared/placed.ts'
+import type { YosysNetlist } from '../src/shared/types.ts'
 import {
   buildYosysScript,
+  type GateMapping,
   isAllowedCell,
   sortPortsBySource,
   type SvFrontend,
@@ -27,6 +31,7 @@ import {
 const quiet = { stdout: () => {}, stderr: () => {}, fetchProgress: () => {} }
 mkdirSync('tests/fixtures/ice40', { recursive: true })
 mkdirSync('tests/fixtures/analysis', { recursive: true })
+mkdirSync('tests/fixtures/hierarchy', { recursive: true })
 
 type Files = Record<string, string>
 const yosys = async (script: string, source: string) =>
@@ -45,17 +50,30 @@ async function firstOk(frontends: SvFrontend[], run: (f: SvFrontend) => Promise<
   throw last
 }
 
+/** Gate-level netlist, ports sorted; undefined if a disallowed cell type remains. */
+async function gateNetlist(top: string, source: string, mapping: GateMapping) {
+  const out = await yosys(buildYosysScript(top, 'slang', mapping), source)
+  const json = JSON.parse(out[YOSYS_OUTPUT_FILE]) as YosysNetlist<string>
+  sortPortsBySource(json.modules[top])
+  const bad = Object.values(json.modules[top].cells).filter(
+    (c) => c.type !== SCOPEINFO_CELL && !isAllowedCell(c.type),
+  )
+  return bad.length ? undefined : json
+}
+
 for (const file of readdirSync('examples').filter((f) => f.endsWith('.sv'))) {
   const top = basename(file, '.sv') // convention: top module name == file name
   const source = readFileSync(`examples/${file}`, 'utf8')
 
-  const out = await yosys(buildYosysScript(top, 'slang'), source)
-  const json = JSON.parse(out[YOSYS_OUTPUT_FILE])
-  sortPortsBySource(json.modules[top])
-  for (const c of Object.values(json.modules[top].cells) as { type: string }[]) {
-    if (!isAllowedCell(c.type)) throw new Error(`${file}: disallowed cell ${c.type}`)
-  }
+  // Same policy as the engine: direct mapping (keeps src), ABC only if a disallowed cell type remains.
+  let mapping: GateMapping = 'direct'
+  let json = await gateNetlist(top, source, mapping)
+  if (!json) json = await gateNetlist(top, source, (mapping = 'abc'))
+  if (!json) throw new Error(`${file}: disallowed cells even with abc`)
+  const hierarchy = buildHierarchy(json, top)
+  stripMetadataCells(json)
   writeFileSync(`tests/fixtures/${top}.json`, JSON.stringify(json, null, 2) + '\n')
+  writeFileSync(`tests/fixtures/hierarchy/${top}.json`, JSON.stringify(hierarchy, null, 2) + '\n')
 
   const syn = await yosys(buildIce40YosysScript(top, 'slang'), source)
   const synJson = JSON.parse(syn[ICE40_SYNTH_FILE])
@@ -79,6 +97,15 @@ for (const file of readdirSync('examples').filter((f) => f.endsWith('.sv'))) {
   console.log(
     `${top}: ${Object.keys(json.modules[top].cells).length} gates, ${design.utilization.logicCells} LCs, ` +
       `ports ${Object.keys(json.modules[top].ports).join(',')}; analysis via ${ana.frontend}; ` +
-      `FSMs: ${fsmText || 'none'}`,
+      `FSMs: ${fsmText || 'none'}; mapping ${mapping}; ` +
+      `instances ${countInstances(hierarchy)}, gates with src ${withSrc(json, top)}`,
   )
+}
+
+function countInstances(n: { children: { children: unknown[] }[] }): number {
+  return n.children.reduce((k, c) => k + 1 + countInstances(c as typeof n), 0)
+}
+function withSrc(json: YosysNetlist<string>, top: string) {
+  const cells = Object.values(json.modules[top].cells)
+  return `${cells.filter((c) => c.attributes?.src).length}/${cells.length}`
 }

@@ -33,11 +33,13 @@
         }
       },
       "cells": {
-        "$abc$3$blif$3$0": {
+        "$auto$simplemap.cc:298:simplemap_mux$1": {
           "hide_name": 1,
           "type": "$_MUX_",
           "parameters": {},
-          "attributes": {},
+          "attributes": {
+            "src": "design.sv:8.16-8.27"
+          },
           "port_directions": {
             "A": "input",
             "B": "input",

@@ -67,7 +67,7 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 - Checked in Phase 5: the iCE40 flow and FSM detection work under slang, but slang loses enum state names
   and can reorder ports. Policy and fixes are in SPEC.md § Phase 5.
 
-## 4. Hierarchy view
+## 4. Hierarchy view — Phase 6 (in progress, with source-line linking; see SPEC.md § Phase 6)
 
 - Synthesize without `-flatten` (keep the module hierarchy). Render each submodule instance as a box that can
   be collapsed or expanded. ELK supports nested (compound) nodes. The simulator still runs on a flattened copy;
@@ -78,7 +78,7 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 - Record the values of chosen signals at every `step()` and show them as a timing diagram under the circuit.
   Export to VCD. Click a time to jump the circuit view to that cycle (keep snapshots of past states).
 
-## 6. Shareable links
+## 6. Shareable links — done (Phase 5; short links via a backend still open)
 
 - Compress the source with deflate and base64url it into the URL hash (`#src=...`). Later: optional short links
   through a small backend or a gist. Include the selected example, top module and zoom in the URL.
@@ -86,8 +86,9 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 ## Smaller follow-ups
 
 - Lazy-load elkjs (≈1.5 MB of the main bundle) so the first paint is faster.
-- Show source-line ↔ gate linking (`src` attributes) when a cell is selected.
-- Keep Vite from copying nextpnr's 233 MB of unused chip-database tars into `dist/` (they are never
-  downloaded, but they bloat deploys).
+- ~~Source-line ↔ gate linking~~ — Phase 6.
+- ~~Keep Vite from copying nextpnr's unused chip-database tars into `dist/`~~ — done (Phase 5 setup).
+- Faster first visit (next after Phase 6): background Yosys download with progress, a service worker cache,
+  show example circuits from fixtures before Yosys is ready, lazy-load elkjs.
 - iCEstick pin constraints (PCF) so ports land on the board's real LEDs/headers in the board view.
 - YoWASP's nextpnr package also downloads its icebram/icemulti/icepack/icepll WASM (~1.2 MB) that we never run.

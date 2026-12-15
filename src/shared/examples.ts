@@ -2,6 +2,7 @@
 // Convention: file name == top module name. To add an example: put <name>.sv in examples/, add the name
 // to ORDER, run `npm run fixtures`.
 import { parseFsms } from './fsm.ts'
+import type { HierarchyNode } from './hierarchy.ts'
 import { parsePlacedDesign } from './placed.ts'
 import type { DesignAnalysis, PlacedDesign, YosysNetlist } from './types.ts'
 
@@ -15,12 +16,15 @@ export interface Example {
   placed: PlacedDesign
   /** FSM-D analysis (tests/fixtures/analysis/<name>.json), same flow as runtime. */
   analysis: DesignAnalysis
+  /** Module instance tree (tests/fixtures/hierarchy/<name>.json) = SynthResult.hierarchy at runtime. */
+  hierarchy: HierarchyNode
 }
 
 /** Dropdown order: simplest first. */
 const ORDER = [
   'and_gate',
   'full_adder',
+  'ripple_adder4',
   'mux2',
   'counter4',
   'traffic_light_fsm',
@@ -36,6 +40,10 @@ const sources = import.meta.glob<string>('../../examples/*.sv', {
 })
 const gates = import.meta.glob<unknown>('../../tests/fixtures/*.json', { import: 'default', eager: true })
 const placed = import.meta.glob<unknown>('../../tests/fixtures/ice40/*.placed.json', {
+  import: 'default',
+  eager: true,
+})
+const hierarchies = import.meta.glob<unknown>('../../tests/fixtures/hierarchy/*.json', {
   import: 'default',
   eager: true,
 })
@@ -61,5 +69,6 @@ export const EXAMPLES: readonly Example[] = ORDER.map((name) => {
       Object.keys((need(gates, `../../tests/fixtures/${name}.json`) as YosysNetlist).modules[name].ports),
     ),
     analysis: { top: name, netlist: analysisNetlist, fsms: parseFsms(analysisNetlist, name) },
+    hierarchy: need(hierarchies, `../../tests/fixtures/hierarchy/${name}.json`) as HierarchyNode,
   }
 })

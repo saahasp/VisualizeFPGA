@@ -30,6 +30,7 @@ export const CELL_SYMBOLS: Record<AllowedCellType, SymbolGeom> = {
   $_AND_: GATE2,
   $_OR_: GATE2,
   $_XOR_: GATE2,
+  $_XNOR_: GATE2,
   $_MUX_: { width: 32, height: 52, pins: { A: w(14), B: w(38), S: s(16, 52), Y: e(32, 26) } },
   $_DFF_P_: DFF,
   $_DFF_PP0_: { ...DFF, pins: { ...DFF.pins, R: s(22, 50) } },

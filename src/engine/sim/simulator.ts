@@ -84,6 +84,11 @@ export const createSimulator: CreateSimulatorFn = (netlist, top) => {
         comb.push({ ins: [a, b], out: p('Y'), fn: (v) => op(v[a] as V, v[b] as V) })
         break
       }
+      case '$_XNOR_': {
+        const [a, b] = [p('A'), p('B')]
+        comb.push({ ins: [a, b], out: p('Y'), fn: (v) => not(xor(v[a] as V, v[b] as V)) })
+        break
+      }
       case '$_MUX_': {
         const [a, b, s] = [p('A'), p('B'), p('S')]
         comb.push({ ins: [a, b, s], out: p('Y'), fn: (v) => mux(v[a] as V, v[b] as V, v[s] as V) })

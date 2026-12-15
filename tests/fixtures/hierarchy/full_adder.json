@@ -1,0 +1,17 @@
+{
+  "path": "",
+  "label": "full_adder",
+  "module": "full_adder",
+  "moduleSrc": {
+    "line": 2,
+    "col": 8
+  },
+  "cells": [
+    "$auto$simplemap.cc:106:simplemap_bitop$1",
+    "$auto$simplemap.cc:106:simplemap_bitop$2",
+    "$auto$simplemap.cc:106:simplemap_bitop$3",
+    "$auto$simplemap.cc:106:simplemap_bitop$4",
+    "$auto$simplemap.cc:106:simplemap_bitop$5"
+  ],
+  "children": []
+}

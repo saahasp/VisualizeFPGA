@@ -1,0 +1,96 @@
+{
+  "path": "",
+  "label": "ripple_adder4",
+  "module": "ripple_adder4",
+  "moduleSrc": {
+    "line": 13,
+    "col": 8
+  },
+  "cells": [],
+  "children": [
+    {
+      "path": "bit_slice[0].u_fa",
+      "label": "bit_slice[0].u_fa",
+      "module": "fa",
+      "instanceSrc": {
+        "line": 24,
+        "col": 12
+      },
+      "moduleSrc": {
+        "line": 2,
+        "col": 8
+      },
+      "cells": [
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$1",
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$2",
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$3",
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$4",
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$5"
+      ],
+      "children": []
+    },
+    {
+      "path": "bit_slice[1].u_fa",
+      "label": "bit_slice[1].u_fa",
+      "module": "fa",
+      "instanceSrc": {
+        "line": 24,
+        "col": 12
+      },
+      "moduleSrc": {
+        "line": 2,
+        "col": 8
+      },
+      "cells": [
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$10",
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$6",
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$7",
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$8",
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$9"
+      ],
+      "children": []
+    },
+    {
+      "path": "bit_slice[2].u_fa",
+      "label": "bit_slice[2].u_fa",
+      "module": "fa",
+      "instanceSrc": {
+        "line": 24,
+        "col": 12
+      },
+      "moduleSrc": {
+        "line": 2,
+        "col": 8
+      },
+      "cells": [
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$11",
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$12",
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$13",
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$14",
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$15"
+      ],
+      "children": []
+    },
+    {
+      "path": "bit_slice[3].u_fa",
+      "label": "bit_slice[3].u_fa",
+      "module": "fa",
+      "instanceSrc": {
+        "line": 24,
+        "col": 12
+      },
+      "moduleSrc": {
+        "line": 2,
+        "col": 8
+      },
+      "cells": [
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$16",
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$17",
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$18",
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$19",
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$20"
+      ],
+      "children": []
+    }
+  ]
+}

@@ -26,32 +26,59 @@ export function readCommand(frontend: SvFrontend): string {
 }
 
 /**
- * Build the Yosys script (pass to `runYosys(['-p', script], files)`).
- * `top` omitted => `synth -auto-top`.
+ * How combinational logic is mapped to ALLOWED_CELLS.
+ * - 'direct' (default, Phase 6): Yosys's own simple mapping. Gates keep their `src` (source line) and
+ *   `scopename` (instance) attributes. Gate counts are close to ABC's on our examples.
+ * - 'abc': `abc -g AND,OR,XOR,MUX` (pre-Phase-6 behaviour). Drops `src` from gates. Use only as a fallback
+ *   when 'direct' leaves a cell type outside ALLOWED_CELLS.
  */
-export function buildYosysScript(top?: string, frontend: SvFrontend = DEFAULT_FRONTEND): string {
+export type GateMapping = 'direct' | 'abc'
+
+/**
+ * Build the gate-level Yosys script (pass to `runYosys(['-p', script], files)`).
+ * `top` omitted => `synth -auto-top`. Synthesizes each module separately, then flattens with
+ * `-scopename` so the flat netlist records which instance every cell came from (src/shared/hierarchy.ts).
+ */
+export function buildYosysScript(
+  top?: string,
+  frontend: SvFrontend = DEFAULT_FRONTEND,
+  mapping: GateMapping = 'direct',
+): string {
   const topArg = top ? `-top ${top}` : '-auto-top'
+  const read =
+    frontend === 'slang'
+      ? // slang flattens during elaboration unless told to keep the module hierarchy. --best-effort-hierarchy
+        // keeps it where it can (--keep-hierarchy is documented as "may crash").
+        `read_slang --threads 1 --best-effort-hierarchy ${YOSYS_INPUT_FILE}`
+      : readCommand(frontend)
   return [
-    readCommand(frontend),
+    read,
     // -nofsm: keep FSM state registers in the source's encoding (no one-hot recoding), so the live
     // state can be read by name (`state`) and matched to the FSM analysis (src/shared/fsm.ts).
-    `synth -flatten -nofsm ${topArg}`,
+    // No -flatten here: flatten happens last, so cells keep their instance path.
+    mapping === 'direct' ? `synth -nofsm -noabc ${topArg}` : `synth -nofsm ${topArg}`,
     // Reduce every flip-flop flavour to three cell types (adds $_NOT_/$_MUX_ logic as needed).
+    // Nothing that re-merges flip-flops (opt_dff) may run after this.
     'dfflegalize -cell $_DFF_P_ 01 -cell $_DFF_PP0_ 01 -cell $_DFF_PP1_ 01',
-    // Map combinational logic to simple 2-input gates + 2:1 mux ($_NOT_ is always allowed).
-    'abc -g AND,OR,XOR,MUX',
+    ...(mapping === 'abc' ? ['abc -g AND,OR,XOR,MUX'] : []),
+    'opt_clean',
+    'flatten -scopename',
     'opt_clean',
     `write_json ${YOSYS_OUTPUT_FILE}`,
   ].join('; ')
 }
 
-/** Every cell type that may appear in a netlist produced by the script above. */
+/**
+ * Every cell type that may appear in a netlist produced by the script above (after the engine removes the
+ * metadata-only `$scopeinfo` cells, see hierarchy.ts).
+ */
 export const ALLOWED_CELLS = [
   '$_BUF_', // Y = A                     (rare; tolerated)
   '$_NOT_', // Y = ~A
   '$_AND_', // Y = A & B
   '$_OR_', //  Y = A | B
   '$_XOR_', // Y = A ^ B
+  '$_XNOR_', // Y = ~(A ^ B)             (Phase 6: from `~^` / `^~` with direct mapping)
   '$_MUX_', // Y = S ? B : A
   '$_DFF_P_', //   Q <= D on posedge C
   '$_DFF_PP0_', // Q <= D on posedge C; async reset Q=0 while R==1

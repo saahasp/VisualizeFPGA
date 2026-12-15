@@ -1,0 +1,13 @@
+{
+  "path": "",
+  "label": "mux2",
+  "module": "mux2",
+  "moduleSrc": {
+    "line": 2,
+    "col": 8
+  },
+  "cells": [
+    "$auto$simplemap.cc:298:simplemap_mux$1"
+  ],
+  "children": []
+}

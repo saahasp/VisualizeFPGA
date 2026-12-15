@@ -1,0 +1,27 @@
+{
+  "path": "",
+  "label": "traffic_light_fsm",
+  "module": "traffic_light_fsm",
+  "moduleSrc": {
+    "line": 3,
+    "col": 8
+  },
+  "cells": [
+    "$auto$ff.cc:337:slice$55",
+    "$auto$ff.cc:337:slice$62",
+    "$auto$ff.cc:617:unmap_srst$69",
+    "$auto$ff.cc:617:unmap_srst$71",
+    "$auto$opt_expr.cc:633:replace_const_cells$51",
+    "$auto$opt_expr.cc:633:replace_const_cells$53",
+    "$auto$simple.cc:93:create_not$56",
+    "$auto$simplemap.cc:157:simplemap_reduce$19",
+    "$auto$simplemap.cc:157:simplemap_reduce$29",
+    "$auto$simplemap.cc:157:simplemap_reduce$68",
+    "$auto$simplemap.cc:198:logic_reduce$33",
+    "$auto$simplemap.cc:198:logic_reduce$49",
+    "$auto$simplemap.cc:227:simplemap_lognot$21",
+    "$auto$simplemap.cc:227:simplemap_lognot$31",
+    "$auto$simplemap.cc:227:simplemap_lognot$50"
+  ],
+  "children": []
+}

@@ -347,3 +347,48 @@ URL hash, read on startup, written by a "Copy link" button:
 - Verified (dev + Pages-style preview under `/VisualizeFPGA/`): `#example=` and copied `#v1` links restore
   source, tab and parser; Legacy on sv_alu fails at line 12; Auto on sv_alu: FSM-D falls back to slang with
   a warning; traffic_light keeps state names under Auto.
+
+## Phase 6 — hierarchy view and source-line linking
+
+### Data flow
+
+`synthesize` → flat gate netlist (same simulator as before) **plus** `SynthResult.hierarchy`
+(`HierarchyNode` tree, `src/shared/hierarchy.ts`). Every gate carries `scopename` (instance path; absent =
+top) and usually `src` (source span). The UI groups gates into collapsible instance boxes and links gates ↔
+editor lines. No change to the iCE40 or FSM-D flows.
+
+### New gate-level script (`buildYosysScript`)
+
+`read_slang --threads 1 --best-effort-hierarchy design.sv` (or `read_verilog -sv`); `synth -nofsm -noabc`
+(no `-flatten`); `dfflegalize …`; `opt_clean`; `flatten -scopename`; `opt_clean`; `write_json`.
+
+- **No ABC by default** (`GateMapping = 'direct'`). ABC drops `src` from every gate (0% linked); Yosys's own
+  mapping keeps it on 60–100% of gates (the rest come from flip-flop legalization). Gate counts on the
+  examples: counter4 19→14, traffic_light 12→15, vending 34→48, gcd 94→115, sv_alu 71→80, others equal.
+- Direct mapping can emit **`$_XNOR_`** (from `~^`), now in `ALLOWED_CELLS`. If any other disallowed type
+  remains, rerun with `mapping = 'abc'` (old behaviour, no src) — same policy in `scripts/gen-fixtures.ts`.
+- Nothing that re-merges flip-flops may run after `dfflegalize` (a plain `opt` brings back `$_SDFF_*`).
+
+### Verified facts (Yosys 0.71 / yosys-slang)
+
+- slang flattens during elaboration unless `--keep-hierarchy` (documented "may crash") or
+  `--best-effort-hierarchy` is given; both gave identical results on our designs. slang makes one module per
+  instance (`fa$ripple_adder4.bit_slice[0].u_fa`); read_verilog shares one (`fa`, or `$paramod\fa\W=4`).
+- `flatten -scopename` sets `scopename` on flattened cells and nets (e.g. `bit_slice[0].u_fa`) and leaves one
+  `$scopeinfo` cell per instance: cell name = path; attributes `module`, `cell_src` (instantiation),
+  `module_src` (definition), `hdlname` (slang: space-separated path).
+- Generate blocks (`bit_slice[0]`) are not instances; a cell's scope is its nearest instance ancestor.
+- `src` format: `design.sv:L.C-L.C`, sometimes only `design.sv:L.C`, several joined by `|`.
+- Interface ports become plain bus ports on the instance (`bus.wide`).
+
+### Contracts (in `src/shared/`)
+
+- `hierarchy.ts`: `SourceRange`, `HierarchyNode`, `parseSrc`, `srcLines`, `baseModuleName`,
+  `buildHierarchy(netlist, top)` (needs the `$scopeinfo` cells), `stripMetadataCells`, `flattenHierarchy`.
+- `types.ts`: `SynthResult.ok.hierarchy?: HierarchyNode` (always set by `synthesize`).
+- `yosys.ts`: `GateMapping`, `buildYosysScript(top?, frontend?, mapping?)`, `$_XNOR_` in `ALLOWED_CELLS`.
+- `examples.ts`: `Example.hierarchy` (from `tests/fixtures/hierarchy/<name>.json`). New example
+  `ripple_adder4` (4 `fa` instances in a generate loop).
+- Lead stopgap so the live site never breaks: `$_XNOR_` is evaluated by `src/engine/sim/simulator.ts` and
+  `src/ui/chip/explode.ts`, and drawn (XOR + bubble) by `src/ui/render/Symbols.tsx`
+  (test: `src/engine/sim/xnor.test.ts`).

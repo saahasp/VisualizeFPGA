@@ -39,6 +39,9 @@ export function evalCombinational(mod: YosysModule, inputs: Record<string, Logic
         case '$_XOR_':
           y = xor(pin('A'), pin('B'))
           break
+        case '$_XNOR_':
+          y = not(xor(pin('A'), pin('B')))
+          break
         case '$_MUX_':
           y = mux(pin('A'), pin('B'), pin('S'))
           break

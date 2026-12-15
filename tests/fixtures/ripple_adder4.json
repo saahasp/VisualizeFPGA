@@ -1,0 +1,937 @@
+{
+  "creator": "Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)",
+  "modules": {
+    "ripple_adder4": {
+      "attributes": {
+        "top": "00000000000000000000000000000001",
+        "src": "design.sv:13.8"
+      },
+      "ports": {
+        "a": {
+          "direction": "input",
+          "bits": [
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "b": {
+          "direction": "input",
+          "bits": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        "cin": {
+          "direction": "input",
+          "bits": [
+            10
+          ]
+        },
+        "sum": {
+          "direction": "output",
+          "bits": [
+            11,
+            12,
+            13,
+            14
+          ]
+        },
+        "cout": {
+          "direction": "output",
+          "bits": [
+            15
+          ]
+        }
+      },
+      "cells": {
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$1": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[0].u_fa",
+            "src": "design.sv:9.19-9.30"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              16
+            ],
+            "B": [
+              10
+            ],
+            "Y": [
+              11
+            ]
+          }
+        },
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$2": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[0].u_fa",
+            "src": "design.sv:10.20-10.25"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              2
+            ],
+            "B": [
+              6
+            ],
+            "Y": [
+              17
+            ]
+          }
+        },
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$3": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[0].u_fa",
+            "src": "design.sv:10.37-10.42"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              2
+            ],
+            "B": [
+              6
+            ],
+            "Y": [
+              16
+            ]
+          }
+        },
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$4": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[0].u_fa",
+            "src": "design.sv:10.30-10.43"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              10
+            ],
+            "B": [
+              16
+            ],
+            "Y": [
+              18
+            ]
+          }
+        },
+        "$flatten\\bit_slice[0].u_fa.$auto$simplemap.cc:106:simplemap_bitop$5": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[0].u_fa",
+            "src": "design.sv:10.19-10.44"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              17
+            ],
+            "B": [
+              18
+            ],
+            "Y": [
+              19
+            ]
+          }
+        },
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$10": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[1].u_fa",
+            "src": "design.sv:10.19-10.44"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              20
+            ],
+            "B": [
+              21
+            ],
+            "Y": [
+              22
+            ]
+          }
+        },
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$6": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[1].u_fa",
+            "src": "design.sv:9.19-9.30"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              23
+            ],
+            "B": [
+              19
+            ],
+            "Y": [
+              12
+            ]
+          }
+        },
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$7": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[1].u_fa",
+            "src": "design.sv:10.20-10.25"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              3
+            ],
+            "B": [
+              7
+            ],
+            "Y": [
+              20
+            ]
+          }
+        },
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$8": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[1].u_fa",
+            "src": "design.sv:10.37-10.42"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              3
+            ],
+            "B": [
+              7
+            ],
+            "Y": [
+              23
+            ]
+          }
+        },
+        "$flatten\\bit_slice[1].u_fa.$auto$simplemap.cc:106:simplemap_bitop$9": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[1].u_fa",
+            "src": "design.sv:10.30-10.43"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              19
+            ],
+            "B": [
+              23
+            ],
+            "Y": [
+              21
+            ]
+          }
+        },
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$11": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[2].u_fa",
+            "src": "design.sv:9.19-9.30"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              24
+            ],
+            "B": [
+              22
+            ],
+            "Y": [
+              13
+            ]
+          }
+        },
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$12": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[2].u_fa",
+            "src": "design.sv:10.20-10.25"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              4
+            ],
+            "B": [
+              8
+            ],
+            "Y": [
+              25
+            ]
+          }
+        },
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$13": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[2].u_fa",
+            "src": "design.sv:10.37-10.42"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              4
+            ],
+            "B": [
+              8
+            ],
+            "Y": [
+              24
+            ]
+          }
+        },
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$14": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[2].u_fa",
+            "src": "design.sv:10.30-10.43"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              22
+            ],
+            "B": [
+              24
+            ],
+            "Y": [
+              26
+            ]
+          }
+        },
+        "$flatten\\bit_slice[2].u_fa.$auto$simplemap.cc:106:simplemap_bitop$15": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[2].u_fa",
+            "src": "design.sv:10.19-10.44"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              25
+            ],
+            "B": [
+              26
+            ],
+            "Y": [
+              27
+            ]
+          }
+        },
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$16": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[3].u_fa",
+            "src": "design.sv:9.19-9.30"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              28
+            ],
+            "B": [
+              27
+            ],
+            "Y": [
+              14
+            ]
+          }
+        },
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$17": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[3].u_fa",
+            "src": "design.sv:10.20-10.25"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              5
+            ],
+            "B": [
+              9
+            ],
+            "Y": [
+              29
+            ]
+          }
+        },
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$18": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[3].u_fa",
+            "src": "design.sv:10.37-10.42"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              5
+            ],
+            "B": [
+              9
+            ],
+            "Y": [
+              28
+            ]
+          }
+        },
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$19": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[3].u_fa",
+            "src": "design.sv:10.30-10.43"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              27
+            ],
+            "B": [
+              28
+            ],
+            "Y": [
+              30
+            ]
+          }
+        },
+        "$flatten\\bit_slice[3].u_fa.$auto$simplemap.cc:106:simplemap_bitop$20": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {
+            "scopename": "bit_slice[3].u_fa",
+            "src": "design.sv:10.19-10.44"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              29
+            ],
+            "B": [
+              30
+            ],
+            "Y": [
+              15
+            ]
+          }
+        }
+      },
+      "netnames": {
+        "$flatten\\bit_slice[0].u_fa.$0y": {
+          "hide_name": 1,
+          "bits": [
+            16
+          ],
+          "attributes": {
+            "scopename": "bit_slice[0].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[0].u_fa.$3y": {
+          "hide_name": 1,
+          "bits": [
+            17
+          ],
+          "attributes": {
+            "scopename": "bit_slice[0].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[0].u_fa.$5y": {
+          "hide_name": 1,
+          "bits": [
+            18
+          ],
+          "attributes": {
+            "scopename": "bit_slice[0].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[1].u_fa.$0y": {
+          "hide_name": 1,
+          "bits": [
+            23
+          ],
+          "attributes": {
+            "scopename": "bit_slice[1].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[1].u_fa.$3y": {
+          "hide_name": 1,
+          "bits": [
+            20
+          ],
+          "attributes": {
+            "scopename": "bit_slice[1].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[1].u_fa.$5y": {
+          "hide_name": 1,
+          "bits": [
+            21
+          ],
+          "attributes": {
+            "scopename": "bit_slice[1].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[2].u_fa.$0y": {
+          "hide_name": 1,
+          "bits": [
+            24
+          ],
+          "attributes": {
+            "scopename": "bit_slice[2].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[2].u_fa.$3y": {
+          "hide_name": 1,
+          "bits": [
+            25
+          ],
+          "attributes": {
+            "scopename": "bit_slice[2].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[2].u_fa.$5y": {
+          "hide_name": 1,
+          "bits": [
+            26
+          ],
+          "attributes": {
+            "scopename": "bit_slice[2].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[3].u_fa.$0y": {
+          "hide_name": 1,
+          "bits": [
+            28
+          ],
+          "attributes": {
+            "scopename": "bit_slice[3].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[3].u_fa.$3y": {
+          "hide_name": 1,
+          "bits": [
+            29
+          ],
+          "attributes": {
+            "scopename": "bit_slice[3].u_fa"
+          }
+        },
+        "$flatten\\bit_slice[3].u_fa.$5y": {
+          "hide_name": 1,
+          "bits": [
+            30
+          ],
+          "attributes": {
+            "scopename": "bit_slice[3].u_fa"
+          }
+        },
+        "a": {
+          "hide_name": 0,
+          "bits": [
+            2,
+            3,
+            4,
+            5
+          ],
+          "attributes": {
+            "hdlname": "a",
+            "src": "design.sv:14.24"
+          }
+        },
+        "b": {
+          "hide_name": 0,
+          "bits": [
+            6,
+            7,
+            8,
+            9
+          ],
+          "attributes": {
+            "hdlname": "b",
+            "src": "design.sv:15.24"
+          }
+        },
+        "bit_slice[0].u_fa.a": {
+          "hide_name": 0,
+          "bits": [
+            2
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[0] u_fa a",
+            "src": "design.sv:3.18"
+          }
+        },
+        "bit_slice[0].u_fa.b": {
+          "hide_name": 0,
+          "bits": [
+            6
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[0] u_fa b",
+            "src": "design.sv:4.18"
+          }
+        },
+        "bit_slice[0].u_fa.cin": {
+          "hide_name": 0,
+          "bits": [
+            10
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[0] u_fa cin",
+            "src": "design.sv:5.18"
+          }
+        },
+        "bit_slice[0].u_fa.cout": {
+          "hide_name": 0,
+          "bits": [
+            19
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[0] u_fa cout",
+            "src": "design.sv:7.18"
+          }
+        },
+        "bit_slice[0].u_fa.sum": {
+          "hide_name": 0,
+          "bits": [
+            11
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[0] u_fa sum",
+            "src": "design.sv:6.18"
+          }
+        },
+        "bit_slice[1].u_fa.a": {
+          "hide_name": 0,
+          "bits": [
+            3
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[1] u_fa a",
+            "src": "design.sv:3.18"
+          }
+        },
+        "bit_slice[1].u_fa.b": {
+          "hide_name": 0,
+          "bits": [
+            7
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[1] u_fa b",
+            "src": "design.sv:4.18"
+          }
+        },
+        "bit_slice[1].u_fa.cin": {
+          "hide_name": 0,
+          "bits": [
+            19
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[1] u_fa cin",
+            "src": "design.sv:5.18"
+          }
+        },
+        "bit_slice[1].u_fa.cout": {
+          "hide_name": 0,
+          "bits": [
+            22
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[1] u_fa cout",
+            "src": "design.sv:7.18"
+          }
+        },
+        "bit_slice[1].u_fa.sum": {
+          "hide_name": 0,
+          "bits": [
+            12
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[1] u_fa sum",
+            "src": "design.sv:6.18"
+          }
+        },
+        "bit_slice[2].u_fa.a": {
+          "hide_name": 0,
+          "bits": [
+            4
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[2] u_fa a",
+            "src": "design.sv:3.18"
+          }
+        },
+        "bit_slice[2].u_fa.b": {
+          "hide_name": 0,
+          "bits": [
+            8
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[2] u_fa b",
+            "src": "design.sv:4.18"
+          }
+        },
+        "bit_slice[2].u_fa.cin": {
+          "hide_name": 0,
+          "bits": [
+            22
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[2] u_fa cin",
+            "src": "design.sv:5.18"
+          }
+        },
+        "bit_slice[2].u_fa.cout": {
+          "hide_name": 0,
+          "bits": [
+            27
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[2] u_fa cout",
+            "src": "design.sv:7.18"
+          }
+        },
+        "bit_slice[2].u_fa.sum": {
+          "hide_name": 0,
+          "bits": [
+            13
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[2] u_fa sum",
+            "src": "design.sv:6.18"
+          }
+        },
+        "bit_slice[3].u_fa.a": {
+          "hide_name": 0,
+          "bits": [
+            5
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[3] u_fa a",
+            "src": "design.sv:3.18"
+          }
+        },
+        "bit_slice[3].u_fa.b": {
+          "hide_name": 0,
+          "bits": [
+            9
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[3] u_fa b",
+            "src": "design.sv:4.18"
+          }
+        },
+        "bit_slice[3].u_fa.cin": {
+          "hide_name": 0,
+          "bits": [
+            27
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[3] u_fa cin",
+            "src": "design.sv:5.18"
+          }
+        },
+        "bit_slice[3].u_fa.cout": {
+          "hide_name": 0,
+          "bits": [
+            15
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[3] u_fa cout",
+            "src": "design.sv:7.18"
+          }
+        },
+        "bit_slice[3].u_fa.sum": {
+          "hide_name": 0,
+          "bits": [
+            14
+          ],
+          "attributes": {
+            "hdlname": "bit_slice[3] u_fa sum",
+            "src": "design.sv:6.18"
+          }
+        },
+        "c": {
+          "hide_name": 0,
+          "bits": [
+            10,
+            19,
+            22,
+            27,
+            15
+          ],
+          "attributes": {
+            "hdlname": "c",
+            "src": "design.sv:20.17"
+          }
+        },
+        "cin": {
+          "hide_name": 0,
+          "bits": [
+            10
+          ],
+          "attributes": {
+            "hdlname": "cin",
+            "src": "design.sv:16.24"
+          }
+        },
+        "cout": {
+          "hide_name": 0,
+          "bits": [
+            15
+          ],
+          "attributes": {
+            "hdlname": "cout",
+            "src": "design.sv:18.24"
+          }
+        },
+        "sum": {
+          "hide_name": 0,
+          "bits": [
+            11,
+            12,
+            13,
+            14
+          ],
+          "attributes": {
+            "hdlname": "sum",
+            "src": "design.sv:17.24"
+          }
+        }
+      }
+    }
+  }
+}

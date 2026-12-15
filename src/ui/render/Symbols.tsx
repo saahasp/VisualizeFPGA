@@ -38,11 +38,13 @@ function CellShape({ type }: { type: AllowedCellType }) {
         </>
       )
     case '$_XOR_':
+    case '$_XNOR_':
       return (
         <>
           <Gate2Stubs inX={12} />
           <path className="cv-body" d={XOR_BODY} />
           <path className="cv-line" d="M5,0 Q13,15 5,30" />
+          {type === '$_XNOR_' && <circle className="cv-body" cx={41.5} cy={15} r={2.5} />}
         </>
       )
     case '$_NOT_':
@@ -114,6 +116,7 @@ const TYPE_NAMES: Record<AllowedCellType, string> = {
   $_AND_: 'AND',
   $_OR_: 'OR',
   $_XOR_: 'XOR',
+  $_XNOR_: 'XNOR',
   $_MUX_: 'MUX',
   $_DFF_P_: 'DFF (posedge)',
   $_DFF_PP0_: 'DFF (posedge, async reset to 0)',

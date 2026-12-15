@@ -29,7 +29,7 @@ describe('synthCore (Yosys in Node)', () => {
       const r = await synthCore(ex.source, ex.name)
       if (!r.ok) throw new Error(JSON.stringify(r.errors))
       expect(r.top).toBe(ex.name)
-      expect(r.log).toContain('Executing ABC pass')
+      expect(r.log).toContain('Executing FLATTEN pass')
       expect(r.log).not.toContain('\u001b[')
       expect(cellCounts(r.netlist, r.top)).toEqual(cellCounts(ex.fixture, ex.name))
     })

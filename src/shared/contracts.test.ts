@@ -4,7 +4,7 @@ import { buildYosysScript, isAllowedCell } from './yosys.ts'
 
 describe('shared contracts', () => {
   it('every fixture has its top module and only allowed cells', () => {
-    expect(EXAMPLES).toHaveLength(8)
+    expect(EXAMPLES).toHaveLength(9)
     for (const ex of EXAMPLES) {
       const mod = ex.fixture.modules[ex.name]
       expect(mod, ex.name).toBeDefined()
@@ -14,7 +14,7 @@ describe('shared contracts', () => {
   })
 
   it('builds the canonical script', () => {
-    expect(buildYosysScript('counter4')).toContain('synth -flatten -nofsm -top counter4')
+    expect(buildYosysScript('counter4')).toContain('synth -nofsm -noabc -top counter4')
     expect(buildYosysScript()).toContain('-auto-top')
   })
 })
@@ -115,7 +115,7 @@ describe('frontends (Phase 5)', async () => {
   it('uses slang single-threaded by default, read_verilog for the FSM analysis', () => {
     expect(DEFAULT_FRONTEND).toBe('slang')
     expect(readCommand('slang')).toBe('read_slang --threads 1 design.sv')
-    expect(buildYosysScript('x')).toMatch(/^read_slang --threads 1 design\.sv; /)
+    expect(buildYosysScript('x')).toMatch(/^read_slang --threads 1 --best-effort-hierarchy design\.sv; /)
     expect(buildIce40YosysScript('x')).toMatch(/^read_slang --threads 1 design\.sv; /)
     expect(buildAnalysisScript('x')).toMatch(/^read_verilog -sv design\.sv; /)
     expect(buildYosysScript('x', 'verilog')).toMatch(/^read_verilog -sv design\.sv; /)

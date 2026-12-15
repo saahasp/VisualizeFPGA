@@ -3,6 +3,8 @@
 
 import type { AllowedCellType, SvFrontend } from './yosys.ts'
 import type { Ice40CellType, TileKind } from './ice40.ts'
+import type { HierarchyNode } from './hierarchy.ts'
+export type { HierarchyNode, SourceRange } from './hierarchy.ts'
 export type { AllowedCellType, SvFrontend } from './yosys.ts'
 export type { Ice40CellType, TileKind } from './ice40.ts'
 
@@ -102,6 +104,11 @@ export type SynthResult =
       netlist: YosysNetlist
       /** Name of the top module; `netlist.modules[top]` is the flattened design. */
       top: string
+      /**
+       * Phase 6: module instance tree (src/shared/hierarchy.ts). Always set by `synthesize`; optional only
+       * so older literals still typecheck. Absent => treat the design as flat (top node only).
+       */
+      hierarchy?: HierarchyNode
       /** Full Yosys log text (ANSI stripped). */
       log: string
     } & FrontendInfo)
