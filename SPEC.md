@@ -32,12 +32,12 @@ Layout depends only on the netlist (computed once per synthesis). Values change 
 
 Expected module exports (implementers must match these names):
 
-| Module | Export |
-| --- | --- |
+| Module                      | Export                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------ |
 | `src/engine/synth/index.ts` | `synthesize: SynthesizeFn` (browser, via worker); optional `setSynthProgress(cb: SynthProgress)` |
-| `src/engine/sim/index.ts` | `createSimulator: CreateSimulatorFn` |
-| `src/ui/render/index.ts` | `CircuitView: React.FC<CircuitViewProps>` |
-| `src/ui/app/index.ts` | `App: React.FC` (rendered by `src/App.tsx`) |
+| `src/engine/sim/index.ts`   | `createSimulator: CreateSimulatorFn`                                                             |
+| `src/ui/render/index.ts`    | `CircuitView: React.FC<CircuitViewProps>`                                                        |
+| `src/ui/app/index.ts`       | `App: React.FC` (rendered by `src/App.tsx`)                                                      |
 
 ## Yosys script (verified with @yowasp/yosys 0.71.1284)
 
@@ -57,15 +57,15 @@ logic to readable 2-input gates (NAND/NOR omitted on purpose: easier to read). V
 
 ## Allowed cells
 
-| Type | Pins | Function |
-| --- | --- | --- |
-| `$_BUF_` | A → Y | Y = A (rare, tolerated) |
-| `$_NOT_` | A → Y | Y = ~A |
-| `$_AND_` | A, B → Y | Y = A & B |
-| `$_OR_` | A, B → Y | Y = A \| B |
-| `$_XOR_` | A, B → Y | Y = A ^ B |
-| `$_MUX_` | A, B, S → Y | Y = S ? B : A |
-| `$_DFF_P_` | C, D → Q | Q ← D on rising C |
+| Type         | Pins        | Function                                 |
+| ------------ | ----------- | ---------------------------------------- |
+| `$_BUF_`     | A → Y       | Y = A (rare, tolerated)                  |
+| `$_NOT_`     | A → Y       | Y = ~A                                   |
+| `$_AND_`     | A, B → Y    | Y = A & B                                |
+| `$_OR_`      | A, B → Y    | Y = A \| B                               |
+| `$_XOR_`     | A, B → Y    | Y = A ^ B                                |
+| `$_MUX_`     | A, B, S → Y | Y = S ? B : A                            |
+| `$_DFF_P_`   | C, D → Q    | Q ← D on rising C                        |
 | `$_DFF_PP0_` | C, D, R → Q | async: R=1 ⇒ Q=0, else Q ← D on rising C |
 | `$_DFF_PP1_` | C, D, R → Q | async: R=1 ⇒ Q=1, else Q ← D on rising C |
 

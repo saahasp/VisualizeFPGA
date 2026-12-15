@@ -12,11 +12,11 @@ Read `SPEC.md` and `src/shared/types.ts` before writing code.
 
 ## Folder ownership
 
-| Path | Owner |
-| --- | --- |
-| `src/engine/synth/`, `src/engine/sim/` | Engineer A (branch `engine`, folder `../fpga-engine`) |
-| `src/ui/render/`, `src/ui/app/` | Engineer B (branch `ui`, folder `../fpga-ui`) |
-| `src/shared/`, `examples/`, `tests/fixtures/`, `scripts/`, root config, docs | Lead (branch `main`) |
+| Path                                                                         | Owner                                                 |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `src/engine/synth/`, `src/engine/sim/`                                       | Engineer A (branch `engine`, folder `../fpga-engine`) |
+| `src/ui/render/`, `src/ui/app/`                                              | Engineer B (branch `ui`, folder `../fpga-ui`)         |
+| `src/shared/`, `examples/`, `tests/fixtures/`, `scripts/`, root config, docs | Lead (branch `main`)                                  |
 
 - Edit only your own folders. Need a contract change in `src/shared/`? Stop and report the exact proposed
   diff to the lead; don't edit it. Need a new npm dependency? Allowed, but mention it in your report.
