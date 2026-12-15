@@ -104,7 +104,9 @@ function PortNode({
 export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps) {
   const mod = netlist.modules[top]
   const [state, setState] = useState<LayoutState>({ mod: null })
-  const [selected, setSelected] = useState<string | null>(null)
+  // Selection is tied to the layout it was made in, so a new netlist starts unselected.
+  const [sel, setSel] = useState<{ mod: unknown; cell: string | null }>({ mod: null, cell: null })
+  const selected = sel.mod === mod ? sel.cell : null
 
   const containerRef = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
@@ -154,7 +156,6 @@ export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps)
   // Fit when a new layout arrives; refit on resize until the user pans/zooms.
   useEffect(() => {
     interacted.current = false
-    setSelected(null)
     fit()
     const el = containerRef.current
     if (!el) return
@@ -253,7 +254,7 @@ export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps)
   }
 
   const select = (cell: string | null) => {
-    setSelected(cell)
+    setSel({ mod, cell })
     onEventRef.current?.({ type: 'selectCell', cell })
   }
 

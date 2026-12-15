@@ -1,0 +1,256 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #0b0f14;
+  color: #dbe4ee;
+  font:
+    13px system-ui,
+    -apple-system,
+    sans-serif;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #1f2a36;
+  background: #111821;
+}
+.brand {
+  font-weight: 700;
+  margin-right: 8px;
+  letter-spacing: 0.02em;
+}
+.toolbar select,
+.btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid #34475c;
+  border-radius: 6px;
+  background: #18212c;
+  color: #dbe4ee;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) {
+  background: #223247;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.btn.primary {
+  background: #1f5fae;
+  border-color: #2e74c9;
+}
+.btn.primary:hover:not(:disabled) {
+  background: #2a6fc4;
+}
+.sep {
+  width: 1px;
+  height: 20px;
+  background: #2a3746;
+  margin: 0 4px;
+}
+.speed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #9fb3c8;
+  font-variant-numeric: tabular-nums;
+}
+.speed input {
+  width: 90px;
+}
+.cycle {
+  margin-left: auto;
+  color: #9fb3c8;
+  font-variant-numeric: tabular-nums;
+}
+.cycle b {
+  color: #fff;
+  font-size: 15px;
+}
+.spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ffffff55;
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: app-spin 0.8s linear infinite;
+}
+@keyframes app-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.left {
+  width: 38%;
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #1f2a36;
+}
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+.errors {
+  max-height: 35%;
+  overflow: auto;
+  border-top: 1px solid #1f2a36;
+  background: #0f141a;
+}
+.errors-head {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  color: #7fd19b;
+  font-weight: 600;
+}
+.errors.has-errors .errors-head {
+  color: #ff8a95;
+}
+.errors ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+}
+.errors li {
+  display: flex;
+  gap: 8px;
+  padding: 3px 10px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+}
+.err-line {
+  flex: none;
+  min-width: 56px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #6fb1ff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.err-line.nolink {
+  color: #5d6b7a;
+  text-decoration: none;
+  cursor: default;
+}
+.link {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: #6fb1ff;
+  font: inherit;
+  font-weight: 400;
+  cursor: pointer;
+}
+.log {
+  margin: 0;
+  padding: 8px 10px;
+  max-height: 200px;
+  overflow: auto;
+  color: #8fa3b8;
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+.muted {
+  color: #6b7c8e;
+  font-weight: 400;
+}
+.right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.circuit {
+  flex: 1;
+  min-height: 0;
+}
+.placeholder {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7c8e;
+  background: #0f1419;
+}
+.io {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 8px 12px;
+  border-top: 1px solid #1f2a36;
+  background: #111821;
+}
+.io-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.io-title {
+  color: #6b7c8e;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.io-port {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.io-name {
+  margin-right: 3px;
+  font-family: ui-monospace, Menlo, monospace;
+}
+.badge {
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #2a3746;
+  color: #9fb3c8;
+  font: 10px system-ui;
+}
+.bit {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 4px;
+  font:
+    700 12px ui-monospace,
+    Menlo,
+    monospace;
+  cursor: pointer;
+  color: #0b0f14;
+}
+.bit.v1 {
+  background: #3ee07a;
+}
+.bit.v0 {
+  background: #3a5a4a;
+  color: #cfe;
+}
+.bit.vx {
+  background: #ff5566;
+}
+.io-val {
+  font-size: 13px;
+  color: #fff;
+}
