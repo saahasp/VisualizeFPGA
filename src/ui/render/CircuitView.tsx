@@ -219,7 +219,11 @@ export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps)
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0 && e.pointerType === 'mouse') return
-    e.currentTarget.setPointerCapture(e.pointerId)
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // pointer already gone (or synthetic); panning still works without capture
+    }
     const p = local(e)
     pointers.current.set(e.pointerId, p)
     if (pointers.current.size === 1) gesture.current = { target: e.target, sx: p.x, sy: p.y, moved: false }
