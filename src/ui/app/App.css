@@ -344,3 +344,39 @@
 .wave-body {
   min-height: 0;
 }
+
+.errors li.warning {
+  color: #f2c94c;
+}
+.warn-count {
+  color: #f2c94c;
+  font-weight: 600;
+}
+.fe-badge {
+  padding: 1px 7px;
+  border: 1px solid #2f5a3f;
+  border-radius: 10px;
+  background: #15281d;
+  color: #8fd8a8;
+  font:
+    11px ui-monospace,
+    Menlo,
+    monospace;
+  white-space: nowrap;
+  cursor: default;
+}
+.fe-badge.fallback {
+  border-color: #6b5a1f;
+  background: #2a2411;
+  color: #f2c94c;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-bottom: 1px solid #5a4a1c;
+  background: #2b2412;
+  color: #f0c060;
+  font-size: 12px;
+}
