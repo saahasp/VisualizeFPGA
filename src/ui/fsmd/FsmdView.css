@@ -1,0 +1,385 @@
+.fd-root {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: #0d1520;
+}
+.fd-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.fd-datapath {
+  flex: 1.3;
+}
+.fd-states {
+  flex: 1;
+  border-left: 1px solid #22324a;
+}
+.fd-pane-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: #c9d6e6;
+  border-bottom: 1px solid #1c2a3d;
+  background: #111c2a;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.fd-pane-head button {
+  background: #1b2a3e;
+  color: #c9d6e6;
+  border: 1px solid #2d4260;
+  border-radius: 4px;
+  padding: 1px 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.fd-pane-head button:hover {
+  background: #24385a;
+}
+.fd-spacer {
+  flex: 1;
+}
+.fd-dim {
+  color: #7d8fa6;
+}
+.fd-note {
+  color: #f0c060;
+  background: #2b2412;
+  border: 1px solid #5a4a1c;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.fd-state-now b {
+  color: #ffd166;
+}
+.fd-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #7d8fa6;
+}
+.fd-legend i {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  margin-left: 6px;
+  border-top: 2px dashed;
+}
+.fd-lg-status {
+  border-color: #f0a040;
+}
+.fd-lg-control {
+  border-color: #b48cf0;
+}
+.fd-legend .fd-lg-bus {
+  border-top: 3px solid #5d9be0;
+}
+.fd-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.fd-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.fd-svg.pz-dragging {
+  cursor: grabbing;
+}
+.fd-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #7d8fa6;
+  font-size: 13px;
+  pointer-events: none;
+}
+.fd-err {
+  color: #ff7788;
+}
+
+/* ---- datapath ---- */
+.fd-wire path {
+  fill: none;
+  stroke-linejoin: round;
+}
+.fd-wire-status path {
+  stroke: #f0a040;
+  stroke-dasharray: 6 3;
+}
+.fd-wire-control path {
+  stroke: #b48cf0;
+  stroke-dasharray: 6 3;
+}
+.fd-wire-clock path {
+  stroke: #56677d;
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.fd-buswidth line {
+  stroke: #9fb4cc;
+  stroke-width: 1.2;
+}
+.fd-buswidth text {
+  fill: #9fb4cc;
+  font:
+    9px ui-monospace,
+    monospace;
+}
+.fd-block text {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  pointer-events: none;
+}
+.fd-clickable {
+  cursor: pointer;
+}
+.fd-port {
+  fill: #152234;
+  stroke: #4a6a90;
+  stroke-width: 1.4;
+}
+.fd-port-output {
+  fill: #18222e;
+  stroke: #6a8a70;
+}
+.fd-clickable .fd-port:hover {
+  stroke: #9cc4ff;
+}
+.fd-port-text {
+  fill: #dce7f5;
+  font-size: 12px;
+}
+.fd-port-val {
+  fill: #ffd166;
+  font:
+    600 12px ui-monospace,
+    monospace;
+}
+.fd-const {
+  fill: #1a2230;
+  stroke: #3d4c60;
+}
+.fd-const-text {
+  fill: #a8b8cc;
+  font:
+    10px ui-monospace,
+    monospace;
+}
+.fd-alu {
+  fill: #1d2c44;
+  stroke: #6b9bd8;
+  stroke-width: 1.6;
+}
+.fd-mux {
+  fill: #1b2938;
+  stroke: #7aa6c8;
+  stroke-width: 1.4;
+}
+.fd-cmp {
+  fill: #2a2314;
+  stroke: #e0a850;
+  stroke-width: 1.5;
+}
+.fd-op {
+  fill: #e6eefa;
+  font-size: 18px;
+  font-weight: 600;
+}
+.fd-op-sm {
+  font-size: 14px;
+}
+.fd-reg {
+  fill: #13283a;
+  stroke: #4fc0d0;
+  stroke-width: 1.8;
+}
+.fd-clk {
+  fill: none;
+  stroke: #4fc0d0;
+  stroke-width: 1.2;
+}
+.fd-reg-name {
+  fill: #e6f6fa;
+  font-size: 13px;
+  font-weight: 600;
+}
+.fd-reg-val {
+  fill: #ffd166;
+  font:
+    600 13px ui-monospace,
+    monospace;
+}
+.fd-pin-text {
+  fill: #7d8fa6;
+  font-size: 9px;
+}
+.fd-logic {
+  fill: #1a2433;
+  stroke: #5a6f8a;
+}
+.fd-logic-text {
+  fill: #c9d6e6;
+  font-size: 11px;
+}
+.fd-ctl {
+  fill: #1f1838;
+  stroke: #b48cf0;
+  stroke-width: 2;
+}
+.fd-controller:hover .fd-ctl {
+  fill: #2a2050;
+}
+.fd-ctl-title {
+  fill: #e2d4ff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.fd-ctl-state {
+  fill: #ffd166;
+  font:
+    600 12px ui-monospace,
+    monospace;
+}
+.fd-ctl-pin {
+  font-size: 10px;
+}
+.fd-ctl-status {
+  fill: #f0b060;
+}
+.fd-ctl-control {
+  fill: #c8a8ff;
+}
+.fd-ctl-clock {
+  fill: #7d8fa6;
+}
+
+/* ---- state diagram ---- */
+.sd-arc > path {
+  fill: none;
+  stroke: #7d93b0;
+  stroke-width: 1.6;
+}
+.sd-arrowhead {
+  fill: #7d93b0;
+}
+.sd-arrowhead-hot {
+  fill: #ffd166;
+}
+.sd-arc-reset > path {
+  stroke: #55657a;
+  stroke-dasharray: 5 4;
+}
+.sd-arc-hot > path {
+  stroke: #ffd166;
+  stroke-width: 2.6;
+}
+.sd-arc > path.sd-pulse {
+  stroke: #fff2c0;
+  stroke-width: 5;
+  stroke-dasharray: 14 400;
+  stroke-linecap: round;
+  animation: sd-flow 0.9s ease-out forwards;
+}
+@keyframes sd-flow {
+  from {
+    stroke-dashoffset: 14;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: -400;
+    opacity: 0;
+  }
+}
+.sd-label rect {
+  fill: #0d1520;
+  fill-opacity: 0.85;
+}
+.sd-label text {
+  fill: #aebfd4;
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.sd-arc-reset .sd-label text {
+  fill: #6a7a90;
+}
+.sd-label text.sd-label-hot {
+  fill: #ffd166;
+  font-weight: 700;
+}
+.sd-circle {
+  fill: #16233a;
+  stroke: #8aa6cc;
+  stroke-width: 2;
+}
+.sd-inner {
+  fill: none;
+  stroke: #8aa6cc;
+  stroke-width: 1.2;
+}
+.sd-name {
+  fill: #e6eefa;
+  font:
+    600 13px ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.sd-code {
+  fill: #7d8fa6;
+  font:
+    9px ui-monospace,
+    monospace;
+}
+.sd-current .sd-circle {
+  fill: #3a3010;
+  stroke: #ffd166;
+  stroke-width: 3;
+}
+.sd-current .sd-inner {
+  stroke: #ffd166;
+}
+.sd-current .sd-name {
+  fill: #ffe9a8;
+}
+.sd-glow {
+  fill: none;
+  stroke: #ffd166;
+  stroke-width: 3;
+  animation: sd-glow 0.9s ease-out forwards;
+}
+@keyframes sd-glow {
+  from {
+    opacity: 0.9;
+    stroke-width: 10;
+  }
+  to {
+    opacity: 0.25;
+    stroke-width: 2;
+  }
+}
+.sd-reset-entry path {
+  fill: none;
+  stroke: #8aa6cc;
+  stroke-width: 1.4;
+}
+.sd-reset-entry text {
+  fill: #8aa6cc;
+  font:
+    10px ui-sans-serif,
+    system-ui,
+    sans-serif;
+  text-anchor: middle;
+}
