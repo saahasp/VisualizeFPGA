@@ -6,6 +6,7 @@ import type { SvFrontend } from '../../shared/yosys.ts'
 import type {
   BitId,
   DesignAnalysis,
+  HierarchyNode,
   Logic,
   PlacedDesign,
   RenderEvent,
@@ -30,6 +31,8 @@ import {
   synthesize,
 } from './engine.ts'
 import { bitsToNumber, bitsToString, toggleBit } from './logic.ts'
+import { cellLines, instanceLines, pickHierarchy, validCollapsed } from './sourceLink.ts'
+import { findInstance, instanceTitle } from '../render/hierarchy.ts'
 import {
   decodeShareHash,
   encodeShareHash,
@@ -48,6 +51,10 @@ interface Design {
   netlist: YosysNetlist
   top: string
   sim: Simulator
+  /** The source this netlist was synthesized from (source links are only valid while it's unchanged). */
+  source: string
+  /** Normalized module tree (flat designs: top node only). */
+  hierarchy: HierarchyNode
 }
 
 interface Chip {
@@ -192,6 +199,12 @@ export function App() {
   const [running, setRunning] = useState(false)
   const [hz, setHz] = useState(4)
   const [selectedCell, setSelectedCell] = useState<string | null>(null)
+  /** Selected instance box in the gate view. */
+  const [selectedInst, setSelectedInst] = useState<string | null>(null)
+  /** Collapsed instance paths in the gate view. */
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
+  /** Editor line the user clicked/moved to: its gates are highlighted in the gate view. */
+  const [cursorLine, setCursorLine] = useState<number | null>(null)
   const [view, setView] = useState<ViewName>('gates')
   const [chip, setChip] = useState<Chip | null>(null)
   const [pnr, setPnr] = useState<PnrState>({ status: 'idle' })
@@ -211,6 +224,9 @@ export function App() {
   const editorRef = useRef<MonacoEditor | null>(null)
   const [monaco, setMonaco] = useState<Monaco | null>(null)
   const requestId = useRef(0)
+  /** Collapsed paths to apply to the next synthesized design (from a link, or [] for a new design). */
+  const pendingCollapsed = useRef<string[] | null>(null)
+  const decorations = useRef<ReturnType<MonacoEditor['createDecorationsCollection']> | null>(null)
 
   /** Re-read both simulators. `sample` records a waveform sample; `stepped` keeps the old values. */
   const refresh = useCallback((opts: { sample?: boolean; stepped?: boolean } = {}) => {
@@ -314,7 +330,13 @@ export function App() {
         pendingActions.current = []
         setErrors([])
         setSelectedCell(null)
-        setDesign({ netlist: r.netlist, top: r.top, sim })
+        setSelectedInst(null)
+        setCursorLine(null)
+        const hierarchy = pickHierarchy(r, src)
+        const wanted = pendingCollapsed.current
+        pendingCollapsed.current = null
+        setCollapsed((prev) => validCollapsed(hierarchy, wanted ?? prev))
+        setDesign({ netlist: r.netlist, top: r.top, sim, source: src, hierarchy })
         setChip(null)
         refresh({ sample: true })
         void runPnr(src, r.top, req.frontend, id)
@@ -374,6 +396,7 @@ export function App() {
         setFileName(null)
         setLinkTop(undefined)
         setSource(DEFAULT_SOURCE)
+        pendingCollapsed.current = []
         void latest.current.runSynth(DEFAULT_SOURCE, { frontend: flow.frontend })
       }
       if (hash.length <= 1) return loadDefault(null)
@@ -388,6 +411,7 @@ export function App() {
         setFileName(null)
         setLinkTop(undefined)
         setSource(ex.source)
+        pendingCollapsed.current = []
         void latest.current.runSynth(ex.source, { frontend: flow.frontend })
         return
       }
@@ -400,6 +424,7 @@ export function App() {
       setSource(target.src)
       if (target.view) setView(target.view)
       if (target.frontend) setFrontend(target.frontend)
+      pendingCollapsed.current = target.collapsed ?? []
       void latest.current.runSynth(target.src, { frontend: fe, top: target.top })
     }
     void load()
@@ -487,6 +512,11 @@ export function App() {
     editor.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.Enter, () => {
       void latest.current.runSynth(editor.getValue(), latest.current.flow)
     })
+    decorations.current = editor.createDecorationsCollection()
+    // Only the user's own cursor moves link to gates (not programmatic ones like loading a design).
+    editor.onDidChangeCursorPosition((e) => {
+      if (e.source === 'mouse' || e.source === 'keyboard') setCursorLine(e.position.lineNumber)
+    })
   }
 
   const jumpTo = (line: number) => {
@@ -498,6 +528,7 @@ export function App() {
   }
 
   const loadSource = (src: string) => {
+    pendingCollapsed.current = []
     setSource(src)
     setLinkTop(undefined)
     setNotice(null)
@@ -531,10 +562,11 @@ export function App() {
   /** Copy a link to the current design (example link if it's an unmodified example in its defaults). */
   const copyLink = async () => {
     const ex = EXAMPLES.find((e) => e.name === exampleName)
-    const plain = ex && ex.source === source && view === 'gates' && frontend === 'auto' && !linkTop
+    const plain =
+      ex && ex.source === source && view === 'gates' && frontend === 'auto' && !linkTop && !collapsed.size
     const hash = plain
       ? exampleHash(ex.name)
-      : await encodeShareHash({ src: source, top: linkTop, view, frontend })
+      : await encodeShareHash({ src: source, top: linkTop, view, frontend, collapsed: [...collapsed] })
     setUrlHash(hash)
     if (await copyText(location.href)) {
       setCopied(true)
@@ -549,7 +581,21 @@ export function App() {
 
   const onCircuitEvent = (e: RenderEvent) => {
     if (e.type === 'toggleInput') toggleInput(e.port, e.bit)
-    else setSelectedCell(e.cell)
+    else {
+      setSelectedCell(e.cell)
+      if (e.cell !== null) {
+        setSelectedInst(null)
+        setCursorLine(null)
+      }
+    }
+  }
+
+  const onSelectInstance = (path: string | null) => {
+    setSelectedInst(path)
+    if (path !== null) {
+      setSelectedCell(null)
+      setCursorLine(null)
+    }
   }
 
   const onChipEvent = (e: RenderEvent) => {
@@ -618,8 +664,51 @@ export function App() {
         typeof b === 'number' ? (snap.values.get(b) ?? 'x') : b === '1' ? 1 : b === '0' ? 0 : 'x'
       return `${pin}=${v}`
     })
-    return `${cell.type.replace(/^\$_|_$/g, '')}  ${cell.hide_name ? '' : selectedCell + '  '}${pins.join(' ')}`
+    const scope = cell.attributes?.scopename
+    const lines = cellLines(design.netlist, design.top, selectedCell)
+    const where = `${scope ? `  in ${scope}` : ''}${lines.length ? `  (line ${lines.join(', ')})` : ''}`
+    return `${cell.type.replace(/^\$_|_$/g, '')}  ${cell.hide_name ? '' : selectedCell + '  '}${pins.join(' ')}${where}`
   }, [design, selectedCell, snap.values])
+
+  // Source-line linking (Phase 6), only while the editor still shows the synthesized source.
+  const linkActive = !!design && design.source === source
+  const highlightLines = useMemo(
+    () => (linkActive && view === 'gates' && cursorLine !== null ? new Set([cursorLine]) : null),
+    [linkActive, view, cursorLine],
+  )
+  const selectionLines = useMemo(() => {
+    if (!design || !linkActive || view !== 'gates') return []
+    if (selectedCell) return cellLines(design.netlist, design.top, selectedCell)
+    return instanceLines(design.hierarchy, selectedInst)
+  }, [design, linkActive, view, selectedCell, selectedInst])
+  const selectionKey = selectionLines.join(',')
+
+  // Highlight the selection's source lines in the editor and scroll there.
+  useEffect(() => {
+    const deco = decorations.current
+    const ed = editorRef.current
+    if (!deco || !ed || !monaco) return
+    const lines = selectionKey ? selectionKey.split(',').map(Number) : []
+    deco.set(
+      lines.map((l) => ({
+        range: new monaco.Range(l, 1, l, 1),
+        options: {
+          isWholeLine: true,
+          className: 'src-link-line',
+          linesDecorationsClassName: 'src-link-glyph',
+          overviewRuler: { color: '#ffc94d', position: monaco.editor.OverviewRulerLane.Center },
+        },
+      })),
+    )
+    if (lines.length) ed.revealLinesInCenterIfOutsideViewport(lines[0], lines[lines.length - 1])
+  }, [selectionKey, monaco])
+
+  const selectedInstInfo = useMemo(() => {
+    if (!design || !selectedInst) return null
+    const n = findInstance(design.hierarchy, selectedInst)
+    if (!n) return null
+    return `instance ${instanceTitle(n)}${n.instanceSrc ? `  (line ${n.instanceSrc.line})` : ''}`
+  }, [design, selectedInst])
 
   const isModified = exampleName !== '' && EXAMPLES.find((e) => e.name === exampleName)?.source !== source
 
@@ -845,6 +934,12 @@ export function App() {
                 top={design.top}
                 values={snap.values}
                 onEvent={onCircuitEvent}
+                hierarchy={design.hierarchy}
+                collapsed={collapsed}
+                onCollapsedChange={setCollapsed}
+                highlightLines={highlightLines}
+                onSelectInstance={onSelectInstance}
+                onBackgroundClick={() => setCursorLine(null)}
               />
             ) : (
               <div className="placeholder">
@@ -952,6 +1047,7 @@ export function App() {
                     cursor={waveCursor ?? Math.max(0, trace.samples.length - 1)}
                     onCursorChange={(i) => setWaveCursor(i >= trace.samples.length - 1 ? null : i)}
                     onExportVcd={exportVcd}
+                    hierarchy={design?.hierarchy}
                   />
                 </div>
               )}
@@ -1010,10 +1106,15 @@ export function App() {
                 ⚠ FPGA sim differs on {snap.mismatch.join(', ')}
               </div>
             )}
-            {selectedInfo && view === 'gates' && (
+            {(selectedInfo ?? selectedInstInfo) && view === 'gates' && (
               <div className="io-group">
                 <span className="io-title">Selected</span>
-                <code>{selectedInfo}</code>
+                <code>{selectedInfo ?? selectedInstInfo}</code>
+                {selectedInfo && linkActive && !selectionLines.length && (
+                  <span className="muted" title="This gate has no source location (e.g. added by Yosys)">
+                    no source line
+                  </span>
+                )}
               </div>
             )}
           </div>

@@ -380,3 +380,13 @@
   color: #f0c060;
   font-size: 12px;
 }
+
+/* Phase 6: editor lines linked to the selected gate / instance */
+.src-link-line {
+  background: #ffc94d24;
+}
+.src-link-glyph {
+  background: #ffc94d;
+  width: 3px !important;
+  margin-left: 3px;
+}
