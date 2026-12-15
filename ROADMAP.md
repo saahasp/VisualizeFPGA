@@ -3,7 +3,7 @@
 The MVP is a gate-level netlist that synthesizes in the browser, can be simulated, and can be panned and zoomed.
 The items below are in rough priority order. Each one keeps the Yosys JSON netlist as the core data format.
 
-## 1. FPGA physical layer (Lattice iCE40)
+## 1. FPGA physical layer (Lattice iCE40) — Phase 3a done (HX1K / iCEstick)
 
 - **Flow:** add a second Yosys script, `synth_ice40 -json`. It produces `SB_LUT4`, `SB_DFF*` and `SB_CARRY` cells.
   Then run **nextpnr-ice40** via `@yowasp/nextpnr-ice40` in the same worker (`--hx1k`/`--up5k`,
@@ -48,3 +48,4 @@ The items below are in rough priority order. Each one keeps the Yosys JSON netli
 - Keep Vite from copying nextpnr's 233 MB of unused chip-database tars into `dist/` (they are never
   downloaded, but they bloat deploys).
 - iCEstick pin constraints (PCF) so ports land on the board's real LEDs/headers in the board view.
+- YoWASP's nextpnr package also downloads its icebram/icemulti/icepack/icepll WASM (~1.2 MB) that we never run.

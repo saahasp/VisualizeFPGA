@@ -201,3 +201,14 @@ YoWASP uses the 233 MB total; report progress against the real bytes instead.
 ### Fixtures
 
 `npm run fixtures` now also writes `tests/fixtures/ice40/<name>.placed.json` (raw nextpnr output, seed 1).
+
+### Integration notes (Phase 3a)
+
+- One worker runs both flows (`src/engine/synth/client.ts` + `protocol.ts` carry a request `kind` and
+  per-tool progress). nextpnr's JS is loaded lazily on the first place-and-route.
+- `src/engine/pnr/slimChipdb.ts` does the fetch substitution; the slim tar URL is versioned
+  (`?v=<nextpnr version>`) and cached by `cachedFetch.ts`. Verified in the browser: Cache Storage holds
+  `ice40-1k.tar` (17.9 MB) and none of the 52 MB resource tars.
+- Both simulators share `src/engine/sim/kernel.ts`. The iCE40 cell models follow Yosys's
+  `ice40/cells_sim.v`; equivalence with the gate-level simulator is tested (300 seeded actions per example).
+- The UI gets everything from `src/ui/app/engine.ts`; the app drives both simulators in lockstep.
