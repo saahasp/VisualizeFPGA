@@ -392,3 +392,18 @@ editor lines. No change to the iCE40 or FSM-D flows.
 - Lead stopgap so the live site never breaks: `$_XNOR_` is evaluated by `src/engine/sim/simulator.ts` and
   `src/ui/chip/explode.ts`, and drawn (XOR + bubble) by `src/ui/render/Symbols.tsx`
   (test: `src/engine/sim/xnor.test.ts`).
+
+### Integration notes (Phase 6)
+
+- Engine: `synthCore` returns `hierarchy` (built before `$scopeinfo` is stripped) and falls back from
+  `direct` to `abc` mapping when a disallowed cell remains; XNOR is in the sim's 2-input gate table.
+- UI: instance boxes (`data-box`) with collapse/expand (single box or all), collapsed blocks keep live values;
+  gate ↔ editor line highlighting (`cv-lit` / `cv-dim`); waveform groups signals by instance; collapsed
+  instances are saved in `#v1` links. Flat designs show no boxes and no expand/collapse buttons.
+- Known Yosys limitation: identical logic used on two lines is built once (`opt_merge`) and keeps only one
+  `src`. In `fa`, `a ^ b` serves both line 9 and line 10 but is tagged line 10, so line 9 lights one XOR
+  per instance, not two.
+- Verified (Pages-style preview + dev): ripple_adder4 boxes, 15+1 = 0 carry 1 with all boxes collapsed,
+  gate → line 10 and line 9 → the XORs of all 4 instances; sv_alu `core : alu_core` box and a collapsed
+  state restored from a copied link; counter4 unchanged; a `~^` design draws XNOR and simulates
+  correctly; ripple_adder4 places at 11 logic cells.

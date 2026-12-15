@@ -67,7 +67,7 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 - Checked in Phase 5: the iCE40 flow and FSM detection work under slang, but slang loses enum state names
   and can reorder ports. Policy and fixes are in SPEC.md § Phase 5.
 
-## 4. Hierarchy view — Phase 6 (in progress, with source-line linking; see SPEC.md § Phase 6)
+## 4. Hierarchy view — done (Phase 6, with source-line linking; see SPEC.md § Phase 6)
 
 - Synthesize without `-flatten` (keep the module hierarchy). Render each submodule instance as a box that can
   be collapsed or expanded. ELK supports nested (compound) nodes. The simulator still runs on a flattened copy;
