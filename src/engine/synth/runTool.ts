@@ -25,6 +25,10 @@ export function parseErrors(text: string): SynthError[] {
     seen.add(key)
     errors.push(line === undefined ? { message } : { message, line })
   }
+  // slang ends with a line-less "Design elaboration failed; see full log" after the real errors.
+  if (errors.some((e) => e.line !== undefined)) {
+    return errors.filter((e) => e.line !== undefined || !/^Design elaboration failed/.test(e.message))
+  }
   return errors
 }
 

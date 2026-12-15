@@ -22,12 +22,13 @@ const nextpnrProgress = (done: number, total: number) => {
 
 let queue: Promise<void> = Promise.resolve()
 
-async function handle({ kind, source, top }: WorkerRequest) {
-  if (kind === 'synth') return synthCore(source, top, { onProgress: progress('yosys') })
-  if (kind === 'analysis') return analysisCore(source, top)
+async function handle({ kind, source, top, opts }: WorkerRequest) {
+  if (kind === 'synth') return synthCore(source, top, { ...opts, onProgress: progress('yosys') })
+  if (kind === 'analysis') return analysisCore(source, top, opts)
   // nextpnr (1.6 MB of JS) is only loaded when the physical view is first used.
   const { pnrCore } = await import('../pnr/pnrCore.ts')
   const result = await pnrCore(source, top, {
+    ...opts,
     onYosysProgress: progress('yosys'),
     onNextpnrProgress: nextpnrProgress,
   })

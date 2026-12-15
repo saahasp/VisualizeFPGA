@@ -11,4 +11,4 @@ export function setPnrProgress(cb: SynthProgress | undefined): void {
   setToolProgress('nextpnr', cb)
 }
 
-export const placeAndRoute: PlaceAndRouteFn = (source, top) => request('pnr', source, top)
+export const placeAndRoute: PlaceAndRouteFn = (source, top, opts) => request('pnr', source, top, opts)
