@@ -2,6 +2,7 @@ import type { OnMount } from '@monaco-editor/react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EXAMPLES } from '../../shared/examples.ts'
 import { lutInitToVerilog } from '../../shared/ice40.ts'
+import type { SvFrontend } from '../../shared/yosys.ts'
 import type {
   BitId,
   DesignAnalysis,
@@ -29,6 +30,13 @@ import {
   synthesize,
 } from './engine.ts'
 import { bitsToNumber, bitsToString, toggleBit } from './logic.ts'
+import {
+  decodeShareHash,
+  encodeShareHash,
+  exampleHash,
+  type ShareFrontend,
+  type ShareView,
+} from './shareLink.ts'
 import './App.css'
 
 type MonacoEditor = Parameters<OnMount>[0]
@@ -47,16 +55,84 @@ interface Chip {
   sim: Simulator
 }
 
+/** Which frontend a successful flow used, and the preferred frontend's errors if it fell back. */
+interface FlowInfo {
+  frontend?: SvFrontend
+  warnings: SynthError[]
+}
+
 type PnrState =
-  { status: 'idle' } | { status: 'running' } | { status: 'ok' } | { status: 'failed'; errors: SynthError[] }
+  | { status: 'idle' }
+  | { status: 'running' }
+  | ({ status: 'ok' } & FlowInfo)
+  | { status: 'failed'; errors: SynthError[] }
 
 type AnalysisState =
   | { status: 'idle' }
   | { status: 'running' }
-  | { status: 'ok'; analysis: DesignAnalysis }
+  | ({ status: 'ok'; analysis: DesignAnalysis } & FlowInfo)
   | { status: 'failed'; errors: SynthError[] }
 
-type ViewName = 'gates' | 'fpga' | 'fsmd'
+type ViewName = ShareView
+
+/** What to synthesize with: the parser setting and (from a share link) an explicit top module. */
+interface FlowRequest {
+  frontend: ShareFrontend
+  top?: string
+}
+
+const FRONTEND_KEY = 'fpga-visualizer.frontend'
+const FRONTEND_LABEL: Record<ShareFrontend, string> = {
+  auto: 'Auto',
+  slang: 'SystemVerilog (slang)',
+  verilog: 'Legacy (read_verilog)',
+}
+const USED_LABEL: Record<SvFrontend, string> = { slang: 'slang', verilog: 'read_verilog' }
+
+function loadFrontend(): ShareFrontend {
+  try {
+    const v = localStorage.getItem(FRONTEND_KEY)
+    if (v === 'auto' || v === 'slang' || v === 'verilog') return v
+  } catch {
+    // storage disabled
+  }
+  return 'auto'
+}
+
+function saveFrontend(f: ShareFrontend) {
+  try {
+    localStorage.setItem(FRONTEND_KEY, f)
+  } catch {
+    // storage disabled
+  }
+}
+
+const info = (r: { frontend?: SvFrontend; warnings?: SynthError[] }): FlowInfo => ({
+  frontend: r.frontend,
+  warnings: r.warnings ?? [],
+})
+
+/** Replace the URL hash without triggering hashchange. */
+function setUrlHash(hash: string) {
+  history.replaceState(null, '', `${location.pathname}${location.search}${hash}`)
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    const ok = document.execCommand('copy')
+    ta.remove()
+    return ok
+  }
+}
 
 /** Everything the user does to the simulators; replayed on the iCE40 sim if it arrives late. */
 type Action = { t: 'set'; port: string; value: Logic[] } | { t: 'step' } | { t: 'reset' }
@@ -73,6 +149,7 @@ interface Snapshot {
 }
 
 const DEFAULT_EXAMPLE = 'counter4'
+const DEFAULT_SOURCE = EXAMPLES.find((e) => e.name === DEFAULT_EXAMPLE)!.source
 const EMPTY: Snapshot = { values: new Map(), iceValues: new Map(), ports: {}, cycle: 0, mismatch: [] }
 
 function applyAction(sim: Simulator, a: Action) {
@@ -97,7 +174,13 @@ function errorMessage(e: unknown): string {
 export function App() {
   const [exampleName, setExampleName] = useState(DEFAULT_EXAMPLE)
   const [fileName, setFileName] = useState<string | null>(null)
-  const [source, setSource] = useState(() => EXAMPLES.find((e) => e.name === DEFAULT_EXAMPLE)!.source)
+  const [source, setSource] = useState(DEFAULT_SOURCE)
+  const [frontend, setFrontend] = useState<ShareFrontend>(loadFrontend)
+  /** Top module requested by a share link (cleared when another design is loaded). */
+  const [linkTop, setLinkTop] = useState<string | undefined>(undefined)
+  const [synthInfo, setSynthInfo] = useState<FlowInfo>({ warnings: [] })
+  const [notice, setNotice] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
   /** First-time Yosys download progress, 0–100; null when not downloading. */
   const [downloadPct, setDownloadPct] = useState<number | null>(null)
@@ -151,10 +234,10 @@ export function App() {
 
   /** Place & route after a successful synthesis; the iCE40 sim then catches up on any user actions. */
   const runPnr = useCallback(
-    async (src: string, top: string, id: number) => {
+    async (src: string, top: string, frontend: ShareFrontend, id: number) => {
       setPnr({ status: 'running' })
       try {
-        const r = await placeAndRoute(src, top)
+        const r = await placeAndRoute(src, top, { frontend })
         if (id !== requestId.current) return
         setLog((l) => `${l}\n\n===== iCE40 place & route =====\n${r.log}`)
         if (!r.ok) {
@@ -169,7 +252,7 @@ export function App() {
         pendingActions.current = null
         iceRef.current = ice
         setChip({ design: r.design, sim: ice })
-        setPnr({ status: 'ok' })
+        setPnr({ status: 'ok', ...info(r) })
         refresh()
       } catch (e) {
         if (id === requestId.current) setPnr({ status: 'failed', errors: [{ message: errorMessage(e) }] })
@@ -179,13 +262,13 @@ export function App() {
   )
 
   /** Word-level FSM-D analysis after a successful synthesis; failures only affect the FSM-D tab. */
-  const runAnalysis = useCallback(async (src: string, top: string, id: number) => {
+  const runAnalysis = useCallback(async (src: string, top: string, frontend: ShareFrontend, id: number) => {
     setAnalysis({ status: 'running' })
     try {
-      const r = await analyzeDesign(src, top)
+      const r = await analyzeDesign(src, top, { frontend })
       if (id !== requestId.current) return
       setLog((l) => `${l}\n\n===== FSM-D analysis =====\n${r.log}`)
-      if (r.ok) setAnalysis({ status: 'ok', analysis: r.analysis })
+      if (r.ok) setAnalysis({ status: 'ok', analysis: r.analysis, ...info(r) })
       else
         setAnalysis({
           status: 'failed',
@@ -197,15 +280,16 @@ export function App() {
   }, [])
 
   const runSynth = useCallback(
-    async (src: string) => {
+    async (src: string, req: FlowRequest) => {
       const id = ++requestId.current
       setBusy(true)
       setRunning(false)
       setPnr((p) => (p.status === 'failed' ? { status: 'idle' } : p))
       try {
-        const r = await synthesize(src)
+        const r = await synthesize(src, req.top, { frontend: req.frontend })
         if (id !== requestId.current) return
         setLog(r.log)
+        setSynthInfo(r.ok ? info(r) : { warnings: [] })
         if (!r.ok) {
           setErrors(r.errors.length ? r.errors : [{ message: 'Synthesis failed (no error message)' }])
           return
@@ -233,8 +317,8 @@ export function App() {
         setDesign({ netlist: r.netlist, top: r.top, sim })
         setChip(null)
         refresh({ sample: true })
-        void runPnr(src, r.top, id)
-        void runAnalysis(src, r.top, id)
+        void runPnr(src, r.top, req.frontend, id)
+        void runAnalysis(src, r.top, req.frontend, id)
       } catch (e) {
         if (id === requestId.current) setErrors([{ message: `Synthesis crashed: ${errorMessage(e)}` }])
       } finally {
@@ -244,10 +328,11 @@ export function App() {
     [refresh, runPnr, runAnalysis],
   )
 
-  // Latest source/synth for the Ctrl+Enter editor command.
-  const latest = useRef({ source, runSynth })
+  const flow: FlowRequest = { frontend, top: linkTop }
+  // Latest source/synth for the Ctrl+Enter editor command and the hash loader.
+  const latest = useRef({ source, runSynth, flow })
   useEffect(() => {
-    latest.current = { source, runSynth }
+    latest.current = { source, runSynth, flow }
   })
 
   // Show the one-time ~85 MB Yosys download (cached by the browser afterwards).
@@ -274,9 +359,52 @@ export function App() {
     return () => setPnrProgress(undefined)
   }, [])
 
-  // Synthesize the default example on startup.
+  // Load the design from the URL hash on startup and on hashchange (share links, SPEC Phase 5).
   useEffect(() => {
-    void latest.current.runSynth(latest.current.source)
+    let seq = 0
+    const load = async () => {
+      const my = ++seq
+      const hash = location.hash
+      const target = hash.length > 1 ? await decodeShareHash(hash) : null
+      if (my !== seq) return
+      const { flow } = latest.current
+      const loadDefault = (msg: string | null) => {
+        setNotice(msg)
+        setExampleName(DEFAULT_EXAMPLE)
+        setFileName(null)
+        setLinkTop(undefined)
+        setSource(DEFAULT_SOURCE)
+        void latest.current.runSynth(DEFAULT_SOURCE, { frontend: flow.frontend })
+      }
+      if (hash.length <= 1) return loadDefault(null)
+      const bad = "Couldn't read the link in the address bar, so the default example is shown instead."
+      if (!target) return loadDefault(bad)
+      if (target.kind === 'example') {
+        const ex = EXAMPLES.find((e) => e.name === target.name)
+        if (!ex)
+          return loadDefault(`There is no example named "${target.name}"; showing the default example.`)
+        setNotice(null)
+        setExampleName(ex.name)
+        setFileName(null)
+        setLinkTop(undefined)
+        setSource(ex.source)
+        void latest.current.runSynth(ex.source, { frontend: flow.frontend })
+        return
+      }
+      const ex = EXAMPLES.find((e) => e.source === target.src)
+      const fe = target.frontend ?? flow.frontend
+      setNotice(null)
+      setExampleName(ex ? ex.name : '')
+      setFileName(ex ? null : 'shared design')
+      setLinkTop(target.top)
+      setSource(target.src)
+      if (target.view) setView(target.view)
+      if (target.frontend) setFrontend(target.frontend)
+      void latest.current.runSynth(target.src, { frontend: fe, top: target.top })
+    }
+    void load()
+    window.addEventListener('hashchange', load)
+    return () => window.removeEventListener('hashchange', load)
   }, [])
 
   /** Apply one action to both simulators (lockstep), then refresh the views. */
@@ -314,6 +442,18 @@ export function App() {
     [errors, pnr, analysis],
   )
 
+  /** Fallback notes (e.g. slang's errors when read_verilog was used instead). */
+  const allWarnings = useMemo(
+    () => [
+      ...synthInfo.warnings,
+      ...(pnr.status === 'ok' ? pnr.warnings.map((e) => ({ ...e, message: `[P&R] ${e.message}` })) : []),
+      ...(analysis.status === 'ok'
+        ? analysis.warnings.map((e) => ({ ...e, message: `[FSM-D] ${e.message}` }))
+        : []),
+    ],
+    [synthInfo, pnr, analysis],
+  )
+
   // Error markers in the editor.
   useEffect(() => {
     const model = editorRef.current?.getModel()
@@ -322,9 +462,12 @@ export function App() {
     monaco.editor.setModelMarkers(
       model,
       'synth',
-      allErrors
-        .filter((e) => e.line !== undefined)
-        .map((e) => {
+      [
+        ...allErrors.map((e) => ({ e, severity: monaco.MarkerSeverity.Error })),
+        ...allWarnings.map((e) => ({ e, severity: monaco.MarkerSeverity.Warning })),
+      ]
+        .filter(({ e }) => e.line !== undefined)
+        .map(({ e, severity }) => {
           const line = Math.min(Math.max(1, e.line!), lines)
           return {
             startLineNumber: line,
@@ -332,17 +475,17 @@ export function App() {
             startColumn: 1,
             endColumn: model.getLineMaxColumn(line),
             message: e.message,
-            severity: monaco.MarkerSeverity.Error,
+            severity,
           }
         }),
     )
-  }, [allErrors, monaco])
+  }, [allErrors, allWarnings, monaco])
 
   const onEditorMount: OnMount = (editor, m) => {
     editorRef.current = editor
     setMonaco(m)
     editor.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.Enter, () => {
-      void latest.current.runSynth(editor.getValue())
+      void latest.current.runSynth(editor.getValue(), latest.current.flow)
     })
   }
 
@@ -356,7 +499,9 @@ export function App() {
 
   const loadSource = (src: string) => {
     setSource(src)
-    void runSynth(src)
+    setLinkTop(undefined)
+    setNotice(null)
+    void runSynth(src, { frontend })
   }
 
   const onPickExample = (name: string) => {
@@ -364,6 +509,7 @@ export function App() {
     if (!ex) return
     setExampleName(name)
     setFileName(null)
+    setUrlHash(exampleHash(name))
     loadSource(ex.source)
   }
 
@@ -372,7 +518,28 @@ export function App() {
     const text = await file.text()
     setExampleName('')
     setFileName(file.name)
+    setUrlHash('')
     loadSource(text)
+  }
+
+  const onPickFrontend = (f: ShareFrontend) => {
+    setFrontend(f)
+    saveFrontend(f)
+    void runSynth(source, { frontend: f, top: linkTop })
+  }
+
+  /** Copy a link to the current design (example link if it's an unmodified example in its defaults). */
+  const copyLink = async () => {
+    const ex = EXAMPLES.find((e) => e.name === exampleName)
+    const plain = ex && ex.source === source && view === 'gates' && frontend === 'auto' && !linkTop
+    const hash = plain
+      ? exampleHash(ex.name)
+      : await encodeShareHash({ src: source, top: linkTop, view, frontend })
+    setUrlHash(hash)
+    if (await copyText(location.href)) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } else setNotice('Copying failed — the link is in the address bar.')
   }
 
   const toggleInput = (port: string, bit: number) => {
@@ -415,6 +582,27 @@ export function App() {
   }
 
   const sim = design?.sim ?? null
+
+  /** "Parsed by" badge: the gate synthesis frontend; the tooltip lists every flow. */
+  const usedBadge = (() => {
+    if (!design) return null
+    const flows: [string, FlowInfo | null][] = [
+      ['Gates', synthInfo],
+      ['FPGA', pnr.status === 'ok' ? pnr : null],
+      ['FSM-D', analysis.status === 'ok' ? analysis : null],
+    ]
+    const lines = flows
+      .filter(([, f]) => f?.frontend)
+      .map(([n, f]) => `${n}: ${USED_LABEL[f!.frontend!]}${f!.warnings.length ? ' (fallback)' : ''}`)
+    const fallback = flows.some(([, f]) => f && f.warnings.length > 0)
+    const fe = synthInfo.frontend
+    if (!fe && !lines.length) return null
+    return {
+      text: fe ? USED_LABEL[fe] : 'parsed',
+      fallback,
+      title: `Parsed by\n${lines.join('\n')}${fallback ? '\nThe preferred parser failed; see the warnings.' : ''}`,
+    }
+  })()
   const fsms = analysis.status === 'ok' ? analysis.analysis.fsms : undefined
   const hasClock = !!sim?.ports.some((p) => p.isClock)
   const inputs = sim?.ports.filter((p) => p.direction !== 'output') ?? []
@@ -467,7 +655,7 @@ export function App() {
           type="button"
           className="btn primary"
           disabled={busy}
-          onClick={() => void runSynth(source)}
+          onClick={() => void runSynth(source, flow)}
           title="Synthesize (Ctrl/Cmd+Enter)"
         >
           {busy ? (
@@ -478,6 +666,32 @@ export function App() {
           ) : (
             'Synthesize'
           )}
+        </button>
+        <select
+          className="parser"
+          value={frontend}
+          onChange={(e) => onPickFrontend(e.target.value as ShareFrontend)}
+          aria-label="Parser"
+          title="SystemVerilog parser (Yosys frontend)"
+        >
+          {(Object.keys(FRONTEND_LABEL) as ShareFrontend[]).map((f) => (
+            <option key={f} value={f}>
+              Parser: {FRONTEND_LABEL[f]}
+            </option>
+          ))}
+        </select>
+        {usedBadge && (
+          <span className={`fe-badge${usedBadge.fallback ? ' fallback' : ''}`} title={usedBadge.title}>
+            {usedBadge.text}
+          </span>
+        )}
+        <button
+          type="button"
+          className="btn"
+          onClick={() => void copyLink()}
+          title="Copy a link to this design"
+        >
+          {copied ? 'Copied ✓' : 'Copy link'}
         </button>
         <span className="sep" />
         <div className="seg" role="tablist" aria-label="View">
@@ -557,6 +771,14 @@ export function App() {
         </span>
       </header>
 
+      {notice && (
+        <div className="notice" role="status">
+          {notice}
+          <button type="button" className="link" onClick={() => setNotice(null)} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
+      )}
       <div className="main">
         <section className="left">
           <div className="editor">
@@ -574,6 +796,12 @@ export function App() {
           <div className={`errors${allErrors.length ? ' has-errors' : ''}`}>
             <div className="errors-head">
               {allErrors.length ? `${allErrors.length} error${allErrors.length > 1 ? 's' : ''}` : 'No errors'}
+              {allWarnings.length > 0 && (
+                <span className="warn-count">
+                  {' '}
+                  · {allWarnings.length} warning{allWarnings.length > 1 ? 's' : ''}
+                </span>
+              )}
               {isModified && <span className="muted"> · modified</span>}
               <button type="button" className="link" onClick={() => setShowLog((s) => !s)}>
                 {showLog ? 'hide log' : 'show log'}
@@ -582,6 +810,18 @@ export function App() {
             <ul>
               {allErrors.map((e, i) => (
                 <li key={i}>
+                  {e.line !== undefined ? (
+                    <button type="button" className="err-line" onClick={() => jumpTo(e.line!)}>
+                      line {e.line}
+                    </button>
+                  ) : (
+                    <span className="err-line nolink">—</span>
+                  )}
+                  <span>{e.message}</span>
+                </li>
+              ))}
+              {allWarnings.map((e, i) => (
+                <li key={`w${i}`} className="warning">
                   {e.line !== undefined ? (
                     <button type="button" className="err-line" onClick={() => jumpTo(e.line!)}>
                       line {e.line}
