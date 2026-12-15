@@ -497,3 +497,17 @@ editor lines. No change to the iCE40 or FSM-D flows.
   keep one per step. `TraceRecorder.snapshotAt?(index)` / `truncate?(index)` for rewinding. Optional in the
   type only (so older mocks compile); the engine always implements them. Groundwork for Phase 9 time
   travel and testbenches; no UI for them in Phase 8.
+
+### Integration notes (Phase 8)
+
+- UI: ELK runs in a Web Worker (`elkjs/lib/elk-worker.min.js`; stale layouts are cancelled). Options by
+  size: `BRANDES_KOEPF` placement above 100 nodes, `thoroughness 1` above 600. A size guard asks before
+  drawing large designs ("Large design: N gates — draw the diagram?"); nodes are drawn in chunks with a
+  "Laying out…" status. Only gcd's precomputed layout changed (it is just over 100 nodes).
+- Engine: `snapshot`/`restore` in both simulators and `snapshotAt`/`truncate` in the trace recorder
+  (no UI yet; Phase 9).
+- Verified: numbers in `tests/stress/README.md` (no long tasks for any stress design, mult16 and mult24
+  draw fully, mult24 computes correctly). mult24 does not fit the HX1K and the FPGA view says so
+  ("no BELs remaining"). Dev mode: the ELK worker loads and mult8 draws fully, no console warnings.
+- Not verified: actual frame rate while panning/zooming mult24 (headless test browser, animation
+  frames throttled to 1/s). Main-thread cost per zoom step is 0–5 ms.
