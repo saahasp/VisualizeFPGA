@@ -1,6 +1,7 @@
 // FSM-D block diagram: the analysis netlist's non-$fsm cells as word-level blocks, one "Controller" block
 // per FSM, top-level ports and constants; wires are word-level (one edge per contiguous source slice).
-import { getElk } from '../render/elk.ts'
+import { sharedLayout } from '../render/elk.ts'
+import { sizeOptions } from '../render/graph.ts'
 import type { ElkNode } from 'elkjs/lib/elk-api.js'
 import type { Bit, DesignAnalysis, YosysCell } from '../../shared/types.ts'
 import { inputLabels, outputLabels, vectorName } from './conditions.ts'
@@ -379,7 +380,8 @@ export async function layoutDatapath(dp: Datapath): Promise<DatapathLayout> {
       'elk.layered.spacing.edgeNodeBetweenLayers': '18',
       'elk.spacing.nodeNode': '30',
       'elk.spacing.edgeEdge': '9',
-      'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX',
+      // Same size rule as the gate view (NETWORK_SIMPLEX only where it is reliably fast).
+      ...sizeOptions(dp.blocks.length),
       'elk.padding': '[top=24,left=24,bottom=24,right=24]',
     },
     children: dp.blocks.map((b) => ({
@@ -409,7 +411,7 @@ export async function layoutDatapath(dp: Datapath): Promise<DatapathLayout> {
       targets: [`${e.to.block}#${e.to.pin}`],
     })),
   }
-  const out = await (await getElk()).layout(root)
+  const out = await sharedLayout(root)
   const pos = new Map((out.children ?? []).map((c) => [c.id, c]))
   const byId = new Map((out.edges ?? []).map((e) => [e.id, e]))
   return {

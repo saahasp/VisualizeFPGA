@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BitId, CircuitViewProps, HierarchyNode, Logic } from '../../shared/types.ts'
 import { bitValue, logicText, valueColor } from './colors.ts'
-import { BLOCK_ROW, BOX_HEADER } from './graph.ts'
-import { allCells, cellsOnLines, instancePaths } from './hierarchy.ts'
-import { collapsedKey, layoutModule, type Layout, type PlacedBox, type PlacedNode } from './layout.ts'
+import { askBeforeDrawing, BLOCK_ROW, BOX_HEADER, GATE_LIMIT } from './graph.ts'
+import { allCells, cellsOnLines, instancePaths, visibleCellCount } from './hierarchy.ts'
+import {
+  cancelLayout,
+  collapsedKey,
+  layoutModule,
+  LayoutCancelled,
+  type Layout,
+  type PlacedBox,
+  type PlacedNode,
+} from './layout.ts'
 import { PORT_ROW, portBitLabel } from './symbols.ts'
 import { StaticNodes } from './Symbols.tsx'
 import { usePanZoom } from './usePanZoom.ts'
@@ -226,6 +234,15 @@ export function CircuitView({
     else setOwnCollapsed({ mod, set: next })
   }
   const key = `${hier ? 'h' : 'f'}|${collapsedKey(collapsed)}`
+  const gateCount = useMemo(() => (mod ? visibleCellCount(mod, hier, collapsed) : 0), [mod, hier, collapsed])
+  // Size guard: the user approved drawing up to `n` gates of this module.
+  const [approved, setApproved] = useState<{ mod: unknown; n: number }>({ mod: null, n: 0 })
+  const ask = !!mod && askBeforeDrawing(gateCount, approved.mod === mod ? approved.n : 0)
+  const allCollapsed = useMemo(() => (hier ? new Set(instancePaths(hier)) : EMPTY_SET), [hier])
+  const collapsedCount = useMemo(
+    () => (mod && hier ? visibleCellCount(mod, hier, allCollapsed) : 0),
+    [mod, hier, allCollapsed],
+  )
 
   const [state, setState] = useState<LayoutState>({ mod: null, key: null })
   // Selection is tied to the layout it was made in, so a new netlist starts unselected.
@@ -248,21 +265,29 @@ export function CircuitView({
     collapsedRef.current = collapsed
   })
   useEffect(() => {
-    if (!mod) return
+    if (!mod || ask) return
     let live = true
-    layoutModule(mod, { hierarchy: hier, collapsed: collapsedRef.current }).then(
-      (layout) => live && setState({ mod, key, layout }),
-      (err: unknown) =>
-        live && setState({ mod, key, error: err instanceof Error ? err.message : String(err) }),
-    )
+    let settled = false
+    layoutModule(mod, { hierarchy: hier, collapsed: collapsedRef.current })
+      .finally(() => (settled = true))
+      .then(
+        (layout) => live && setState({ mod, key, layout }),
+        (err: unknown) =>
+          live &&
+          !(err instanceof LayoutCancelled) &&
+          setState({ mod, key, error: err instanceof Error ? err.message : String(err) }),
+      )
     return () => {
       live = false
+      // A new design, a collapse/expand or leaving the view: stop the layout still running in the worker.
+      if (!settled) cancelLayout()
     }
-  }, [mod, hier, key])
+  }, [mod, hier, key, ask])
 
   // While a new collapse state is being laid out, keep showing the previous layout of the same module.
   const layout = state.mod === mod ? state.layout : undefined
   const layoutError = state.mod === mod && state.key === key ? state.error : undefined
+  const laying = !!mod && !ask && !layoutError && !(state.mod === mod && state.key === key && state.layout)
 
   const select = (cell: string | null) => {
     setSel({ mod, cell, inst: null })
@@ -371,10 +396,54 @@ export function CircuitView({
     <div className="cv-root" ref={pz.containerRef}>
       {!mod && <div className="cv-overlay cv-error">Top module “{top}” not found in netlist.</div>}
       {mod && layoutError && <div className="cv-overlay cv-error">Layout failed: {layoutError}</div>}
-      {mod && !layout && !layoutError && (
+      {mod && !layout && !layoutError && !ask && (
         <div className="cv-overlay">
           <div className="cv-spinner" />
-          Laying out circuit…
+          Laying out {gateCount > GATE_LIMIT / 4 ? `${gateCount} gates` : 'circuit'}…
+        </div>
+      )}
+      {ask && (
+        <div className="cv-overlay cv-ask-wrap">
+          <div className="cv-ask" role="dialog" aria-label="Large design">
+            <div className="cv-ask-title">Large design: {gateCount} gates — draw the diagram?</div>
+            <div className="cv-ask-text">
+              Laying out and drawing this many gates takes a few seconds. The simulator, waveforms, FPGA and
+              FSM-D views work without it.
+            </div>
+            <div className="cv-ask-buttons">
+              {hier && collapsedCount < gateCount && (
+                <button
+                  type="button"
+                  className="cv-ask-primary"
+                  onClick={() => {
+                    fitNext.current = true
+                    setApproved({ mod, n: Math.max(collapsedCount, approved.mod === mod ? approved.n : 0) })
+                    setCollapsed(allCollapsed)
+                  }}
+                >
+                  Draw instances as blocks ({hier.children.length} block
+                  {hier.children.length === 1 ? '' : 's'}
+                  {collapsedCount ? ` + ${collapsedCount} gates` : ''})
+                </button>
+              )}
+              <button
+                type="button"
+                className={hier && collapsedCount < gateCount ? undefined : 'cv-ask-primary'}
+                onClick={() => {
+                  fitNext.current = true
+                  setApproved({ mod, n: gateCount })
+                }}
+              >
+                Draw all {gateCount} gates
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {layout && laying && (
+        <div className="cv-busy">
+          <div className="cv-spinner" />
+          Laying out…
         </div>
       )}
       {layout && (

@@ -1,5 +1,5 @@
 // Static SVG drawings of each node kind, in node-local coordinates (see symbols.ts for pin positions).
-import { memo } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import type { AllowedCellType } from '../../shared/types.ts'
 import type { PlacedNode } from './layout.ts'
 import { CONST_SIZE } from './symbols.ts'
@@ -123,7 +123,14 @@ const TYPE_NAMES: Record<AllowedCellType, string> = {
   $_DFF_PP1_: 'DFF (posedge, async set to 1)',
 }
 
-/** All node bodies. Depends only on layout + selection, so value changes never re-render it. */
+/** Nodes per chunk: one chunk renders well under a frame budget even on big designs (Phase 8). */
+export const NODE_CHUNK = 300
+
+/**
+ * All node bodies. Depends only on layout + selection, so value changes never re-render it. Big layouts
+ * are mounted a chunk per frame (no long main-thread task), and a selection change re-renders only the
+ * chunks that contain the old or new selection.
+ */
 export const StaticNodes = memo(function StaticNodes({
   nodes,
   selected,
@@ -134,6 +141,47 @@ export const StaticNodes = memo(function StaticNodes({
   selected: string | null
   showCellNames: ReadonlySet<string>
   /** Cells linked to the editor's current line; when set, every other cell is dimmed. */
+  lit?: ReadonlySet<string> | null
+}) {
+  const chunks = useMemo(() => {
+    const out: { nodes: readonly PlacedNode[]; cells: Set<string> }[] = []
+    for (let i = 0; i < nodes.length; i += NODE_CHUNK) {
+      const part = nodes.slice(i, i + NODE_CHUNK)
+      out.push({ nodes: part, cells: new Set(part.flatMap((n) => (n.kind === 'cell' ? [n.cell] : []))) })
+    }
+    return out
+  }, [nodes])
+  const [shown, setShown] = useState<{ chunks: unknown; n: number }>({ chunks: null, n: 0 })
+  const n = shown.chunks === chunks ? shown.n : 1
+  useEffect(() => {
+    if (n >= chunks.length) return
+    const id = requestAnimationFrame(() => setShown({ chunks, n: n + 1 }))
+    return () => cancelAnimationFrame(id)
+  }, [chunks, n])
+  return (
+    <g>
+      {chunks.slice(0, n).map((c, i) => (
+        <NodeChunk
+          key={i}
+          nodes={c.nodes}
+          selected={selected !== null && c.cells.has(selected) ? selected : null}
+          showCellNames={showCellNames}
+          lit={lit}
+        />
+      ))}
+    </g>
+  )
+})
+
+const NodeChunk = memo(function NodeChunk({
+  nodes,
+  selected,
+  showCellNames,
+  lit,
+}: {
+  nodes: readonly PlacedNode[]
+  selected: string | null
+  showCellNames: ReadonlySet<string>
   lit?: ReadonlySet<string> | null
 }) {
   return (

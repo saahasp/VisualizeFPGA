@@ -75,3 +75,19 @@ export function cellsOnLines(mod: YosysModule, lines: ReadonlySet<number>): Set<
 
 /** "bit_slice[0].u_fa : fa" */
 export const instanceTitle = (n: HierarchyNode): string => `${n.label} : ${n.module}`
+
+/** Gates drawn for this collapse state: every cell except those inside a collapsed instance. */
+export function visibleCellCount(
+  mod: YosysModule,
+  h: HierarchyNode | undefined,
+  collapsed: ReadonlySet<string>,
+): number {
+  let n = Object.keys(mod.cells).length
+  if (!h || !collapsed.size) return n
+  const walk = (k: HierarchyNode) => {
+    if (k.path !== '' && collapsed.has(k.path)) n -= allCells(k).length
+    else k.children.forEach(walk)
+  }
+  walk(h)
+  return n
+}
