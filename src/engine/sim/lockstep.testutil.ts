@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import type { Simulator } from '../../shared/types.ts'
 
 /** Small seeded PRNG (mulberry32) so failures are reproducible. */
-function rng(seed: number): () => number {
+export function rng(seed: number): () => number {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXAMPLES } from '../../shared/examples.ts'
-import type { Logic, YosysNetlist } from '../../shared/types.ts'
+import type { Logic, Simulator, YosysNetlist } from '../../shared/types.ts'
+import { rng } from '../sim/lockstep.testutil.ts'
 import { createSimulator } from '../sim/index.ts'
 import { createTraceRecorder } from './index.ts'
 import { vcdId } from './recorder.ts'
@@ -213,5 +214,127 @@ describe('trace recorder', () => {
     const ids = Array.from({ length: 10_000 }, (_, i) => vcdId(i))
     expect(new Set(ids).size).toBe(ids.length)
     for (const id of ids) expect(id).toMatch(/^[!-~]+$/)
+  })
+})
+
+describe('trace recorder: snapshots and rewinding (Phase 8)', () => {
+  /** Seeded random actions on any example; returns a function that applies action i. */
+  const actionsFor = (sim: Simulator, seed: number, count: number) => {
+    const inputs = sim.ports.filter((p) => p.direction === 'input' && !p.isClock)
+    const rand = rng(seed)
+    return Array.from({ length: count }, () => {
+      const r = rand()
+      if (r < 0.03) return (s: Simulator) => s.reset()
+      if (r < 0.5 || inputs.length === 0) return (s: Simulator) => s.step()
+      const p = inputs[Math.floor(rand() * inputs.length)]
+      const v = Math.floor(rand() * 2 ** p.width)
+      return (s: Simulator) => s.setInput(p.name, v)
+    })
+  }
+  /** Fresh simulator + recorder; sample at power-up and after every action. */
+  const run = (name: string, actions: ((s: Simulator) => void)[]) => {
+    const { sim, rec } = setup(name)
+    rec.sample()
+    for (const a of actions) {
+      a(sim)
+      rec.sample()
+    }
+    return { sim, rec }
+  }
+
+  EXAMPLES.forEach((ex, i) => {
+    it(`${ex.name}: rewind + continue gives the same trace and VCD as a fresh run`, () => {
+      const probe = createSimulator(ex.fixture, ex.name)
+      const first = actionsFor(probe, 500 + i, 120)
+      const rand = rng(600 + i)
+      const { sim, rec } = run(ex.name, first)
+      for (let trial = 0; trial < 3; trial++) {
+        const k = Math.floor(rand() * rec.trace.samples.length)
+        const more = actionsFor(probe, 700 + 10 * i + trial, 60)
+        const kept = rec.trace.samples.slice(0, k + 1)
+        sim.restore!(rec.snapshotAt!(k)!)
+        rec.truncate!(k)
+        expect(rec.trace.samples).toEqual(kept)
+        for (const a of more) {
+          a(sim)
+          rec.sample()
+        }
+        // The fresh run takes the actions that led to the current trace, in order.
+        const fresh = run(ex.name, [...first.slice(0, k), ...more])
+        expect(rec.trace.samples).toEqual(fresh.rec.trace.samples)
+        expect(rec.toVcd()).toBe(fresh.rec.toVcd())
+        first.splice(k, first.length - k, ...more)
+      }
+    })
+  })
+
+  it('snapshotAt matches each sample; out of range is undefined', () => {
+    const { sim, rec } = setup('counter4')
+    rec.sample()
+    for (let i = 0; i < 5; i++) {
+      sim.step()
+      rec.sample()
+    }
+    expect(rec.snapshotAt!(3)!.cycle).toBe(3)
+    sim.restore!(rec.snapshotAt!(3)!)
+    expect(toInt(sim.getOutputs().count)).toBe(3)
+    for (const bad of [-1, 6, 1.5, NaN]) expect(rec.snapshotAt!(bad)).toBeUndefined()
+  })
+
+  it('truncate returns a new trace object and keeps the VCD consistent', () => {
+    const { sim, rec } = setup('counter4')
+    rec.sample()
+    for (let i = 0; i < 6; i++) {
+      sim.step()
+      rec.sample()
+    }
+    const before = rec.trace
+    rec.truncate!(2)
+    expect(rec.trace).not.toBe(before)
+    expect(rec.trace.samples.map((s) => s.cycle)).toEqual([0, 1, 2])
+    expect(before.samples).toHaveLength(7) // old trace untouched
+    expect(parseVcd(rec.toVcd()).steps.at(-1)!.t).toBe(2)
+    rec.truncate!(10) // past the end: keeps everything
+    expect(rec.trace.samples).toHaveLength(3)
+    expect(rec.snapshotAt!(3)).toBeUndefined()
+    rec.truncate!(-1) // before the first sample: empty
+    expect(rec.trace.samples).toHaveLength(0)
+    expect(rec.snapshotAt!(0)).toBeUndefined()
+  })
+
+  it('maxSamples drops the oldest snapshots with their samples; clear() drops all', () => {
+    const { sim, rec } = setup('counter4', { maxSamples: 4 })
+    rec.sample()
+    for (let i = 0; i < 9; i++) {
+      sim.step()
+      rec.sample()
+    }
+    expect(rec.trace.samples.map((s) => s.cycle)).toEqual([6, 7, 8, 9])
+    expect([0, 1, 2, 3].map((i) => rec.snapshotAt!(i)!.cycle)).toEqual([6, 7, 8, 9])
+    expect(rec.snapshotAt!(4)).toBeUndefined()
+    rec.clear()
+    expect(rec.snapshotAt!(0)).toBeUndefined()
+  })
+
+  it('works with a simulator without snapshot support (older mocks)', () => {
+    const ex = example('counter4')
+    const real = createSimulator(ex.fixture, 'counter4')
+    const mock: Simulator = {
+      top: real.top,
+      ports: real.ports,
+      get cycle() {
+        return real.cycle
+      },
+      setInput: (n, v) => real.setInput(n, v),
+      step: () => real.step(),
+      reset: () => real.reset(),
+      getWireValues: () => real.getWireValues(),
+      getPortValues: () => real.getPortValues(),
+      getOutputs: () => real.getOutputs(),
+    }
+    const rec = createTraceRecorder(mock, ex.fixture, 'counter4')
+    rec.sample()
+    expect(rec.snapshotAt!(0)).toBeUndefined()
+    expect(rec.trace.samples).toHaveLength(1)
   })
 })

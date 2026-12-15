@@ -1,7 +1,15 @@
 // Event-driven simulation kernel shared by the gate-level and the iCE40 simulators.
 // A design is lowered to single-output combinational nodes and flip-flops over integer "slots";
 // KernelSimulator then implements the Simulator contract (SPEC.md "Simulation semantics") on top.
-import type { Bit, BitId, Logic, PortDirection, PortInfo, Simulator } from '../../shared/types.ts'
+import type {
+  Bit,
+  BitId,
+  Logic,
+  PortDirection,
+  PortInfo,
+  SimSnapshot,
+  Simulator,
+} from '../../shared/types.ts'
 
 // Internal value encoding.
 export const V0 = 0
@@ -104,6 +112,52 @@ export interface FlipFlopSpec {
   init: V
 }
 
+/**
+ * Phase 8 snapshot. Compact form: the value of every state slot (inputs, then flip-flop outputs), one
+ * byte each; everything else is a function of those and is re-settled on restore. Designs with
+ * combinational cycles (which can hold state, e.g. a gate-level latch) store every slot instead.
+ */
+class KernelSnapshot implements SimSnapshot {
+  readonly owner: KernelSimulator
+  readonly cycle: number
+  readonly state: Uint8Array
+  readonly full: boolean
+  constructor(owner: KernelSimulator, cycle: number, state: Uint8Array, full: boolean) {
+    this.owner = owner
+    this.cycle = cycle
+    this.state = state
+    this.full = full
+    Object.freeze(this)
+  }
+}
+
+/** True if the combinational graph has a cycle (iterative DFS, safe for deep netlists). */
+function hasCombCycle(comb: readonly CombNode[], fanout: readonly number[][]): boolean {
+  const color = new Uint8Array(comb.length) // 0 = new, 1 = on stack, 2 = done
+  const stack: [node: number, next: number][] = []
+  for (let start = 0; start < comb.length; start++) {
+    if (color[start]) continue
+    color[start] = 1
+    stack.push([start, 0])
+    while (stack.length > 0) {
+      const top = stack[stack.length - 1]
+      const succ = fanout[comb[top[0]].out]
+      if (top[1] < succ.length) {
+        const n = succ[top[1]++]
+        if (color[n] === 1) return true
+        if (color[n] === 0) {
+          color[n] = 1
+          stack.push([n, 0])
+        }
+      } else {
+        color[top[0]] = 2
+        stack.pop()
+      }
+    }
+  }
+  return false
+}
+
 export interface PortSpec {
   name: string
   direction: PortDirection
@@ -134,6 +188,10 @@ export class KernelSimulator implements Simulator {
   private readonly ffDirtyList: number[] = []
   /** Effective (polarity-corrected) clock value each FF last saw, for edge detection. */
   private readonly lastC: Uint8Array
+  /** Slots saved by a compact snapshot: every input bit, then every flip-flop output. */
+  private readonly stateSlots: Uint32Array
+  /** Combinational cycles can hold state, so snapshots store every slot (see KernelSnapshot). */
+  private readonly fullSnapshots: boolean
 
   constructor(top: string, space: NetSpace, comb: CombNode[], ffs: FlipFlopSpec[], ports: PortSpec[]) {
     this.top = top
@@ -155,6 +213,12 @@ export class KernelSimulator implements Simulator {
     this.evalCount = new Uint32Array(comb.length)
     this.ffDirty = new Uint8Array(this.ffs.length)
     this.lastC = new Uint8Array(this.ffs.length)
+
+    this.fullSnapshots = hasCombCycle(comb, this.combFanout)
+    const stateSlots = new Set<number>()
+    for (const p of ports) if (p.direction === 'input') for (const sl of p.slots) stateSlots.add(sl)
+    for (const ff of this.ffs) stateSlots.add(ff.q)
+    this.stateSlots = Uint32Array.from([...stateSlots].filter((sl) => sl >= FIRST_NET))
 
     const clockSlots = this.findClockSlots()
     this.ports = ports.map(({ name, direction, slots }) => {
@@ -291,6 +355,15 @@ export class KernelSimulator implements Simulator {
     this.val[C1] = V1
     for (const slots of this.inputSlots.values()) for (const s of slots) this.val[s] = V0
     for (const ff of this.ffs) if (ff.q >= FIRST_NET) this.val[ff.q] = ff.init
+    this.resettle()
+    this.cycle = 0
+  }
+
+  /**
+   * Recompute every combinational slot from the current inputs and flip-flop outputs (all other slots
+   * must be x). No clock edges: each FF starts from its current clock level; async SR still applies.
+   */
+  private resettle(): void {
     this.queue.length = 0
     this.comb.forEach((_, i) => {
       this.queued[i] = 1
@@ -306,7 +379,36 @@ export class KernelSimulator implements Simulator {
       this.ffDirtyList.push(i)
     })
     this.settle()
-    this.cycle = 0
+  }
+
+  snapshot(): SimSnapshot {
+    if (this.fullSnapshots) return new KernelSnapshot(this, this.cycle, this.val.slice(), true)
+    const state = new Uint8Array(this.stateSlots.length)
+    for (let i = 0; i < state.length; i++) state[i] = this.val[this.stateSlots[i]]
+    return new KernelSnapshot(this, this.cycle, state, false)
+  }
+
+  restore(s: SimSnapshot): void {
+    if (!(s instanceof KernelSnapshot) || s.owner !== this) {
+      throw new Error(`restore: snapshot was not taken from this simulator (${this.top})`)
+    }
+    if (s.full) {
+      // Every slot was stable when the snapshot was taken, and lastC equals each FF's clock after any
+      // settle, so copying the values is exact.
+      this.val.set(s.state)
+      this.queue.length = 0
+      this.queued.fill(0)
+      this.ffDirtyList.length = 0
+      this.ffDirty.fill(0)
+      this.ffs.forEach((ff, i) => (this.lastC[i] = this.clockOf(ff)))
+    } else {
+      this.val.fill(VX)
+      this.val[C0] = V0
+      this.val[C1] = V1
+      for (let i = 0; i < s.state.length; i++) this.val[this.stateSlots[i]] = s.state[i]
+      this.resettle()
+    }
+    this.cycle = s.cycle
   }
 
   getWireValues(): ReadonlyMap<BitId, Logic> {
