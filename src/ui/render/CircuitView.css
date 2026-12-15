@@ -10,7 +10,7 @@
   user-select: none;
   touch-action: none;
 }
-.cv-root.cv-dragging {
+.cv-root.pz-dragging {
   cursor: grabbing;
 }
 .cv-svg {

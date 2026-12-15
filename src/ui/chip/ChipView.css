@@ -1,0 +1,532 @@
+.ch-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #17202b, #0b0f14 75%);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.ch-root.pz-dragging {
+  cursor: grabbing;
+}
+.ch-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+/* ---- board ---- */
+.ch-pcb {
+  fill: #18452f;
+  stroke: #0e2b1d;
+  stroke-width: 80;
+}
+.ch-pcb-edge {
+  fill: none;
+  stroke: #235c40;
+  stroke-width: 40;
+}
+.ch-trace {
+  fill: none;
+  stroke: #2a6a49;
+  stroke-width: 70;
+  stroke-linejoin: round;
+}
+.ch-usb {
+  fill: #aeb6bf;
+  stroke: #7c858f;
+  stroke-width: 50;
+}
+.ch-usb-tongue {
+  fill: #e9e5d8;
+}
+.ch-usb-hole {
+  fill: #4b525a;
+}
+.ch-ic {
+  fill: #1a1d22;
+  stroke: #30353d;
+  stroke-width: 40;
+}
+.ch-ic-dot {
+  fill: #2c3138;
+}
+.ch-ic-text {
+  font-size: 300px;
+  fill: #8d96a1;
+}
+.ch-osc {
+  fill: #c8ced5;
+  stroke: #8e969f;
+  stroke-width: 40;
+}
+.ch-passive {
+  fill: #b99a62;
+  stroke: #6d5a37;
+  stroke-width: 20;
+}
+.ch-hole {
+  fill: #0b0f14;
+  stroke: #d6b25e;
+  stroke-width: 70;
+}
+.ch-header-outline {
+  fill: none;
+  stroke: #d8e6dc;
+  stroke-width: 30;
+  opacity: 0.6;
+}
+.ch-mount {
+  fill: #0b0f14;
+  stroke: #d6b25e;
+  stroke-width: 110;
+}
+.ch-silk {
+  font-size: 380px;
+  fill: #d8e6dc;
+  opacity: 0.85;
+  letter-spacing: 30px;
+}
+.ch-silk-sm {
+  font-size: 260px;
+  fill: #d8e6dc;
+  opacity: 0.8;
+}
+.ch-pins {
+  fill: #c3cad2;
+}
+.ch-package {
+  fill: #1b1e23;
+  stroke: #2d3239;
+  stroke-width: 40;
+}
+.ch-led {
+  stroke: #0b0f14;
+  stroke-width: 40;
+}
+.ch-led-red.ch-led-off {
+  fill: #4a1c1c;
+}
+.ch-led-green.ch-led-off {
+  fill: #1c3f27;
+}
+.ch-led-red.ch-led-on {
+  fill: #ff6a5e;
+}
+.ch-led-green.ch-led-on {
+  fill: #6dff96;
+}
+.ch-led-x {
+  fill: #5d5d66;
+}
+.ch-glow-r,
+.ch-glow-g {
+  filter: url(#ch-glow);
+  opacity: 0.75;
+}
+.ch-glow-r {
+  fill: #ff4b3e;
+}
+.ch-glow-g {
+  fill: #47ff7c;
+}
+.ch-led-label {
+  font-size: 230px;
+  fill: #e8f3eb;
+}
+
+/* ---- lid ---- */
+.ch-lid {
+  cursor: zoom-in;
+}
+.ch-lid rect {
+  fill: #23272d;
+  stroke: #353b43;
+  stroke-width: 40;
+}
+.ch-lid-dot {
+  fill: #15181c;
+}
+.ch-lid-brand {
+  font-size: 380px;
+  fill: #aab3bd;
+  letter-spacing: 60px;
+}
+.ch-lid-part {
+  font-size: 560px;
+  font-weight: 700;
+  fill: #d9e0e7;
+}
+.ch-lid-sub {
+  font-size: 300px;
+  fill: #8d96a1;
+}
+
+/* ---- die / tiles ---- */
+.ch-die {
+  fill: #0e1319;
+}
+.ch-tile {
+  stroke: #273341;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  cursor: zoom-in;
+}
+.ch-tile-logic {
+  fill: #151d27;
+}
+.ch-tile-ram {
+  fill: #1a2219;
+}
+.ch-tile-io {
+  fill: #221e1a;
+}
+.ch-tile-logic.ch-used {
+  fill: #1d3a5c;
+  stroke: #4c8ad1;
+}
+.ch-tile-io.ch-used {
+  fill: #4a3820;
+  stroke: #d79a45;
+}
+.ch-tile:hover {
+  stroke: #9cc7f5;
+}
+.ch-route {
+  fill: none;
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.ch-route-global {
+  stroke-dasharray: 6 4;
+}
+.ch-count {
+  font-size: 130px;
+  font-weight: 700;
+  fill: #cfe3ff;
+  pointer-events: none;
+}
+.ch-io-label {
+  font-size: 110px;
+  fill: #f3d6a4;
+}
+.ch-clickable {
+  cursor: pointer;
+}
+.ch-io-label.ch-clickable:hover {
+  fill: #fff;
+}
+
+/* ---- tile detail ---- */
+.ch-tile-label {
+  font-size: 10px;
+  fill: #7f93a8;
+  pointer-events: none;
+}
+.ch-slot-empty {
+  fill: none;
+  stroke: #26313d;
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+.ch-slot {
+  fill: #121a23;
+  stroke: #4b6685;
+  stroke-width: 1;
+}
+.ch-lc,
+.ch-io {
+  cursor: pointer;
+}
+.ch-lc:hover .ch-slot,
+.ch-io:hover .ch-slot {
+  stroke: #9cc7f5;
+}
+.ch-selected .ch-slot {
+  stroke: #ffc94d;
+  stroke-width: 2;
+  fill: #231f12;
+}
+.ch-slot-name {
+  font-size: 6px;
+  fill: #7f93a8;
+}
+.ch-part {
+  fill: #121a23;
+  stroke: #33465a;
+  stroke-width: 0.8;
+}
+.ch-part.ch-on {
+  fill: #20344b;
+  stroke: #8fb8e6;
+}
+.ch-part-text {
+  font-size: 6.5px;
+  fill: #b9cbe0;
+  pointer-events: none;
+}
+.ch-part-text.ch-small {
+  font-size: 5px;
+}
+.ch-clk {
+  fill: none;
+  stroke: #8fb8e6;
+  stroke-width: 0.8;
+}
+.ch-wire {
+  fill: none;
+  stroke: #33465a;
+  stroke-width: 1.4;
+}
+.ch-pin {
+  stroke: #0b0f14;
+  stroke-width: 0.5;
+}
+.ch-pin-nc {
+  stroke: #3a4a5c;
+  stroke-width: 0.6;
+}
+.ch-pad {
+  stroke: #0b0f14;
+  stroke-width: 1;
+}
+.ch-pad-text {
+  font-size: 18px;
+  font-weight: 700;
+  fill: #0b0f14;
+}
+.ch-io-name {
+  font-size: 15px;
+  fill: #f3d6a4;
+}
+.ch-io-dir {
+  font-size: 9px;
+  fill: #9fb3c8;
+}
+.ch-io.ch-clickable:hover .ch-slot {
+  fill: #2a2416;
+}
+
+/* ---- cell detail ---- */
+.ch-lc-detail {
+  pointer-events: none;
+}
+.ch-mini {
+  font-size: 3.4px;
+  fill: #9fb3c8;
+}
+.ch-lutbit {
+  fill: #18222e;
+  stroke: #33465a;
+  stroke-width: 0.15;
+}
+.ch-lutbit-1 {
+  fill: #6aa7e8;
+}
+.ch-lutbit-active {
+  stroke: #ffc94d;
+  stroke-width: 0.6;
+}
+
+/* ---- overlays ---- */
+.ch-levels {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  border: 1px solid #34475c;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ch-levels button {
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-right: 1px solid #34475c;
+  background: #18212c;
+  color: #9fb3c8;
+  font: 12px system-ui;
+  cursor: pointer;
+}
+.ch-levels button:last-child {
+  border-right: none;
+}
+.ch-levels button:hover {
+  background: #223247;
+}
+.ch-levels .ch-level-on {
+  background: #1f5fae;
+  color: #fff;
+}
+.ch-util {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #18212ccc;
+  color: #9fb3c8;
+  font: 11px system-ui;
+  pointer-events: none;
+}
+.ch-util b {
+  color: #dbe4ee;
+}
+
+.ch-panel {
+  position: absolute;
+  top: 46px;
+  right: 10px;
+  bottom: 40px;
+  width: 330px;
+  overflow: auto;
+  padding: 10px 12px;
+  border: 1px solid #34475c;
+  border-radius: 8px;
+  background: #111821f2;
+  color: #dbe4ee;
+  font: 12px system-ui;
+  cursor: default;
+  user-select: text;
+  box-shadow: 0 8px 30px #0008;
+}
+.ch-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.ch-panel-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+.ch-cellname {
+  margin: 4px 0 6px;
+  font:
+    11px ui-monospace,
+    Menlo,
+    monospace;
+  color: #9fb3c8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ch-panel h4 {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  color: #cfe3ff;
+}
+.ch-panel p {
+  margin: 4px 0;
+}
+.ch-x {
+  border: none;
+  background: none;
+  color: #9fb3c8;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ch-dim {
+  color: #6b7c8e;
+}
+.ch-err {
+  color: #ff8a95;
+}
+.ch-pins-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 4px 0;
+  font:
+    11px ui-monospace,
+    Menlo,
+    monospace;
+}
+.ch-v {
+  display: inline-block;
+  min-width: 14px;
+  padding: 0 3px;
+  border-radius: 3px;
+  color: #0b0f14;
+  font-weight: 700;
+  text-align: center;
+}
+.ch-v-0 {
+  color: #cfe;
+}
+.ch-v-nc {
+  background: #26313d;
+  color: #7f93a8;
+}
+.ch-tt {
+  border-collapse: collapse;
+  margin: 6px 0;
+  font:
+    11px ui-monospace,
+    Menlo,
+    monospace;
+}
+.ch-tt th,
+.ch-tt td {
+  width: 30px;
+  padding: 1px 0;
+  text-align: center;
+}
+.ch-tt th {
+  color: #7f93a8;
+  font-weight: 400;
+}
+.ch-tt td:last-child,
+.ch-tt th:last-child {
+  border-left: 1px solid #34475c;
+}
+.ch-tt .ch-one {
+  color: #3ee07a;
+  font-weight: 700;
+}
+.ch-tt tr.ch-row-live td {
+  background: #4a3d12;
+  color: #ffe08a;
+}
+.ch-tt tr.ch-row-maybe td {
+  background: #2d2a1b;
+}
+.ch-settings {
+  margin: 4px 0;
+  padding-left: 16px;
+}
+.ch-btn {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid #34475c;
+  border-radius: 5px;
+  background: #18212c;
+  color: #dbe4ee;
+  font: inherit;
+  cursor: pointer;
+}
+.ch-btn:hover:not(:disabled) {
+  background: #223247;
+}
+.ch-btn-primary {
+  background: #1f5fae;
+  border-color: #2e74c9;
+}
+.ch-btn:disabled {
+  opacity: 0.5;
+}
+.ch-exploded {
+  margin-top: 8px;
+}
+.ch-exploded-view {
+  height: 240px;
+  margin-top: 4px;
+  border: 1px solid #34475c;
+  border-radius: 6px;
+  overflow: hidden;
+}

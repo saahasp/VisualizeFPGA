@@ -1,9 +1,26 @@
 import type { OnMount } from '@monaco-editor/react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EXAMPLES } from '../../shared/examples.ts'
-import type { BitId, Logic, RenderEvent, Simulator, SynthError, YosysNetlist } from '../../shared/types.ts'
+import { lutInitToVerilog } from '../../shared/ice40.ts'
+import type {
+  BitId,
+  Logic,
+  PlacedDesign,
+  RenderEvent,
+  Simulator,
+  SynthError,
+  YosysNetlist,
+} from '../../shared/types.ts'
+import { ChipView } from '../chip/index.ts'
 import { CircuitView } from '../render/index.ts'
-import { createSimulator, setSynthProgress, synthesize } from './engine.ts'
+import {
+  createIce40Simulator,
+  createSimulator,
+  placeAndRoute,
+  setPnrProgress,
+  setSynthProgress,
+  synthesize,
+} from './engine.ts'
 import { bitsToNumber, bitsToString, toggleBit } from './logic.ts'
 import './App.css'
 
@@ -18,14 +35,43 @@ interface Design {
   sim: Simulator
 }
 
+interface Chip {
+  design: PlacedDesign
+  sim: Simulator
+}
+
+type PnrState =
+  { status: 'idle' } | { status: 'running' } | { status: 'ok' } | { status: 'failed'; errors: SynthError[] }
+
+/** Everything the user does to the simulators; replayed on the iCE40 sim if it arrives late. */
+type Action = { t: 'set'; port: string; value: Logic[] } | { t: 'step' } | { t: 'reset' }
+
 interface Snapshot {
   values: ReadonlyMap<BitId, Logic>
+  iceValues: ReadonlyMap<BitId, Logic>
   ports: Record<string, Logic[]>
   cycle: number
+  /** Output ports on which the iCE40 simulator disagrees with the gate-level one. */
+  mismatch: string[]
 }
 
 const DEFAULT_EXAMPLE = 'counter4'
-const EMPTY: Snapshot = { values: new Map(), ports: {}, cycle: 0 }
+const EMPTY: Snapshot = { values: new Map(), iceValues: new Map(), ports: {}, cycle: 0, mismatch: [] }
+
+function applyAction(sim: Simulator, a: Action) {
+  if (a.t === 'set') sim.setInput(a.port, a.value)
+  else if (a.t === 'step') sim.step()
+  else sim.reset()
+}
+
+function outputMismatch(gate: Simulator, ice: Simulator): string[] {
+  const g = gate.getOutputs()
+  const i = ice.getOutputs()
+  return Object.keys(g).filter((k) => JSON.stringify(g[k]) !== JSON.stringify(i[k]))
+}
+
+/** "Explode a LUT": the LUT function as a tiny module, through the normal gate-level synthesizer. */
+const explodeLut = (init: string) => synthesize(lutInitToVerilog(init), 'lut4')
 
 function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
@@ -46,8 +92,15 @@ export function App() {
   const [running, setRunning] = useState(false)
   const [hz, setHz] = useState(4)
   const [selectedCell, setSelectedCell] = useState<string | null>(null)
+  const [view, setView] = useState<'gates' | 'fpga'>('gates')
+  const [chip, setChip] = useState<Chip | null>(null)
+  const [pnr, setPnr] = useState<PnrState>({ status: 'idle' })
+  const [pnrDownloadPct, setPnrDownloadPct] = useState<number | null>(null)
 
   const simRef = useRef<Simulator | null>(null)
+  const iceRef = useRef<Simulator | null>(null)
+  /** Actions since the gate sim was created, while the iCE40 sim isn't ready yet. */
+  const pendingActions = useRef<Action[] | null>(null)
   const editorRef = useRef<MonacoEditor | null>(null)
   const [monaco, setMonaco] = useState<Monaco | null>(null)
   const requestId = useRef(0)
@@ -55,14 +108,51 @@ export function App() {
   const refresh = useCallback(() => {
     const sim = simRef.current
     if (!sim) return setSnap(EMPTY)
-    setSnap({ values: new Map(sim.getWireValues()), ports: sim.getPortValues(), cycle: sim.cycle })
+    const ice = iceRef.current
+    setSnap({
+      values: new Map(sim.getWireValues()),
+      iceValues: ice ? new Map(ice.getWireValues()) : new Map(),
+      ports: sim.getPortValues(),
+      cycle: sim.cycle,
+      mismatch: ice ? outputMismatch(sim, ice) : [],
+    })
   }, [])
+
+  /** Place & route after a successful synthesis; the iCE40 sim then catches up on any user actions. */
+  const runPnr = useCallback(
+    async (src: string, top: string, id: number) => {
+      setPnr({ status: 'running' })
+      try {
+        const r = await placeAndRoute(src, top)
+        if (id !== requestId.current) return
+        setLog((l) => `${l}\n\n===== iCE40 place & route =====\n${r.log}`)
+        if (!r.ok) {
+          setPnr({
+            status: 'failed',
+            errors: r.errors.length ? r.errors : [{ message: 'Place & route failed' }],
+          })
+          return
+        }
+        const ice = createIce40Simulator(r.design)
+        for (const a of pendingActions.current ?? []) applyAction(ice, a)
+        pendingActions.current = null
+        iceRef.current = ice
+        setChip({ design: r.design, sim: ice })
+        setPnr({ status: 'ok' })
+        refresh()
+      } catch (e) {
+        if (id === requestId.current) setPnr({ status: 'failed', errors: [{ message: errorMessage(e) }] })
+      }
+    },
+    [refresh],
+  )
 
   const runSynth = useCallback(
     async (src: string) => {
       const id = ++requestId.current
       setBusy(true)
       setRunning(false)
+      setPnr((p) => (p.status === 'failed' ? { status: 'idle' } : p))
       try {
         const r = await synthesize(src)
         if (id !== requestId.current) return
@@ -79,17 +169,21 @@ export function App() {
           return
         }
         simRef.current = sim
+        iceRef.current = null
+        pendingActions.current = []
         setErrors([])
         setSelectedCell(null)
         setDesign({ netlist: r.netlist, top: r.top, sim })
+        setChip(null)
         refresh()
+        void runPnr(src, r.top, id)
       } catch (e) {
         if (id === requestId.current) setErrors([{ message: `Synthesis crashed: ${errorMessage(e)}` }])
       } finally {
         if (id === requestId.current) setBusy(false)
       }
     },
-    [refresh],
+    [refresh, runPnr],
   )
 
   // Latest source/synth for the Ctrl+Enter editor command.
@@ -110,20 +204,54 @@ export function App() {
     return () => setSynthProgress(undefined)
   }, [])
 
+  // First-time nextpnr chip-database download.
+  useEffect(() => {
+    let last = -1
+    setPnrProgress((done, total) => {
+      const pct = total > 0 ? Math.floor((100 * done) / total) : 0
+      if (pct === last) return
+      last = pct
+      setPnrDownloadPct(pct >= 100 ? null : pct)
+    })
+    return () => setPnrProgress(undefined)
+  }, [])
+
   // Synthesize the default example on startup.
   useEffect(() => {
     void latest.current.runSynth(latest.current.source)
   }, [])
 
+  /** Apply one action to both simulators (lockstep), then refresh the views. */
+  const perform = useCallback(
+    (a: Action) => {
+      const sim = simRef.current
+      if (!sim) return
+      try {
+        applyAction(sim, a)
+        if (iceRef.current) applyAction(iceRef.current, a)
+        else pendingActions.current?.push(a)
+      } catch (e) {
+        setErrors([{ message: errorMessage(e) }])
+      }
+      refresh()
+    },
+    [refresh],
+  )
+
   // Auto-run the clock.
   useEffect(() => {
     if (!running) return
-    const t = setInterval(() => {
-      simRef.current?.step()
-      refresh()
-    }, 1000 / hz)
+    const t = setInterval(() => perform({ t: 'step' }), 1000 / hz)
     return () => clearInterval(t)
-  }, [running, hz, refresh])
+  }, [running, hz, perform])
+
+  const allErrors = useMemo(
+    () => [
+      ...errors,
+      ...(pnr.status === 'failed' ? pnr.errors.map((e) => ({ ...e, message: `[P&R] ${e.message}` })) : []),
+    ],
+    [errors, pnr],
+  )
 
   // Error markers in the editor.
   useEffect(() => {
@@ -133,7 +261,7 @@ export function App() {
     monaco.editor.setModelMarkers(
       model,
       'synth',
-      errors
+      allErrors
         .filter((e) => e.line !== undefined)
         .map((e) => {
           const line = Math.min(Math.max(1, e.line!), lines)
@@ -147,7 +275,7 @@ export function App() {
           }
         }),
     )
-  }, [errors, monaco])
+  }, [allErrors, monaco])
 
   const onEditorMount: OnMount = (editor, m) => {
     editorRef.current = editor
@@ -186,26 +314,18 @@ export function App() {
     loadSource(text)
   }
 
-  const act = (fn: (sim: Simulator) => void) => {
-    const sim = simRef.current
-    if (!sim) return
-    try {
-      fn(sim)
-    } catch (e) {
-      setErrors([{ message: errorMessage(e) }])
-    }
-    refresh()
+  const toggleInput = (port: string, bit: number) => {
+    const cur = simRef.current?.getPortValues()[port]
+    if (cur) perform({ t: 'set', port, value: toggleBit(cur, bit) })
   }
-
-  const toggleInput = (port: string, bit: number) =>
-    act((sim) => {
-      const cur = sim.getPortValues()[port] ?? []
-      sim.setInput(port, toggleBit(cur, bit))
-    })
 
   const onCircuitEvent = (e: RenderEvent) => {
     if (e.type === 'toggleInput') toggleInput(e.port, e.bit)
     else setSelectedCell(e.cell)
+  }
+
+  const onChipEvent = (e: RenderEvent) => {
+    if (e.type === 'toggleInput') toggleInput(e.port, e.bit)
   }
 
   const sim = design?.sim ?? null
@@ -273,7 +393,36 @@ export function App() {
           )}
         </button>
         <span className="sep" />
-        <button type="button" className="btn" disabled={!sim || running} onClick={() => act((s) => s.step())}>
+        <div className="seg" role="tablist" aria-label="View">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'gates'}
+            className={view === 'gates' ? 'on' : ''}
+            onClick={() => setView('gates')}
+          >
+            Gates
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'fpga'}
+            className={view === 'fpga' ? 'on' : ''}
+            onClick={() => setView('fpga')}
+            title={pnr.status === 'failed' ? 'Place & route failed' : 'Design placed on an iCE40-HX1K'}
+          >
+            FPGA
+            {pnr.status === 'running' && <span className="spinner" />}
+            {pnr.status === 'failed' && <span className="warn">!</span>}
+          </button>
+        </div>
+        <span className="sep" />
+        <button
+          type="button"
+          className="btn"
+          disabled={!sim || running}
+          onClick={() => perform({ t: 'step' })}
+        >
           Step
         </button>
         {running ? (
@@ -295,7 +444,7 @@ export function App() {
           disabled={!sim}
           onClick={() => {
             setRunning(false)
-            act((s) => s.reset())
+            perform({ t: 'reset' })
           }}
         >
           Reset
@@ -319,16 +468,16 @@ export function App() {
               />
             </Suspense>
           </div>
-          <div className={`errors${errors.length ? ' has-errors' : ''}`}>
+          <div className={`errors${allErrors.length ? ' has-errors' : ''}`}>
             <div className="errors-head">
-              {errors.length ? `${errors.length} error${errors.length > 1 ? 's' : ''}` : 'No errors'}
+              {allErrors.length ? `${allErrors.length} error${allErrors.length > 1 ? 's' : ''}` : 'No errors'}
               {isModified && <span className="muted"> · modified</span>}
               <button type="button" className="link" onClick={() => setShowLog((s) => !s)}>
                 {showLog ? 'hide log' : 'show log'}
               </button>
             </div>
             <ul>
-              {errors.map((e, i) => (
+              {allErrors.map((e, i) => (
                 <li key={i}>
                   {e.line !== undefined ? (
                     <button type="button" className="err-line" onClick={() => jumpTo(e.line!)}>
@@ -346,7 +495,7 @@ export function App() {
         </section>
 
         <section className="right">
-          <div className="circuit">
+          <div className={`circuit${view === 'gates' ? '' : ' view-hidden'}`}>
             {design ? (
               <CircuitView
                 netlist={design.netlist}
@@ -367,6 +516,42 @@ export function App() {
                   'Synthesizing…'
                 ) : (
                   'Synthesize a design to see its circuit.'
+                )}
+              </div>
+            )}
+          </div>
+          <div className={`circuit${view === 'fpga' ? '' : ' view-hidden'}`}>
+            {chip ? (
+              <ChipView
+                design={chip.design}
+                values={snap.iceValues}
+                onEvent={onChipEvent}
+                explodeLut={explodeLut}
+              />
+            ) : (
+              <div className="placeholder">
+                {pnr.status === 'running' ? (
+                  pnrDownloadPct !== null ? (
+                    <div className="download">
+                      <div>Downloading the iCE40-HX1K chip database (one time)… {pnrDownloadPct}%</div>
+                      <div className="download-bar">
+                        <div style={{ width: `${pnrDownloadPct}%` }} />
+                      </div>
+                    </div>
+                  ) : (
+                    <span>
+                      <span className="spinner" /> Placing &amp; routing on the iCE40-HX1K…
+                    </span>
+                  )
+                ) : pnr.status === 'failed' ? (
+                  <div className="pnr-failed">
+                    <b>Place &amp; route failed.</b>
+                    <div>The gate view still works. Details are in the error panel ([P&amp;R]).</div>
+                  </div>
+                ) : busy ? (
+                  'Synthesizing…'
+                ) : (
+                  'Synthesize a design to place it on the FPGA.'
                 )}
               </div>
             )}
@@ -416,7 +601,15 @@ export function App() {
                 )
               })}
             </div>
-            {selectedInfo && (
+            {snap.mismatch.length > 0 && (
+              <div
+                className="io-group mismatch"
+                title="The iCE40 simulator disagrees with the gate-level simulator"
+              >
+                ⚠ FPGA sim differs on {snap.mismatch.join(', ')}
+              </div>
+            )}
+            {selectedInfo && view === 'gates' && (
               <div className="io-group">
                 <span className="io-title">Selected</span>
                 <code>{selectedInfo}</code>

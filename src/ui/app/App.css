@@ -272,3 +272,45 @@
   background: #2e74c9;
   transition: width 0.2s;
 }
+.view-hidden {
+  display: none;
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid #34475c;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.seg button {
+  height: 26px;
+  padding: 0 12px;
+  border: none;
+  background: #18212c;
+  color: #9fb3c8;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.seg button + button {
+  border-left: 1px solid #34475c;
+}
+.seg button.on {
+  background: #2a3a4f;
+  color: #fff;
+}
+.seg .warn {
+  color: #ff8a95;
+  font-weight: 700;
+}
+.pnr-failed {
+  text-align: center;
+  line-height: 1.6;
+}
+.pnr-failed b {
+  color: #ff8a95;
+}
+.mismatch {
+  color: #ffb057;
+}
