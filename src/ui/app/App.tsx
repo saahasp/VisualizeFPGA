@@ -697,10 +697,12 @@ export function App() {
                 <button type="button" className="link" onClick={() => setWaveOpen((o) => !o)}>
                   {waveOpen ? '▾' : '▸'} Waveform
                 </button>
-                <span className="muted">
-                  {trace.samples.length} sample{trace.samples.length === 1 ? '' : 's'} ·{' '}
-                  {trace.signals.length} signals
-                </span>
+                {!waveOpen && (
+                  <span className="muted">
+                    {trace.samples.length} sample{trace.samples.length === 1 ? '' : 's'} ·{' '}
+                    {trace.signals.length} signals
+                  </span>
+                )}
               </div>
               {waveOpen && (
                 <div className="wave-body" style={{ height: waveHeight }}>

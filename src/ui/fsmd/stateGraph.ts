@@ -121,6 +121,9 @@ export interface PlacedArc extends StateArc {
 }
 
 export interface StateLayout {
+  /** Bounding box (may start at negative coordinates: loops/labels above the top row). */
+  x: number
+  y: number
   width: number
   height: number
   states: PlacedState[]
@@ -197,6 +200,29 @@ export async function layoutStateGraph(graph: StateGraph): Promise<StateLayout> 
       ]
       d = `M${pts[0].x},${pts[0].y}L${pts[1].x},${pts[1].y}`
     }
+    if (a.from === a.to) {
+      // ELK's self-loops are tiny; draw a proper loop over the top of the circle instead.
+      const s = states[a.from]
+      const at = (deg: number, r: number) => ({
+        x: s.cx + r * Math.cos((deg * Math.PI) / 180),
+        y: s.cy + r * Math.sin((deg * Math.PI) / 180),
+      })
+      const p0 = at(-118, STATE_R)
+      const c0 = at(-128, STATE_R * 2.5)
+      const c1 = at(-52, STATE_R * 2.5)
+      const p1 = at(-62, STATE_R)
+      return {
+        ...a,
+        d: `M${p0.x},${p0.y}C${c0.x},${c0.y} ${c1.x},${c1.y} ${p1.x},${p1.y}`,
+        tip: { x: p1.x, y: p1.y, dx: p1.x - c1.x, dy: p1.y - c1.y },
+        label: {
+          x: s.cx - ls.width / 2,
+          y: s.cy - STATE_R * 2.05 - ls.height,
+          width: ls.width,
+          height: ls.height,
+        },
+      }
+    }
     const end = pts[pts.length - 1]
     const before = pts[pts.length - 2] ?? end
     const len = Math.hypot(end.x - before.x, end.y - before.y) || 1
@@ -207,7 +233,19 @@ export async function layoutStateGraph(graph: StateGraph): Promise<StateLayout> 
       label: { x: l?.x ?? end.x, y: l?.y ?? end.y, width: ls.width, height: ls.height },
     }
   })
-  return { width: out.width ?? 0, height: out.height ?? 0, states, arcs }
+  // Bounds: ELK's box, plus the custom loops/labels and the reset entry arrow left of the reset state.
+  let x0 = 0
+  let y0 = 0
+  let x1 = out.width ?? 0
+  let y1 = out.height ?? 0
+  for (const a of arcs) {
+    x0 = Math.min(x0, a.label.x - 10)
+    y0 = Math.min(y0, a.label.y - 10)
+    x1 = Math.max(x1, a.label.x + a.label.width + 10)
+    y1 = Math.max(y1, a.label.y + a.label.height + 10)
+  }
+  for (const s of states) if (s.reset) x0 = Math.min(x0, s.cx - STATE_R - 70)
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0, states, arcs }
 }
 
 const cache = new WeakMap<FsmInfo, Promise<StateLayout>>()

@@ -38,9 +38,23 @@
 }
 .wv-title {
   font-weight: 700;
+  white-space: nowrap;
 }
 .wv-dim {
   color: #6b7c8e;
+}
+.wv-toolbar > .wv-dim {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wv-toolbar > * {
+  flex-shrink: 0;
+}
+.wv-toolbar > .wv-dim,
+.wv-toolbar > .wv-spacer {
+  flex-shrink: 1;
 }
 .wv-spacer {
   flex: 1;

@@ -37,7 +37,7 @@ export function StatePane({
   const pz = usePanZoom({ minK: 0.1, maxK: 6, onResize: () => fitRef.current() })
   const { fitRect, resetInteraction } = pz
   const fit = useCallback(() => {
-    if (layout) fitRect({ x: 0, y: 0, width: layout.width, height: layout.height }, 1.6)
+    if (layout) fitRect({ x: layout.x, y: layout.y, width: layout.width, height: layout.height }, 1.6)
   }, [layout, fitRect])
   useEffect(() => {
     fitRef.current = fit
@@ -152,11 +152,8 @@ export function StatePane({
                     )}
                     {s.reset && (
                       <g className="sd-reset-entry">
-                        <path
-                          d={`M${-STATE_R - 34},${-STATE_R - 6}L${-STATE_R * 0.72},${-STATE_R * 0.72}`}
-                          markerEnd="url(#sd-arrow)"
-                        />
-                        <text x={-STATE_R - 36} y={-STATE_R - 10}>
+                        <path d={`M${-STATE_R - 46},0L${-STATE_R - 2},0`} markerEnd="url(#sd-arrow)" />
+                        <text x={-STATE_R - 26} y={-6}>
                           reset
                         </text>
                       </g>
