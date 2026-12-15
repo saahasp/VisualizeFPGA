@@ -627,3 +627,25 @@ so is part of the lesson.
 - FPGA step list: each step with type, delay bar (logic vs routing colors), net; clicking a step selects
   its cell/tile. A picker for the other path kinds.
 - P&R failed (doesn't fit): the FPGA part says why; gate depth still shows.
+
+### Integration notes (Phase 10)
+
+- Engine: `src/engine/timing/gateDepth.ts` (topological longest path, linear, no recursion). Tests cover
+  every example (connectivity, ends, brute-force depth) and the stress designs; `pnrTiming.test.ts` runs real
+  nextpnr on edited examples, a clock named `clock`, two clocks, and mult24 (does not fit → clean failure).
+- Known limit (A's report): with two clocks, nextpnr's cross-domain path (clk_a → clk_b) is labelled
+  `reg-to-reg` with clock clk_a, so `criticalPath` may pick it. Per-clock fmax is still right. All our
+  examples have one clock.
+- UI: `TimingPanel` (collapsible, under the diagram), `timingView.ts` (view logic + tests), chip-view path
+  (orange, numbered steps; clicking a step zooms to that cell), gate-view path reuses the Phase 6 "lit"
+  styling (a collapsed submodule box lights up whole), editor marks the path's lines.
+- Lead: `engine.ts` imports `analyzeGateDepth` from the engine; B's `gateDepthMock.ts` deleted. CSS fix in
+  `TimingPanel.css`: columns and the path picker wrap when the panel is narrow (at 800 px the step list
+  overflowed onto the gate column).
+- Verified: 633 tests, build, lint, prettier. Production (Pages base path): gcd 154 MHz, 6.49 ns
+  (2.3 logic + 4.2 routing), 12.8× headroom, deepest logic 15 gates; chip path drawn; step click → Cell
+  zoom; ripple_adder4 "Input → output delay 6.12 ns"; sv_alu 7.97 ns / 14 gates, collapsed box lit;
+  mult24 "Doesn't fit" + 40 gates. Dev: edited gcd through real Yosys + nextpnr → 154 MHz. No console errors.
+  Main JS 155 → 172 KB gzip (the nine timing reports + panel).
+- Seen, not Phase 10: sv_alu shows "1 warning · [FSM-D] syntax error, unexpected DT_CAST" (the analysis
+  tries read_verilog first, then falls back to slang).

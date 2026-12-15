@@ -97,5 +97,5 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 - Big designs — done (Phase 8): no freezes or crashes up to 3504 gates. See SPEC.md § Phase 8.
 - Testbenches (`.tb` language; SV `initial` blocks need an event-driven simulator we don't have) + time
   travel in the waveform — done (Phase 9, see SPEC.md § Phase 9).
-- Timing: fmax + critical path on the FPGA view, logic depth on the gate view — Phase 10 (SPEC.md § Phase 10).
+- Timing: fmax + critical path on the FPGA view, logic depth on the gate view — done (Phase 10, SPEC.md § Phase 10).
 - Later ideas: guided lessons (testbenches as automatic grading); iCEstick pins (PCF).

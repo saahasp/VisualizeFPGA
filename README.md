@@ -20,6 +20,8 @@ nextpnr) run inside the page as WebAssembly.
 - **Waveforms:** a timing diagram of every signal, recorded as you go.
 - **Testbenches:** write short test scripts (`set`, `step`, `check`). See which checks pass, then click a
   result to jump back to that exact moment in time.
+- **Timing:** how fast can it run? See the maximum clock speed and light up the slowest path, both on the
+  real chip (in nanoseconds, from nextpnr) and in the gates (the longest chain of gates).
 - **Share:** "Copy link" puts your design (and testbench) in the URL.
 
 Nine example designs are built in, from a single AND gate up to a GCD machine and a SystemVerilog ALU.
