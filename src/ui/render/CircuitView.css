@@ -174,3 +174,75 @@
   border-radius: 2px;
   margin-left: 6px;
 }
+
+/* Phase 6: module instances */
+.cv-box-body {
+  fill: #5f8fc20d;
+  stroke: #4f7aa8;
+  stroke-width: 1.2;
+  stroke-dasharray: 5 3;
+}
+.cv-box-d1 .cv-box-body {
+  fill: #8f6fc210;
+  stroke: #8a6fbf;
+}
+.cv-box-d2 .cv-box-body {
+  fill: #5fc28f0d;
+  stroke: #4fa87a;
+}
+.cv-box-head {
+  cursor: pointer;
+}
+.cv-box-head-bg {
+  fill: #1d2a3a;
+  stroke: none;
+}
+.cv-box-head:hover .cv-box-head-bg {
+  fill: #27384d;
+}
+.cv-box-title {
+  font-size: 11px;
+  font-weight: 600;
+  fill: #cfe0f3;
+}
+.cv-box.cv-selected .cv-box-body,
+.cv-block.cv-selected .cv-block-body {
+  stroke: #ffc94d;
+  stroke-dasharray: none;
+  stroke-width: 1.8;
+}
+.cv-block {
+  cursor: pointer;
+}
+.cv-block-body {
+  fill: #18222e;
+  stroke: #6f9fd2;
+  stroke-width: 1.6;
+}
+.cv-block-pin {
+  font-size: 10px;
+  fill: #b8c6d6;
+}
+.cv-block-val {
+  font-size: 8px;
+}
+/* Source-line linking */
+.cv-dim {
+  opacity: 0.22;
+}
+.cv-lit .cv-body,
+.cv-lit .cv-line,
+.cv-lit .cv-stub,
+.cv-lit .cv-block-body {
+  stroke: #5ce1e6;
+}
+.cv-lit .cv-body {
+  fill: #12343a;
+}
+.cv-linking .cv-wire {
+  opacity: 0.55;
+}
+.cv-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

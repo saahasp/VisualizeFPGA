@@ -128,10 +128,13 @@ export const StaticNodes = memo(function StaticNodes({
   nodes,
   selected,
   showCellNames,
+  lit,
 }: {
   nodes: readonly PlacedNode[]
   selected: string | null
   showCellNames: ReadonlySet<string>
+  /** Cells linked to the editor's current line; when set, every other cell is dimmed. */
+  lit?: ReadonlySet<string> | null
 }) {
   return (
     <g>
@@ -143,7 +146,9 @@ export const StaticNodes = memo(function StaticNodes({
               <g
                 key={n.id}
                 transform={t}
-                className={`cv-cell${selected === n.cell ? ' cv-selected' : ''}`}
+                className={`cv-cell${selected === n.cell ? ' cv-selected' : ''}${
+                  lit ? (lit.has(n.cell) ? ' cv-lit' : selected === n.cell ? '' : ' cv-dim') : ''
+                }`}
                 data-cell={n.cell}
               >
                 <title>{`${TYPE_NAMES[n.type]} — ${n.cell}`}</title>

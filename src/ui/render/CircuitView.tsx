@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { BitId, CircuitViewProps, Logic } from '../../shared/types.ts'
+import type { BitId, CircuitViewProps, HierarchyNode, Logic } from '../../shared/types.ts'
 import { bitValue, logicText, valueColor } from './colors.ts'
-import { layoutModule, type Layout, type PlacedNode } from './layout.ts'
+import { BLOCK_ROW, BOX_HEADER } from './graph.ts'
+import { allCells, cellsOnLines, instancePaths } from './hierarchy.ts'
+import { collapsedKey, layoutModule, type Layout, type PlacedBox, type PlacedNode } from './layout.ts'
 import { PORT_ROW, portBitLabel } from './symbols.ts'
 import { StaticNodes } from './Symbols.tsx'
 import { usePanZoom } from './usePanZoom.ts'
@@ -10,7 +12,111 @@ import './CircuitView.css'
 const MIN_K = 0.05
 const MAX_K = 16
 
-type LayoutState = { mod: unknown; layout?: Layout; error?: string }
+type LayoutState = { mod: unknown; key: unknown; layout?: Layout; error?: string }
+
+/** Phase 6 additions (UI-only; the shared CircuitViewProps contract is unchanged). */
+export interface CircuitViewHierarchyProps {
+  /**
+   * Normalized module tree (normalizeHierarchy). Instances are drawn as labelled boxes; absent or flat =>
+   * the classic flat drawing.
+   */
+  hierarchy?: HierarchyNode
+  /** Collapsed instance paths (controlled). */
+  collapsed?: ReadonlySet<string>
+  onCollapsedChange?: (collapsed: ReadonlySet<string>) => void
+  /** Editor lines to link: gates from these lines are highlighted, the rest dimmed. */
+  highlightLines?: ReadonlySet<number> | null
+  /** An instance box was clicked (path), or the selection was cleared (null). */
+  onSelectInstance?: (path: string | null) => void
+  /** The empty canvas was clicked. */
+  onBackgroundClick?: () => void
+}
+
+const EMPTY_SET: ReadonlySet<string> = new Set()
+
+/** Expanded instance boxes (drawn under the wires). */
+function Boxes({ boxes, selected }: { boxes: readonly PlacedBox[]; selected: string | null }) {
+  return (
+    <g className="cv-boxes">
+      {boxes.map((b) => (
+        <g
+          key={b.id}
+          className={`cv-box cv-box-d${b.depth % 3}${selected === b.path ? ' cv-selected' : ''}`}
+          transform={`translate(${b.x},${b.y})`}
+        >
+          <rect className="cv-box-body" data-box={b.path} width={b.width} height={b.height} rx={6} />
+          <g className="cv-box-head" data-box={b.path} data-toggle="">
+            <title>{`${b.title} — click to collapse`}</title>
+            <rect className="cv-box-head-bg" width={b.width} height={BOX_HEADER} rx={6} />
+            <text className="cv-box-title" x={8} y={BOX_HEADER / 2 + 4}>
+              ▾ {b.title}
+            </text>
+          </g>
+        </g>
+      ))}
+    </g>
+  )
+}
+
+/** A collapsed instance: one block with its boundary pins and their live values. */
+function BlockNode({
+  n,
+  values,
+  selected,
+  dim,
+  lit,
+}: {
+  n: PlacedNode & { kind: 'block' }
+  values: ReadonlyMap<BitId, Logic>
+  selected: boolean
+  dim: boolean
+  lit: boolean
+}) {
+  const pin = (p: (typeof n.inputs)[number], side: 'in' | 'out') => {
+    const v = bitValue(values, p.bit)
+    const x = side === 'in' ? 4 : n.width - 16
+    return (
+      <g key={`${side}${String(p.bit)}`}>
+        <rect x={x} y={p.y - 6} width={12} height={12} rx={2} fill={valueColor(v)} className="cv-port-val" />
+        <text className="cv-port-val-text cv-block-val" x={x + 6} y={p.y + 3.5} textAnchor="middle">
+          {logicText(v)}
+        </text>
+        <text
+          className="cv-block-pin"
+          x={side === 'in' ? 20 : n.width - 20}
+          y={p.y + 3.5}
+          textAnchor={side === 'in' ? 'start' : 'end'}
+        >
+          {p.label}
+        </text>
+      </g>
+    )
+  }
+  return (
+    <g
+      transform={`translate(${n.x},${n.y})`}
+      className={`cv-block${selected ? ' cv-selected' : ''}${dim ? ' cv-dim' : ''}${lit ? ' cv-lit' : ''}`}
+    >
+      <rect className="cv-block-body" data-box={n.path} width={n.width} height={n.height} rx={6} />
+      <g data-box={n.path} data-toggle="" className="cv-box-head">
+        <title>{`${n.title} — click to expand`}</title>
+        <rect className="cv-box-head-bg" width={n.width} height={BOX_HEADER} rx={6} />
+        <text className="cv-box-title" x={8} y={BOX_HEADER / 2 + 4}>
+          ▸ {n.title}
+        </text>
+      </g>
+      <g data-box={n.path}>
+        {n.inputs.map((p) => pin(p, 'in'))}
+        {n.outputs.map((p) => pin(p, 'out'))}
+        {!n.inputs.length && !n.outputs.length && (
+          <text className="cv-block-pin" x={8} y={BOX_HEADER + 4 + BLOCK_ROW / 2 + 3.5}>
+            (no connections)
+          </text>
+        )}
+      </g>
+    </g>
+  )
+}
 
 /** Wires grouped by value into three <path>s: cheap to recolor, no matter how many edges. */
 function Wires({ layout, values }: { layout: Layout; values: ReadonlyMap<BitId, Logic> }) {
@@ -93,37 +199,85 @@ function PortNode({
   )
 }
 
-export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps) {
+export function CircuitView({
+  netlist,
+  top,
+  values,
+  onEvent,
+  hierarchy,
+  collapsed: collapsedProp,
+  onCollapsedChange,
+  highlightLines,
+  onSelectInstance,
+  onBackgroundClick,
+}: CircuitViewProps & CircuitViewHierarchyProps) {
   const mod = netlist.modules[top]
-  const [state, setState] = useState<LayoutState>({ mod: null })
+  const hier = hierarchy?.children.length ? hierarchy : undefined
+  // Uncontrolled fallback for the collapsed set (tied to the module object like the selection).
+  const [ownCollapsed, setOwnCollapsed] = useState<{ mod: unknown; set: ReadonlySet<string> }>({
+    mod: null,
+    set: EMPTY_SET,
+  })
+  const collapsed = hier
+    ? (collapsedProp ?? (ownCollapsed.mod === mod ? ownCollapsed.set : EMPTY_SET))
+    : EMPTY_SET
+  const setCollapsed = (next: ReadonlySet<string>) => {
+    if (onCollapsedChange) onCollapsedChange(next)
+    else setOwnCollapsed({ mod, set: next })
+  }
+  const key = `${hier ? 'h' : 'f'}|${collapsedKey(collapsed)}`
+
+  const [state, setState] = useState<LayoutState>({ mod: null, key: null })
   // Selection is tied to the layout it was made in, so a new netlist starts unselected.
-  const [sel, setSel] = useState<{ mod: unknown; cell: string | null }>({ mod: null, cell: null })
+  const [sel, setSel] = useState<{ mod: unknown; cell: string | null; inst: string | null }>({
+    mod: null,
+    cell: null,
+    inst: null,
+  })
   const selected = sel.mod === mod ? sel.cell : null
+  const selectedInst = sel.mod === mod ? sel.inst : null
 
   const onEventRef = useRef(onEvent)
   useEffect(() => {
     onEventRef.current = onEvent
   })
 
-  // Layout once per module object (cached across mounts too).
+  // Layout once per module object and collapse state (cached across mounts too).
+  const collapsedRef = useRef(collapsed)
+  useEffect(() => {
+    collapsedRef.current = collapsed
+  })
   useEffect(() => {
     if (!mod) return
     let live = true
-    layoutModule(mod).then(
-      (layout) => live && setState({ mod, layout }),
-      (err: unknown) => live && setState({ mod, error: err instanceof Error ? err.message : String(err) }),
+    layoutModule(mod, { hierarchy: hier, collapsed: collapsedRef.current }).then(
+      (layout) => live && setState({ mod, key, layout }),
+      (err: unknown) =>
+        live && setState({ mod, key, error: err instanceof Error ? err.message : String(err) }),
     )
     return () => {
       live = false
     }
-  }, [mod])
+  }, [mod, hier, key])
 
+  // While a new collapse state is being laid out, keep showing the previous layout of the same module.
   const layout = state.mod === mod ? state.layout : undefined
-  const layoutError = state.mod === mod ? state.error : undefined
+  const layoutError = state.mod === mod && state.key === key ? state.error : undefined
 
   const select = (cell: string | null) => {
-    setSel({ mod, cell })
+    setSel({ mod, cell, inst: null })
     onEventRef.current?.({ type: 'selectCell', cell })
+  }
+  const selectInstance = (path: string | null) => {
+    if (selected !== null) onEventRef.current?.({ type: 'selectCell', cell: null })
+    setSel({ mod, cell: null, inst: path })
+    onSelectInstance?.(path)
+  }
+  const toggleCollapsed = (path: string) => {
+    const next = new Set(collapsed)
+    if (next.has(path)) next.delete(path)
+    else next.add(path)
+    setCollapsed(next)
   }
 
   const fitRef = useRef<() => void>(() => {})
@@ -132,13 +286,21 @@ export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps)
     maxK: MAX_K,
     onResize: () => fitRef.current(),
     onClick: (target) => {
-      const el = target?.closest('[data-port],[data-cell]')
+      const el = target?.closest('[data-port],[data-cell],[data-box]')
       const port = el?.getAttribute('data-port')
       const cell = el?.getAttribute('data-cell')
+      const box = el?.getAttribute('data-box')
       if (port != null)
         onEventRef.current?.({ type: 'toggleInput', port, bit: Number(el!.getAttribute('data-bit')) })
       else if (cell != null) select(cell)
-      else if (selected !== null) select(null)
+      else if (box != null) {
+        if (el!.hasAttribute('data-toggle')) toggleCollapsed(box)
+        selectInstance(box)
+      } else {
+        if (selected !== null) select(null)
+        if (selectedInst !== null) selectInstance(null)
+        onBackgroundClick?.()
+      }
     },
   })
   const { fitRect, resetInteraction } = pz
@@ -150,11 +312,17 @@ export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps)
     fitRef.current = fit
   })
 
-  // Fit when a new layout arrives.
+  // Fit when a new design's layout arrives, or after Expand/Collapse all — not when one instance is toggled.
+  const fittedMod = useRef<unknown>(null)
+  const fitNext = useRef(false)
   useEffect(() => {
+    if (!layout) return
+    if (fittedMod.current === mod && !(fitNext.current && state.key === key)) return
+    fittedMod.current = mod
+    fitNext.current = false
     resetInteraction()
     fit()
-  }, [fit, resetInteraction])
+  }, [fit, resetInteraction, layout, mod, state.key, key])
 
   const namedCells = useMemo(
     () =>
@@ -166,6 +334,30 @@ export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps)
           : [],
       ),
     [mod],
+  )
+  // Source-line linking: gates from the highlighted lines; everything else is dimmed (only if any match).
+  const lit = useMemo(() => {
+    if (!mod || !highlightLines?.size) return null
+    const cells = cellsOnLines(mod, highlightLines)
+    return cells.size ? cells : null
+  }, [mod, highlightLines])
+  /** Collapsed blocks that contain a lit cell. */
+  const litBlocks = useMemo(() => {
+    const out = new Set<string>()
+    if (!lit || !hier) return out
+    const walk = (n: HierarchyNode) => {
+      if (collapsed.has(n.path)) {
+        if (allCells(n).some((c) => lit.has(c))) out.add(n.path)
+        return
+      }
+      n.children.forEach(walk)
+    }
+    walk(hier)
+    return out
+  }, [lit, hier, collapsed])
+  const blockNodes = useMemo(
+    () => (layout?.nodes ?? []).filter((n): n is PlacedNode & { kind: 'block' } => n.kind === 'block'),
+    [layout],
   )
   const portNodes = useMemo(
     () =>
@@ -188,9 +380,20 @@ export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps)
       {layout && (
         <>
           <svg ref={pz.svgRef} className="cv-svg" {...pz.handlers}>
-            <g ref={pz.gRef}>
+            <g ref={pz.gRef} className={lit ? 'cv-linking' : undefined}>
+              <Boxes boxes={layout.boxes} selected={selectedInst} />
               <Wires layout={layout} values={values} />
-              <StaticNodes nodes={layout.nodes} selected={selected} showCellNames={namedCells} />
+              <StaticNodes nodes={layout.nodes} selected={selected} showCellNames={namedCells} lit={lit} />
+              {blockNodes.map((n) => (
+                <BlockNode
+                  key={n.id}
+                  n={n}
+                  values={values}
+                  selected={selectedInst === n.path}
+                  dim={!!lit && !litBlocks.has(n.path)}
+                  lit={litBlocks.has(n.path)}
+                />
+              ))}
               {portNodes.map((n) => (
                 <PortNode key={n.id} n={n} values={values} />
               ))}
@@ -213,6 +416,31 @@ export function CircuitView({ netlist, top, values, onEvent }: CircuitViewProps)
             <button type="button" onClick={fit} title="Fit to screen">
               Fit
             </button>
+            {hier && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    fitNext.current = true
+                    setCollapsed(EMPTY_SET)
+                  }}
+                  disabled={collapsed.size === 0}
+                  title="Show the gates of every instance"
+                >
+                  Expand all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    fitNext.current = true
+                    setCollapsed(new Set(instancePaths(hier)))
+                  }}
+                  title="Draw every instance as one block"
+                >
+                  Collapse all
+                </button>
+              </>
+            )}
           </div>
           <div className="cv-legend">
             <span style={{ background: valueColor(1) }} /> 1 <span style={{ background: valueColor(0) }} /> 0{' '}
