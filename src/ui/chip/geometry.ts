@@ -45,11 +45,16 @@ export const tileCenter = (x: number, y: number) => {
 export const LC_SLOT = { width: 112, height: 52 } as const
 export const LC_PARTS = {
   lut: { x: 12, y: 12, width: 44, height: 28 },
-  carry: { x: 60, y: 12, width: 14, height: 28 },
+  carry: { x: 60, y: 28, width: 14, height: 12 },
   dff: { x: 78, y: 12, width: 26, height: 28 },
   /** y of the four LUT input pins (I0..I3), drawn at x = 6. */
   inputY: [16, 22, 28, 34],
+  /** LUT output line (LUT -> DFF D, or straight to O when the DFF is bypassed). */
+  lutOutY: 19,
   out: { x: 108, y: 26 },
+  /** Bottom-row control pins. */
+  pins: { CIN: 62, COUT: 72, CLK: 82, CEN: 91, SR: 100 },
+  pinY: 47,
 } as const
 const TILE_HEADER = 22
 
@@ -78,6 +83,8 @@ export interface IoInfo {
   port: string
   bit: number
   direction: PortDirection
+  /** "count[2]" for multi-bit ports, "rst" for 1-bit ones. */
+  label: string
 }
 
 export interface SlotInfo {
@@ -115,14 +122,21 @@ export interface ChipModel {
   slots: SlotInfo[]
   routes: RoutePath[]
   /** Package-pin label per used IO tile, for the chip-level overview. */
-  ioLabels: { text: string; x: number; y: number; anchor: 'start' | 'end' | 'middle' }[]
+  ioLabels: { text: string; x: number; y: number; anchor: 'start' | 'end' | 'middle'; io: IoInfo }[]
 }
 
 /** SB_IO cells -> the top-level port bit on their PACKAGE_PIN. */
 export function ioPortMap(design: PlacedDesign): Map<string, IoInfo> {
   const byBit = new Map<Bit, IoInfo>()
   for (const [port, p] of Object.entries(design.netlist.modules.top.ports))
-    p.bits.forEach((b, bit) => byBit.set(b, { port, bit, direction: p.direction }))
+    p.bits.forEach((b, bit) =>
+      byBit.set(b, {
+        port,
+        bit,
+        direction: p.direction,
+        label: p.bits.length > 1 ? `${port}[${bit}]` : port,
+      }),
+    )
   const out = new Map<string, IoInfo>()
   for (const c of design.cells) {
     if (c.type !== 'SB_IO') continue
@@ -219,15 +233,14 @@ export function buildChipModel(design: PlacedDesign): ChipModel {
     if (!s.io) continue
     const { x, y } = s.cell.bel
     const r = tileRect(x, y)
-    const name =
-      s.io.port + (design.netlist.modules.top.ports[s.io.port].bits.length > 1 ? `[${s.io.bit}]` : '')
+    const name = s.io.label
     const gap = 60
-    if (x === 0)
-      ioLabels.push({ text: name, x: r.x - gap, y: r.y + T / 2 + 30 + s.io.bit * 0, anchor: 'end' })
+    if (x === 0) ioLabels.push({ text: name, x: r.x - gap, y: r.y + T / 2 + 30, anchor: 'end', io: s.io })
     else if (x === ICE40_GRID.width - 1)
-      ioLabels.push({ text: name, x: r.x + T + gap, y: r.y + T / 2 + 30, anchor: 'start' })
-    else if (y === 0) ioLabels.push({ text: name, x: r.x + T / 2, y: r.y + T + gap + 60, anchor: 'middle' })
-    else ioLabels.push({ text: name, x: r.x + T / 2, y: r.y - gap, anchor: 'middle' })
+      ioLabels.push({ text: name, x: r.x + T + gap, y: r.y + T / 2 + 30, anchor: 'start', io: s.io })
+    else if (y === 0)
+      ioLabels.push({ text: name, x: r.x + T / 2, y: r.y + T + gap + 60, anchor: 'middle', io: s.io })
+    else ioLabels.push({ text: name, x: r.x + T / 2, y: r.y - gap, anchor: 'middle', io: s.io })
   }
   // Two IOs in one tile share a side: stack their labels.
   const seen = new Map<string, number>()
