@@ -116,6 +116,9 @@ describe('fallback and errors on real designs', () => {
     if (!r.ok) throw new Error(JSON.stringify(r.errors))
     expect(r.frontend).toBe('verilog')
     expect(r.warnings).toEqual([{ message: "identifier 'n' used before its declaration", line: 2 }])
+    // Phase 6: the fallback frontend still gets direct mapping and a hierarchy.
+    expect(r.hierarchy).toMatchObject({ path: '', module: 'imp', children: [] })
+    expect(r.log).not.toContain('retried with abc')
     const sim = createSimulator(r.netlist, r.top)
     sim.setInput('a', 1)
     expect(sim.getOutputs().y).toEqual([1])
