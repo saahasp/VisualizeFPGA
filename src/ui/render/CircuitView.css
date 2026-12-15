@@ -246,3 +246,57 @@
   opacity: 0.45;
   cursor: default;
 }
+/* Phase 8: size guard + "Laying out…" while a new collapse state is in the worker. */
+.cv-ask-wrap {
+  z-index: 2;
+  background: #0f1419d9;
+  cursor: default;
+}
+.cv-ask {
+  max-width: 440px;
+  padding: 18px 20px;
+  border: 1px solid #34475c;
+  border-radius: 10px;
+  background: #18212c;
+  color: #dbe4ee;
+}
+.cv-ask-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.cv-ask-text {
+  font-size: 13px;
+  color: #9fb3c8;
+  margin-bottom: 14px;
+}
+.cv-ask-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cv-ask-buttons button {
+  padding: 6px 12px;
+  border: 1px solid #34475c;
+  border-radius: 6px;
+  background: #223247;
+  color: #dbe4ee;
+  font: 13px system-ui;
+  cursor: pointer;
+}
+.cv-ask-buttons button.cv-ask-primary {
+  border-color: #4a7fb8;
+  background: #2b5a8a;
+}
+.cv-busy {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #18212ccc;
+  color: #9fb3c8;
+  font: 12px system-ui;
+}
