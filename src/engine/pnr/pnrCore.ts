@@ -21,6 +21,8 @@ export interface PnrCoreOptions extends FlowOptions {
   /** nextpnr-ice40 download progress (first run only). */
   onNextpnrProgress?: SynthProgress
   seed?: number
+  /** Phase 7: awaited just before nextpnr runs (the worker joins a nextpnr preload in flight here). */
+  beforeNextpnr?: () => Promise<unknown>
 }
 
 const join = (...logs: string[]) => logs.filter(Boolean).join('\n')
@@ -68,6 +70,7 @@ async function pnrOnce(
   sortPortsBySource(synthNetlist.modules[topName])
   const portOrder = Object.keys(synthNetlist.modules[topName].ports)
 
+  await opts.beforeNextpnr?.()
   const pnr = await runTool({
     name: 'nextpnr',
     run: runNextpnrIce40,
