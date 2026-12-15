@@ -199,6 +199,23 @@ export interface Simulator {
 
   /** Current values of output ports only, LSB-first. */
   getOutputs(): Record<string, Logic[]>
+
+  /**
+   * Phase 8: copy the complete state (flip-flops, inputs, cycle). Cheap enough to take one per step for
+   * thousands of steps (store only what restore needs, not every net). Optional in the type only so
+   * older mocks compile; createSimulator and createIce40Simulator always implement it.
+   */
+  snapshot?(): SimSnapshot
+  /**
+   * Phase 8: return to a state from snapshot() of this same simulator, then settle. Afterwards every
+   * getter matches what it returned when the snapshot was taken. Throws for a foreign snapshot.
+   */
+  restore?(s: SimSnapshot): void
+}
+
+/** Phase 8: opaque, immutable simulator state (see Simulator.snapshot). */
+export interface SimSnapshot {
+  readonly cycle: number
 }
 
 /** Throws if the module contains a cell type outside ALLOWED_CELLS. */
@@ -414,6 +431,13 @@ export interface TraceRecorder {
   clear(): void
   /** Standard VCD text (one timestep per sample; `$var` per signal). */
   toVcd(): string
+  /**
+   * Phase 8 (time travel): simulator state at sample `index` (restore it to jump back), or undefined if
+   * out of range. Optional in the type only; createTraceRecorder always implements it.
+   */
+  snapshotAt?(index: number): SimSnapshot | undefined
+  /** Phase 8: drop every sample after `index` (rewind, then continue from there). New trace object. */
+  truncate?(index: number): void
 }
 
 /**

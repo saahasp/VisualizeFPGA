@@ -73,7 +73,7 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
   be collapsed or expanded. ELK supports nested (compound) nodes. The simulator still runs on a flattened copy;
   the two are linked by `hdlname`/`src` attributes.
 
-## 5. Waveform viewer — basic viewer done in Phase 4 (time travel / snapshots still open)
+## 5. Waveform viewer — basic viewer done in Phase 4 (snapshots: Phase 8 engine; time-travel UI + testbenches: Phase 9)
 
 - Record the values of chosen signals at every `step()` and show them as a timing diagram under the circuit.
   Export to VCD. Click a time to jump the circuit view to that cycle (keep snapshots of past states).
@@ -92,3 +92,6 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
   already keeps the big files) and lazy-loading elkjs (the first circuit needs it anyway; no long tasks).
 - iCEstick pin constraints (PCF) so ports land on the board's real LEDs/headers in the board view.
 - YoWASP's nextpnr package also downloads its icebram/icemulti/icepack/icepll WASM (~1.2 MB) that we never run.
+- Big designs — Phase 8: gate layout froze the page (348 gates: ~5 s) and crashed at ~1500 gates. See
+  `tests/stress/README.md` and SPEC.md § Phase 8.
+- Testbenches (script or SV `initial`/`assert`) + time travel in the waveform — planned Phase 9.

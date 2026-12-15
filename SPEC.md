@@ -469,3 +469,31 @@ editor lines. No change to the iCE40 or FSM-D flows.
   - Parser → slang: real run in 221 ms; back to Auto: precomputed again. An edited counter (count += 3)
     from a `#v1` link runs for real (12 after 4 steps).
 - Verified in dev: instant example, preload to ready, a real XNOR design from a link; no console errors.
+
+## Phase 8 — big designs (and simulator snapshots)
+
+### Findings (production build; details in `tests/stress/README.md`)
+
+- The gate view does not scale: `elk.bundled.js` runs ELK on the **main thread**, and the layered
+  `NETWORK_SIMPLEX` node placement is slow and deeply recursive. cpu8 (157 gates) and mult8 (348) froze the
+  page for 5–7 s; mult16 (1534) failed with "Maximum call stack size exceeded" (the simulator still worked).
+- `BRANDES_KOEPF` placement (+ `elk.layered.thoroughness: 1` for big graphs) is 15–40× faster and does not
+  overflow: mult16 0.9 s, mult24 (3504 gates) 1.8 s in Node.
+- Everything else is fine at this size: synthesis <0.6 s, P&R of mult16 1.6 s, the FPGA and FSM-D views,
+  and the simulator (<0.2 ms per input change).
+
+### Targets
+
+- No main-thread task over 100 ms while laying out or drawing any `tests/stress` design (ELK in a Web
+  Worker: `elkjs/lib/elk-worker.min.js` via `workerFactory`); a new design cancels a running layout.
+- Layout time: ≤1 s up to ~500 gates, ≤3 s for mult24. Pan/zoom stays smooth on mult24.
+- Small designs keep their look (examples' precomputed layouts may be regenerated, but must stay tidy).
+- Above a size limit, ask before drawing ("Large design: N gates — draw the diagram?"); the simulator,
+  waveform, FPGA and FSM-D views work regardless.
+
+### Contracts (in `src/shared/types.ts`)
+
+- `Simulator.snapshot?()` / `restore?(s)` and `SimSnapshot` (opaque, has `cycle`): full state, cheap to
+  keep one per step. `TraceRecorder.snapshotAt?(index)` / `truncate?(index)` for rewinding. Optional in the
+  type only (so older mocks compile); the engine always implements them. Groundwork for Phase 9 time
+  travel and testbenches; no UI for them in Phase 8.
