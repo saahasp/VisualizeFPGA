@@ -10,6 +10,24 @@ describe('share links', () => {
     expect(await decodeShareHash(h)).toEqual({ kind: 'source', ...p })
   })
 
+  it('round-trips collapsed instances (sorted) and drops bad entries', async () => {
+    const src = EXAMPLES.find((e) => e.name === 'ripple_adder4')!.source
+    const h = await encodeShareHash({ src, collapsed: ['bit_slice[2].u_fa', 'bit_slice[0].u_fa'] })
+    expect(await decodeShareHash(h)).toEqual({
+      kind: 'source',
+      src,
+      collapsed: ['bit_slice[0].u_fa', 'bit_slice[2].u_fa'],
+    })
+    expect(await decodeShareHash(await encodeShareHash({ src, collapsed: [] }))).toEqual({
+      kind: 'source',
+      src,
+    })
+    const raw = new TextEncoder().encode(JSON.stringify({ src, collapsed: ['u', 3, '', null] }))
+    const out = new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))
+    const hash = `#v1/${toBase64Url(new Uint8Array(await new Response(out).arrayBuffer()))}`
+    expect(await decodeShareHash(hash)).toEqual({ kind: 'source', src, collapsed: ['u'] })
+  })
+
   it('round-trips unicode (comments in other scripts, emoji)', async () => {
     const src = '// Größe — 日本語 — 🚦\nmodule m(input a, output y); assign y = a; endmodule\n'
     expect(await decodeShareHash(await encodeShareHash({ src }))).toEqual({ kind: 'source', src })

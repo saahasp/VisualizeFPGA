@@ -1,7 +1,7 @@
 // Waveform viewer: one row per signal, cycle ruler, horizontal zoom/scroll (only the visible window is
 // drawn), draggable cursor with values, follow-latest, reorder (drag names) / hide, Export VCD.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { Trace, WaveformViewProps } from '../../shared/types.ts'
+import type { HierarchyNode, Trace, WaveformViewProps } from '../../shared/types.ts'
 import { valueColor, WIRE_COLORS } from '../render/index.ts'
 import {
   bitPath,
@@ -14,6 +14,7 @@ import {
   stateNamesFor,
   type Radix,
 } from './geometry.ts'
+import { waveRows } from './groups.ts'
 import './WaveformView.css'
 
 const ROW_H = 24
@@ -23,9 +24,17 @@ const MAX_PX = 80
 export interface WaveformViewExtraProps {
   /** Shows an "Export VCD" button (the app implements it with recorder.toVcd()). */
   onExportVcd?: () => void
+  /** Module tree: hierarchical signals (e.g. `bit_slice[0].u_fa.a`) are grouped under instance rows. */
+  hierarchy?: HierarchyNode
 }
 
-type Layout = { signals: Trace['signals'] | null; order: number[]; hidden: Set<number> }
+type Layout = {
+  signals: Trace['signals'] | null
+  order: number[]
+  hidden: Set<number>
+  /** Collapsed instance groups. */
+  closed: Set<string>
+}
 
 export function WaveformView({
   trace,
@@ -33,6 +42,7 @@ export function WaveformView({
   cursor,
   onCursorChange,
   onExportVcd,
+  hierarchy,
 }: WaveformViewProps & WaveformViewExtraProps) {
   const n = trace.samples.length
   const [px, setPx] = useState(16)
@@ -40,11 +50,19 @@ export function WaveformView({
   const [scrollLeft, setScrollLeft] = useState(0)
   const [vw, setVw] = useState(600)
   // Order/hidden belong to one signal list; a new design starts with the defaults.
-  const [lay, setLay] = useState<Layout>({ signals: null, order: [], hidden: new Set() })
+  const [lay, setLay] = useState<Layout>({ signals: null, order: [], hidden: new Set(), closed: new Set() })
   const fresh = lay.signals === trace.signals
   const order = fresh ? lay.order : trace.signals.map((_, i) => i)
   const hidden = fresh ? lay.hidden : new Set<number>()
-  const setLayout = (o: number[], h: Set<number>) => setLay({ signals: trace.signals, order: o, hidden: h })
+  const closed = fresh ? lay.closed : new Set<string>()
+  const setLayout = (o: number[], h: Set<number>, c = closed) =>
+    setLay({ signals: trace.signals, order: o, hidden: h, closed: c })
+  const toggleGroup = (path: string) => {
+    const c = new Set(closed)
+    if (c.has(path)) c.delete(path)
+    else c.add(path)
+    setLayout(order, hidden, c)
+  }
 
   const scrollRef = useRef<HTMLDivElement>(null)
   const dragFrom = useRef<number | null>(null)
@@ -53,6 +71,8 @@ export function WaveformView({
 
   const names = useMemo(() => trace.signals.map((s) => stateNamesFor(s, fsms)), [trace.signals, fsms])
   const visible = order.filter((i) => !hidden.has(i))
+  const rows = waveRows(trace.signals, visible, hierarchy, closed)
+  const height = rows.length * ROW_H
 
   // Track the viewport width of the wave area.
   useLayoutEffect(() => {
@@ -218,7 +238,22 @@ export function WaveformView({
 
       <div className="wv-body">
         <div className="wv-names">
-          {visible.map((si) => {
+          {rows.map((r) => {
+            if (r.kind === 'group')
+              return (
+                <div
+                  key={`g:${r.path}`}
+                  className="wv-name wv-group"
+                  style={{ height: ROW_H, paddingLeft: 4 + r.depth * 12 }}
+                  onClick={() => toggleGroup(r.path)}
+                  title={`${r.title} — ${r.count} signal${r.count === 1 ? '' : 's'}; click to ${r.open ? 'collapse' : 'expand'}`}
+                >
+                  <span className="wv-group-arrow">{r.open ? '▾' : '▸'}</span>
+                  <span className="wv-label">{r.title}</span>
+                  <span className="wv-dim">{r.count}</span>
+                </div>
+              )
+            const si = r.si
             const s = trace.signals[si]
             const v = sample?.values[si]
             const text = v ? formatValue(v, radix, names[si]) : ''
@@ -226,7 +261,7 @@ export function WaveformView({
               <div
                 key={s.name}
                 className={`wv-name wv-kind-${s.kind}`}
-                style={{ height: ROW_H }}
+                style={{ height: ROW_H, paddingLeft: r.depth ? 4 + r.depth * 12 : undefined }}
                 draggable
                 onDragStart={() => (dragFrom.current = si)}
                 onDragOver={(e) => e.preventDefault()}
@@ -235,7 +270,7 @@ export function WaveformView({
               >
                 <span className="wv-grip">⋮⋮</span>
                 <span className="wv-label">
-                  {s.name}
+                  {r.label}
                   {s.width > 1 && <span className="wv-dim">[{s.width - 1}:0]</span>}
                 </span>
                 <span
@@ -267,31 +302,42 @@ export function WaveformView({
           ref={scrollRef}
           onScroll={(e) => setScrollLeft(e.currentTarget.scrollLeft)}
         >
-          <div style={{ width: total, height: visible.length * ROW_H }}>
+          <div style={{ width: total, height }}>
             <svg
               className="wv-waves"
               width={vw}
-              height={visible.length * ROW_H}
+              height={height}
               style={{ position: 'sticky', left: 0 }}
               {...scrubHandlers}
             >
               <g transform={`translate(${-scrollLeft},0)`}>
-                {visible.map((si, row) => (
-                  <Row
-                    key={trace.signals[si].name}
-                    trace={trace}
-                    si={si}
-                    row={row}
-                    first={first}
-                    last={last}
-                    px={px}
-                    radix={radix}
-                    names={names[si]}
-                  />
-                ))}
+                {rows.map((r, row) =>
+                  r.kind === 'group' ? (
+                    <rect
+                      key={`g:${r.path}`}
+                      className="wv-group-band"
+                      x={first * px}
+                      y={row * ROW_H}
+                      width={(last - first) * px}
+                      height={ROW_H}
+                    />
+                  ) : (
+                    <Row
+                      key={trace.signals[r.si].name}
+                      trace={trace}
+                      si={r.si}
+                      row={row}
+                      first={first}
+                      last={last}
+                      px={px}
+                      radix={radix}
+                      names={names[r.si]}
+                    />
+                  ),
+                )}
               </g>
               {cursorX !== null && (
-                <line x1={cursorX} x2={cursorX} y1={0} y2={visible.length * ROW_H} className="wv-cursor" />
+                <line x1={cursorX} x2={cursorX} y1={0} y2={height} className="wv-cursor" />
               )}
             </svg>
           </div>

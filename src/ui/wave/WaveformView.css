@@ -206,3 +206,22 @@
   color: #6b7c8e;
   pointer-events: none;
 }
+
+/* Phase 6: instance groups */
+.wv-group {
+  cursor: pointer;
+  color: #cfe0f3;
+  font-weight: 600;
+  background: #1a2533;
+  gap: 6px;
+}
+.wv-group:hover {
+  background: #223247;
+}
+.wv-group-arrow {
+  width: 12px;
+  color: #8fa3b8;
+}
+.wv-group-band {
+  fill: #1a2533;
+}
