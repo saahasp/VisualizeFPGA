@@ -336,3 +336,14 @@ URL hash, read on startup, written by a "Copy link" button:
 - The `skip-nextpnr-resources` Vite plugin stops Vite from copying nextpnr's 229 MB of resource tars into
   `dist` (we serve the slim chipdb instead). `dist` is ~109 MB; the largest file (yosys.core.wasm, 71 MB) is
   under the Pages 100 MB per-file limit.
+
+### Integration notes (Phase 5)
+
+- Engine: one helper, `src/engine/synth/frontend.ts` (`frontendOrder`, `withFrontends`), used by all three
+  flows. Only parse/elaboration failures trigger the fallback; later failures (no top, placement) are final.
+- UI: `src/ui/app/shareLink.ts`; the parser setting is stored in localStorage (`fpga-visualizer.frontend`)
+  and in `#v1` links. The badge shows the gate flow's parser (tooltip: every flow; yellow = fallback used).
+  Lead fix: the badge is hidden when the latest synthesis failed (it used to read "parsed").
+- Verified (dev + Pages-style preview under `/VisualizeFPGA/`): `#example=` and copied `#v1` links restore
+  source, tab and parser; Legacy on sv_alu fails at line 12; Auto on sv_alu: FSM-D falls back to slang with
+  a warning; traffic_light keeps state names under Auto.

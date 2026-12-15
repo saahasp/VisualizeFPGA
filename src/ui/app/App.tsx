@@ -596,9 +596,9 @@ export function App() {
       .map(([n, f]) => `${n}: ${USED_LABEL[f!.frontend!]}${f!.warnings.length ? ' (fallback)' : ''}`)
     const fallback = flows.some(([, f]) => f && f.warnings.length > 0)
     const fe = synthInfo.frontend
-    if (!fe && !lines.length) return null
+    if (!fe) return null // latest synthesis failed: the diagram is stale, don't claim it parsed
     return {
-      text: fe ? USED_LABEL[fe] : 'parsed',
+      text: USED_LABEL[fe],
       fallback,
       title: `Parsed by\n${lines.join('\n')}${fallback ? '\nThe preferred parser failed; see the warnings.' : ''}`,
     }

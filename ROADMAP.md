@@ -55,7 +55,7 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 - Risks: designs with no detectable FSM (show "no FSM found" plus the datapath only); multiple FSMs; FSMs
   that Yosys can't extract (state register driven through arithmetic).
 
-## 3. Fuller SystemVerilog support — Phase 5 (in progress; see SPEC.md § Phase 5)
+## 3. Fuller SystemVerilog support — done (Phase 5; see SPEC.md § Phase 5)
 
 - **yosys-slang is already built into `@yowasp/yosys` 0.71** (`read_slang`). No new download.
 - It must run single-threaded in WASM: `read_slang --threads 1 design.sv`. Without `--threads 1` it fails
