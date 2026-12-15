@@ -1,5 +1,11 @@
 // Main-thread client for the engine worker (one worker, reused by synthesize and placeAndRoute).
-import type { AnalysisResult, PnrResult, SynthProgress, SynthResult } from '../../shared/types.ts'
+import type {
+  AnalysisResult,
+  FlowOptions,
+  PnrResult,
+  SynthProgress,
+  SynthResult,
+} from '../../shared/types.ts'
 import type { ToolName, WorkerRequest, WorkerResponse } from './protocol.ts'
 
 interface Pending {
@@ -47,18 +53,26 @@ function getWorker(): Worker {
   return w
 }
 
-export function request(kind: 'synth', source: string, top?: string): Promise<SynthResult>
-export function request(kind: 'pnr', source: string, top?: string): Promise<PnrResult>
-export function request(kind: 'analysis', source: string, top?: string): Promise<AnalysisResult>
+export function request(kind: 'synth', source: string, top?: string, opts?: FlowOptions): Promise<SynthResult>
+export function request(kind: 'pnr', source: string, top?: string, opts?: FlowOptions): Promise<PnrResult>
+export function request(
+  kind: 'analysis',
+  source: string,
+  top?: string,
+  opts?: FlowOptions,
+): Promise<AnalysisResult>
 export function request(
   kind: WorkerRequest['kind'],
   source: string,
   top?: string,
+  opts?: FlowOptions,
 ): Promise<SynthResult | PnrResult | AnalysisResult> {
   return new Promise((resolve, reject) => {
     const id = nextId++
     pending.set(id, { resolve, reject })
-    const req: WorkerRequest = top === undefined ? { id, kind, source } : { id, kind, source, top }
+    const req: WorkerRequest = { id, kind, source }
+    if (top !== undefined) req.top = top
+    if (opts !== undefined) req.opts = { ...opts } // plain object for structured clone
     getWorker().postMessage(req)
   })
 }

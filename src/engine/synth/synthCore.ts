@@ -1,8 +1,16 @@
 // Pure synthesis core: runs Yosys (WASM) and turns its output into a SynthResult.
 // No DOM/worker APIs, so it runs both in Node (tests) and inside the Web Worker.
 import { runYosys } from '@yowasp/yosys'
-import type { SynthError, SynthProgress, SynthResult, YosysNetlist } from '../../shared/types.ts'
-import { buildYosysScript, isAllowedCell, YOSYS_INPUT_FILE, YOSYS_OUTPUT_FILE } from '../../shared/yosys.ts'
+import type { FlowOptions, SynthError, SynthProgress, SynthResult, YosysNetlist } from '../../shared/types.ts'
+import {
+  buildYosysScript,
+  isAllowedCell,
+  sortPortsBySource,
+  type SvFrontend,
+  YOSYS_INPUT_FILE,
+  YOSYS_OUTPUT_FILE,
+} from '../../shared/yosys.ts'
+import { type Attempt, frontendOrder, withFrontends } from './frontend.ts'
 import { runTool } from './runTool.ts'
 
 export { parseErrors, stripAnsi } from './runTool.ts'
@@ -20,7 +28,7 @@ export const YOSYS_LOG_FILE = 'yosys.log'
  */
 const IGNORED_CELLS = new Set(['$scopeinfo'])
 
-export interface SynthCoreOptions {
+export interface SynthCoreOptions extends FlowOptions {
   onProgress?: SynthProgress
 }
 
@@ -62,35 +70,48 @@ function checkCells(netlist: YosysNetlist): SynthError[] {
 }
 
 /**
- * Synthesize `source` with the canonical Yosys script. Never throws for user errors (syntax errors,
- * unsupported constructs, disallowed cells): those return ok:false. Throws only if Yosys fails to load.
+ * Synthesize `source` with the canonical Yosys script, following the frontend policy (`opts.frontend`,
+ * default 'auto' = slang then read_verilog). Never throws for user errors (syntax errors, unsupported
+ * constructs, disallowed cells): those return ok:false. Throws only if Yosys fails to load.
  */
 export async function synthCore(
   source: string,
   top?: string,
   opts: SynthCoreOptions = {},
 ): Promise<SynthResult> {
+  return withFrontends<SynthResult>(frontendOrder('gates', opts), (frontend) =>
+    synthOnce(source, top, frontend, opts.onProgress),
+  )
+}
+
+async function synthOnce(
+  source: string,
+  top: string | undefined,
+  frontend: SvFrontend,
+  onProgress?: SynthProgress,
+): Promise<Attempt<SynthResult>> {
   const run = await runTool({
     name: 'Yosys',
     run: runYosys,
-    args: ['-q', '-l', YOSYS_LOG_FILE, '-p', buildYosysScript(top)],
+    args: ['-q', '-l', YOSYS_LOG_FILE, '-p', buildYosysScript(top, frontend)],
     files: { [YOSYS_INPUT_FILE]: source },
     logFile: YOSYS_LOG_FILE,
-    onProgress: opts.onProgress,
+    onProgress,
   })
-  if (!run.ok) return run
-  const { files: out, log } = run
-  const json = out[YOSYS_OUTPUT_FILE]
-  if (typeof json !== 'string') {
-    return { ok: false, errors: [{ message: `Yosys produced no ${YOSYS_OUTPUT_FILE}` }], log }
-  }
+  if (!run.ok) return { result: run, retry: true }
+  const fail = (message: string): Attempt<SynthResult> => ({
+    result: { ok: false, errors: [{ message }], log: run.log },
+    retry: false,
+  })
+  const json = run.files[YOSYS_OUTPUT_FILE]
+  if (typeof json !== 'string') return fail(`Yosys produced no ${YOSYS_OUTPUT_FILE}`)
   const netlist = JSON.parse(json) as YosysNetlist
   const topName = findTop(netlist, top)
   if (topName === undefined) {
-    const msg = top ? `Top module "${top}" not found in netlist` : 'Could not determine the top module'
-    return { ok: false, errors: [{ message: msg }], log }
+    return fail(top ? `Top module "${top}" not found in netlist` : 'Could not determine the top module')
   }
   const cellErrors = checkCells(netlist)
-  if (cellErrors.length > 0) return { ok: false, errors: cellErrors, log }
-  return { ok: true, netlist, top: topName, log }
+  if (cellErrors.length > 0) return { result: { ok: false, errors: cellErrors, log: run.log }, retry: false }
+  for (const mod of Object.values(netlist.modules)) sortPortsBySource(mod)
+  return { result: { ok: true, netlist, top: topName, log: run.log }, retry: false }
 }

@@ -7,4 +7,4 @@ export function setSynthProgress(cb: SynthProgress | undefined): void {
   setToolProgress('yosys', cb)
 }
 
-export const synthesize: SynthesizeFn = (source, top) => request('synth', source, top)
+export const synthesize: SynthesizeFn = (source, top, opts) => request('synth', source, top, opts)

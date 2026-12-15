@@ -1,5 +1,5 @@
 // Messages between the main thread (src/engine/synth/client.ts) and worker.ts.
-import type { AnalysisResult, PnrResult, SynthResult } from '../../shared/types.ts'
+import type { AnalysisResult, FlowOptions, PnrResult, SynthResult } from '../../shared/types.ts'
 
 export type ToolName = 'yosys' | 'nextpnr'
 
@@ -9,6 +9,8 @@ export interface WorkerRequest {
   kind: 'synth' | 'pnr' | 'analysis'
   source: string
   top?: string
+  /** Frontend choice (SPEC Phase 5); omitted = 'auto'. */
+  opts?: FlowOptions
 }
 
 export type WorkerResponse =
