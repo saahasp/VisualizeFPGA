@@ -563,3 +563,17 @@ Old links without it keep working.
   `TestbenchResult`, `RunTestbenchFn`, `MAX_TB_CYCLES` (first runtime export in types.ts).
 - `examples.ts`: `Example.testbench` (from `examples/<name>.tb`).
 - New engine folder `src/engine/testbench/` (Engineer A): `parseTestbench`, `runTestbench` in `index.ts`.
+
+### Integration notes (Phase 9)
+
+- Engine: `src/engine/testbench/` (`parse.ts`, `run.ts`) runs a `.tb` on the existing `Simulator` +
+  `TraceRecorder`; each check records its sample index so the UI can jump to it.
+- UI: Testbench tab (Monaco, ✓/✗ gutter marks, tab badge), results list, waveform check markers, time travel
+  (click a result or the waveform → "Viewing cycle N" banner; Step/inputs continue from there and drop later
+  samples; "Back to live"). After the trace changes, old result rows only jump to their line.
+- Lead: `src/ui/app/engine.ts` now imports the engine directly (the glob/stub seam is gone). B's reference runner
+  stays as `src/ui/app/testbenchRef.testutil.ts`, cross-checked against the engine in `timeline.test.ts`.
+- Verified: 550 tests, build, lint. Production (Pages base path): gcd 6/6; a wrong check fails with
+  "expected 4'b0101, got 4'b0100 at cycle 6"; clicking it shows cycle 6 (result 4); Step continued from cycle 6
+  and dropped 12 samples; Back to live returns to cycle 13. Dev: edited vending_machine (real slang synth)
+  11/11, time travel works, no console errors.
