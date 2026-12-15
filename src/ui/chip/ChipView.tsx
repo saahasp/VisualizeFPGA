@@ -26,6 +26,9 @@ const LAYERS = [
   'cellDetail',
 ] as const satisfies readonly (keyof LayerOpacity)[]
 
+/** Detail panel width + margins (px), kept clear when zooming into a cell. */
+const PANEL_WIDTH = 350
+
 /** Selection/focus remembered per design object, so a new design starts clean. */
 type Keyed = { design: PlacedDesign | null; name: string | null }
 
@@ -79,7 +82,7 @@ export function ChipView({ design, values, onEvent, explodeLut }: ChipViewProps)
     let f: string | null = null
     if (lv === 'cell') {
       const { w, h } = containerSize()
-      const wx = (w / 2 - v.x) / v.k
+      const wx = (Math.max(w - PANEL_WIDTH, w * 0.4) / 2 - v.x) / v.k // left of the detail panel
       const wy = (h / 2 - v.y) / v.k
       let best = Infinity
       for (const s of modelRef.current.slots) {
@@ -102,14 +105,19 @@ export function ChipView({ design, values, onEvent, explodeLut }: ChipViewProps)
     onEventRef.current?.({ type: 'selectCell', cell: name })
   }
 
-  const zoomToRect = (r: { x: number; y: number; width: number; height: number }, minK: number) => {
-    const v = pzRef.current?.viewForRect(r)
-    if (!v) return
-    const k = Math.max(v.k, minK)
+  /** Animate so `r` fills the view (at least zoom `minK`); `rightInset` px are kept free (detail panel). */
+  const zoomToRect = (
+    r: { x: number; y: number; width: number; height: number },
+    minK: number,
+    rightInset = 0,
+  ) => {
     const { w, h } = containerSize()
-    pzRef.current!.animateTo({ k, x: w / 2 - (r.x + r.width / 2) * k, y: h / 2 - (r.y + r.height / 2) * k })
+    const aw = Math.max(w - rightInset, w * 0.4)
+    if (!aw || !h) return
+    const k = Math.min(40, Math.max(minK, Math.min(aw / r.width, h / r.height) * 0.85))
+    pzRef.current!.animateTo({ k, x: aw / 2 - (r.x + r.width / 2) * k, y: h / 2 - (r.y + r.height / 2) * k })
   }
-  const zoomToSlot = (s: SlotInfo) => zoomToRect(s.rect, LEVEL_START.cell * 1.25)
+  const zoomToSlot = (s: SlotInfo) => zoomToRect(s.rect, LEVEL_START.cell * 1.25, PANEL_WIDTH)
   const zoomToTile = (x: number, y: number) => zoomToRect(tileRect(x, y), LEVEL_START.tile * 1.6)
 
   const onClick = (target: Element | null) => {

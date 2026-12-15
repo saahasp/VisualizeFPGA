@@ -248,7 +248,7 @@ export function buildChipModel(design: PlacedDesign): ChipModel {
     const k = `${Math.round(l.x)},${Math.round(l.y)}`
     const n = seen.get(k) ?? 0
     seen.set(k, n + 1)
-    l.y += n * 90
+    l.y += (l.y < GRID.y ? -1 : 1) * n * 130 // above the grid: stack upwards
   }
 
   return { tiles, used: tiles.filter((t) => t.cells.length > 0), slots, routes, ioLabels }

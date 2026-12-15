@@ -224,7 +224,7 @@
 
 /* ---- tile detail ---- */
 .ch-tile-label {
-  font-size: 13px;
+  font-size: 10px;
   fill: #7f93a8;
   pointer-events: none;
 }

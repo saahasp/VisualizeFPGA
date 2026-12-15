@@ -106,7 +106,8 @@ export function LogicCellSlot({ s, values, selected }: { s: SlotInfo; values: Va
   const dffOn = isOn(c, 'DFF_ENABLE')
   const carryOn = isOn(c, 'CARRY_ENABLE')
   const o = pinValue(c, 'O', values)
-  const lutUsed = ins.some((p) => p.connected) || (!dffOn && o.connected) || !!c.connections.LO?.length
+  // The LUT matters when its output is used (O directly, via the DFF, or LO); I1/I2 may feed only the carry.
+  const lutUsed = o.connected || !!c.connections.LO?.length
   const lutV = lutOutput(
     c.parameters.LUT_INIT ?? '0'.repeat(16),
     ins.map((p) => p.value),
