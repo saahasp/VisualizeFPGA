@@ -55,11 +55,17 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 - Risks: designs with no detectable FSM (show "no FSM found" plus the datapath only); multiple FSMs; FSMs
   that Yosys can't extract (state register driven through arithmetic).
 
-## 3. Fuller SystemVerilog support
+## 3. Fuller SystemVerilog support — verified feasible, proposed for Phase 5
 
-- Use the **yosys-slang** frontend (`read_slang`) if it is available in a YoWASP build. Otherwise consider
-  **synlig** (heavier). Keep `read_verilog -sv` as a fallback, chosen per run.
-- Clearer error messages, plus a list of the language constructs each frontend supports.
+- **yosys-slang is already built into `@yowasp/yosys` 0.71** (`read_slang`). No new download.
+- It must run single-threaded in WASM: `read_slang --threads 1 design.sv`. Without `--threads 1` it fails
+  with `thread constructor failed: Not supported`.
+- Verified: a test design with a `package` (enum + packed struct), an `interface` with modports, a module
+  `import`, `unique case` and `'0`, which `read_verilog -sv` rejects, synthesizes fine. All existing
+  examples synthesize too, in about the same time (~0.3–0.5 s).
+- Errors look the same (`d.sv:2: ERROR: expected expression`), so the error parser keeps working.
+- Still to check: FSM analysis (`fsm_detect` and the enum attributes), the iCE40 flow, and `-nofsm`/state
+  naming under slang. Keep `read_verilog -sv` as a fallback (a setting, or automatic retry).
 
 ## 4. Hierarchy view
 
