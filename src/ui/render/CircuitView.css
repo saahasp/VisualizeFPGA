@@ -1,0 +1,176 @@
+.cv-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0f1419;
+  background-image: radial-gradient(#1c2530 1px, transparent 1px);
+  background-size: 20px 20px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.cv-root.cv-dragging {
+  cursor: grabbing;
+}
+.cv-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+.cv-wire path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.cv-wire-1 path:first-child {
+  stroke-width: 2.4;
+}
+.cv-body {
+  fill: #1b2430;
+  stroke: #b8c6d6;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.cv-line,
+.cv-stub {
+  fill: none;
+  stroke: #b8c6d6;
+  stroke-width: 1.6;
+}
+.cv-hit {
+  fill: transparent;
+}
+.cv-cell {
+  cursor: pointer;
+}
+.cv-cell:hover .cv-body {
+  stroke: #ffffff;
+}
+.cv-selected .cv-body,
+.cv-selected .cv-line,
+.cv-selected .cv-stub {
+  stroke: #ffc94d;
+}
+.cv-selected .cv-body {
+  fill: #2c2a1c;
+}
+.cv-pin-text {
+  font-size: 8px;
+  fill: #8fa3b8;
+}
+.cv-type-text {
+  font-size: 7px;
+  fill: #8fa3b8;
+}
+.cv-cell-name {
+  font-size: 9px;
+  fill: #cfd9e3;
+}
+.cv-const-text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #e2e8f0;
+}
+.cv-port-row {
+  fill: #18212c;
+  stroke: #4b5d71;
+}
+.cv-port-input .cv-port-row {
+  stroke: #5f8fc2;
+}
+.cv-clickable {
+  cursor: pointer;
+}
+.cv-clickable:hover .cv-port-row {
+  fill: #223247;
+  stroke: #9cc7f5;
+}
+.cv-port-text {
+  font-size: 11px;
+  fill: #dbe4ee;
+}
+.cv-port-val {
+  stroke: none;
+}
+.cv-port-val-text {
+  font-size: 10px;
+  font-weight: 700;
+  fill: #0b0f14;
+}
+.cv-net-labels text {
+  font-size: 9px;
+  fill: #9fc4e8;
+  paint-order: stroke;
+  stroke: #0f1419;
+  stroke-width: 3px;
+  pointer-events: none;
+}
+.cv-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  color: #9fb3c8;
+  font: 14px system-ui;
+}
+.cv-error {
+  color: #ff8a95;
+}
+.cv-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #34475c;
+  border-top-color: #9cc7f5;
+  border-radius: 50%;
+  animation: cv-spin 0.8s linear infinite;
+}
+@keyframes cv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cv-controls {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+}
+.cv-controls button {
+  min-width: 30px;
+  height: 28px;
+  border: 1px solid #34475c;
+  border-radius: 6px;
+  background: #18212c;
+  color: #dbe4ee;
+  font: 13px system-ui;
+  cursor: pointer;
+}
+.cv-controls button:hover {
+  background: #223247;
+}
+.cv-legend {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #18212ccc;
+  color: #9fb3c8;
+  font: 11px system-ui;
+  pointer-events: none;
+}
+.cv-legend span {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  margin-left: 6px;
+}
