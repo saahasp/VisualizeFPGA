@@ -14,7 +14,9 @@ export function buildYosysScript(top?: string): string {
   const topArg = top ? `-top ${top}` : '-auto-top'
   return [
     `read_verilog -sv ${YOSYS_INPUT_FILE}`,
-    `synth -flatten ${topArg}`,
+    // -nofsm: keep FSM state registers in the source's encoding (no one-hot recoding), so the live
+    // state can be read by name (`state`) and matched to the FSM analysis (src/shared/fsm.ts).
+    `synth -flatten -nofsm ${topArg}`,
     // Reduce every flip-flop flavour to three cell types (adds $_NOT_/$_MUX_ logic as needed).
     'dfflegalize -cell $_DFF_P_ 01 -cell $_DFF_PP0_ 01 -cell $_DFF_PP1_ 01',
     // Map combinational logic to simple 2-input gates + 2:1 mux ($_NOT_ is always allowed).

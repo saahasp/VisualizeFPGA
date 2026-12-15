@@ -32,8 +32,16 @@ export function parseRouting(routing: string | undefined): RouteSegment[] {
   return out
 }
 
-/** Throws on unknown cell types or missing placement (i.e. the input is not a placed HX1K netlist). */
-export function parsePlacedDesign(raw: YosysNetlist<string>, top: string): PlacedDesign {
+/**
+ * Throws on unknown cell types or missing placement (i.e. the input is not a placed HX1K netlist).
+ * `portOrder`: declaration order, e.g. Object.keys(synthIce40Netlist.modules[top].ports). Without it, the
+ * placed netlist's (arbitrary) order is used.
+ */
+export function parsePlacedDesign(
+  raw: YosysNetlist<string>,
+  top: string,
+  portOrder?: string[],
+): PlacedDesign {
   const mod = raw.modules.top
   if (!mod) throw new Error('placed netlist has no module "top"')
   const cells: PlacedCell[] = []
@@ -60,5 +68,9 @@ export function parsePlacedDesign(raw: YosysNetlist<string>, top: string): Place
       logicCellsTotal: ICE40_DEVICE.logicCells,
       io: cells.filter((c) => c.type === 'SB_IO').length,
     },
+    portOrder: [
+      ...(portOrder ?? []).filter((p) => p in mod.ports),
+      ...Object.keys(mod.ports).filter((p) => !portOrder?.includes(p)),
+    ],
   }
 }

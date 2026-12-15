@@ -97,6 +97,7 @@ function placed(
     cells: [],
     nets: [],
     utilization: { logicCells: 0, logicCellsTotal: 1280, io: 0 },
+    portOrder: Object.keys(ports),
   }
 }
 

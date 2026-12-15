@@ -187,7 +187,9 @@ export const createIce40Simulator: CreateIce40SimulatorFn = (design) => {
     }
   }
 
-  const ports = portOrder(mod).map((name) => ({
+  // Declaration order from the contract (PlacedDesign.portOrder); src positions only as a fallback.
+  const order = design.portOrder?.length ? design.portOrder : portOrder(mod)
+  const ports = order.map((name) => ({
     name,
     direction: mod.ports[name].direction,
     slots: mod.ports[name].bits.map((b) => space.slot(b)),

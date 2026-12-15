@@ -22,7 +22,12 @@ export const ICE40_PLACED_FILE = 'placed.json'
  */
 export function buildIce40YosysScript(top?: string): string {
   const topArg = top ? `-top ${top}` : ''
-  return `read_verilog -sv design.sv; synth_ice40 ${topArg} -json ${ICE40_SYNTH_FILE}`.replace(/ +/g, ' ')
+  // fsm_encoding "none" on every wire: synth_ice40 has no -nofsm, and its FSM recoding (e.g. one-hot)
+  // would make the chip power up in a different state than the gate-level view (which uses -nofsm).
+  return `read_verilog -sv design.sv; setattr -set fsm_encoding "none" w:*; synth_ice40 ${topArg} -json ${ICE40_SYNTH_FILE}`.replace(
+    / +/g,
+    ' ',
+  )
 }
 
 /** nextpnr-ice40 argv. Never add --placed-svg/--routed-svg: --routed-svg takes ~150 s even on tiny designs. */

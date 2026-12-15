@@ -19,7 +19,7 @@ The items below are in rough priority order. Each one keeps the Yosys JSON netli
   on the physical view are live too.
 - Risks: nextpnr WASM size and runtime, and drawing routing on large designs (use canvas and level of detail).
 
-## 2. FSM-D view (FSM + datapath) — proposed next, together with the waveform viewer (§5)
+## 2. FSM-D view (FSM + datapath) — Phase 4, in progress together with the waveform viewer (§5)
 
 Show a design the way it is taught: a **controller** (finite state machine) driving a **datapath**
 (registers, adders, muxes), plus the FSM's **state transition diagram**, all live during simulation.

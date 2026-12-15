@@ -4,7 +4,7 @@ import { buildYosysScript, isAllowedCell } from './yosys.ts'
 
 describe('shared contracts', () => {
   it('every fixture has its top module and only allowed cells', () => {
-    expect(EXAMPLES).toHaveLength(5)
+    expect(EXAMPLES).toHaveLength(7)
     for (const ex of EXAMPLES) {
       const mod = ex.fixture.modules[ex.name]
       expect(mod, ex.name).toBeDefined()
@@ -14,7 +14,7 @@ describe('shared contracts', () => {
   })
 
   it('builds the canonical script', () => {
-    expect(buildYosysScript('counter4')).toContain('synth -flatten -top counter4')
+    expect(buildYosysScript('counter4')).toContain('synth -flatten -nofsm -top counter4')
     expect(buildYosysScript()).toContain('-auto-top')
   })
 })
@@ -36,7 +36,7 @@ describe('ice40 contracts', async () => {
   })
   it('builds the physical-flow commands', () => {
     expect(buildIce40YosysScript('counter4')).toBe(
-      'read_verilog -sv design.sv; synth_ice40 -top counter4 -json synth_ice40.json',
+      'read_verilog -sv design.sv; setattr -set fsm_encoding "none" w:*; synth_ice40 -top counter4 -json synth_ice40.json',
     )
     expect(buildNextpnrArgs().join(' ')).not.toMatch(/svg/)
   })
@@ -60,5 +60,49 @@ describe('placed fixtures', () => {
       { x: 1, y: 7, wire: 'lutff_global:clk', pip: 'a.->.b' },
     ])
     expect(parseRouting(' ')).toEqual([])
+  })
+})
+
+describe('fsm analysis', async () => {
+  const { currentStateIndex } = await import('./fsm.ts')
+  const byName = (n: string) => EXAMPLES.find((e) => e.name === n)!
+  const names = (n: string) => byName(n).analysis.fsms[0].states.map((s) => s.name)
+
+  it('finds exactly the expected FSMs with enum names', () => {
+    for (const ex of EXAMPLES) {
+      const want = ['traffic_light_fsm', 'vending_machine', 'gcd'].includes(ex.name) ? 1 : 0
+      expect(ex.analysis.fsms, ex.name).toHaveLength(want)
+    }
+    expect(names('traffic_light_fsm').sort()).toEqual(['GREEN', 'RED', 'YELLOW'])
+    expect(names('gcd').sort()).toEqual(['CALC', 'DONE', 'IDLE'])
+    expect(names('vending_machine').sort()).toEqual(['S0', 'S10', 'S15', 'S20', 'S5'])
+  })
+
+  it('decodes the traffic light transitions (matches yosys fsm_info)', () => {
+    const f = byName('traffic_light_fsm').analysis.fsms[0]
+    const name = (i: number) => f.states[i].name
+    expect(f.inputs.map((s) => s.label)).toEqual(['rst'])
+    expect(name(f.resetState!)).toBe('GREEN')
+    const arcs = f.transitions.map((t) => `${name(t.from)}-${t.when.join('')}->${name(t.to)}`).sort()
+    expect(arcs).toEqual([
+      'GREEN-0->YELLOW',
+      'GREEN-1->GREEN',
+      'RED--->GREEN',
+      'YELLOW-0->RED',
+      'YELLOW-1->GREEN',
+    ])
+  })
+
+  it('reads the live state from gate-level values', () => {
+    const ex = byName('gcd')
+    const f = ex.analysis.fsms[0]
+    const bits = ex.fixture.modules.gcd.netnames.state.bits as number[]
+    const calc = f.states.findIndex((s) => s.name === 'CALC') // code 01
+    const values = new Map<number, 0 | 1 | 'x'>([
+      [bits[0], 1],
+      [bits[1], 0],
+    ])
+    expect(currentStateIndex(f, ex.fixture, 'gcd', values)).toBe(calc)
+    expect(currentStateIndex(f, ex.fixture, 'gcd', new Map([[bits[0], 'x']]))).toBeNull()
   })
 })

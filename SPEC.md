@@ -213,3 +213,66 @@ YoWASP uses the 233 MB total; report progress against the real bytes instead.
 - Both simulators share `src/engine/sim/kernel.ts`. The iCE40 cell models follow Yosys's
   `ice40/cells_sim.v`; equivalence with the gate-level simulator is tested (300 seeded actions per example).
 - The UI gets everything from `src/ui/app/engine.ts`; the app drives both simulators in lockstep.
+
+## Phase 4 — FSM-D view and waveforms
+
+Show each design as **controller (FSM) + datapath**, with a live **state transition diagram**, and a
+**waveform viewer** recording every signal over time.
+
+### Data flow
+
+```
+source ──► runYosys(buildAnalysisScript(top)) ──► analysis.json (word-level + $fsm cells)   src/engine/analysis
+        ──► parseFsms(netlist, top) ──► AnalysisResult { analysis: DesignAnalysis }        (same worker)
+gate sim values ──► currentStateIndex(fsm, gateNetlist, top, values) ──► live state
+gate sim ──► createTraceRecorder(sim, netlist, top).sample() after every action ──► Trace  src/engine/trace
+analysis + values ──► <FsmdView/>   (src/ui/fsmd)        trace + fsms ──► <WaveformView/>  (src/ui/wave)
+```
+
+### Contracts (in `src/shared/`)
+
+- `fsm.ts`: `buildAnalysisScript`, `ANALYSIS_FILE`, `parseFsms`, `currentStateIndex`.
+- `types.ts`: `FsmSignal`, `FsmState`, `FsmTransition`, `FsmInfo`, `DesignAnalysis`, `AnalysisResult`,
+  `AnalyzeDesignFn`, `TraceSignal`, `TraceSample`, `Trace`, `TraceRecorder`, `CreateTraceRecorderFn`,
+  `FsmdViewProps`, `WaveformViewProps`. Also `PlacedDesign.portOrder` (new, see below).
+- `examples.ts`: each example now has `analysis: DesignAnalysis`. New examples `vending_machine` (FSM) and
+  `gcd` (classic FSM-D: controller + registers/comparator/subtractors). Examples are loaded with
+  `import.meta.glob`; to add one, drop `<name>.sv` in `examples/`, add it to `ORDER`, run `npm run fixtures`.
+
+| Module                         | Export                                                           |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `src/engine/analysis/index.ts` | `analyzeDesign: AnalyzeDesignFn`                                 |
+| `src/engine/trace/index.ts`    | `createTraceRecorder: CreateTraceRecorderFn`                     |
+| `src/ui/fsmd/index.ts`         | `FsmdView: React.FC<FsmdViewProps>` (state diagram + FSM-D view) |
+| `src/ui/wave/index.ts`         | `WaveformView: React.FC<WaveformViewProps>`                      |
+
+### Verified facts (Yosys 0.71)
+
+- `buildAnalysisScript` finds exactly one FSM in `traffic_light_fsm`, `vending_machine` and `gcd`, and none
+  in the other examples. **`opt -nodffe -nosdff` is required**: plain `opt` folds the synchronous reset
+  into `$sdff` and `fsm_detect` then finds nothing.
+- The `$fsm` cell holds everything: `STATE_TABLE`, `TRANS_TABLE`, `STATE_RST`, `NAME` (state register),
+  and `CTRL_IN` (status signals) / `CTRL_OUT` (control signals) connections. Enum names are on the cell as
+  `enum_value_<code>` attributes. The extraction removes the state wire from the analysis netlist.
+- Table encoding (decoded by `parseFsms`; matches `fsm_info` on all 28 transitions of the three FSMs):
+  fixed-width entries, **entry 0 last** in the MSB-first string; a transition is
+  `state_in | ctrl_in | state_out | ctrl_out`, each MSB-first.
+- **Same state encoding in every view.** The gate-level script now uses `synth -nofsm`, and the iCE40 script
+  tags every wire `fsm_encoding "none"` (synth_ice40 has no `-nofsm`). Both keep the source's binary codes,
+  so `currentStateIndex` can read the `state` netname from the gate-level sim, and the chip powers up in the
+  same state as the gate view. (Before this, both re-encoded the traffic light as one-hot.)
+- `CTRL_OUT` can include internal nets (e.g. `$procmux…_CMP`, which select datapath muxes). Those are the
+  control signals into the datapath. `FsmSignal.label` names them by driver type + source line.
+
+### Other contract change (Phase 4 setup)
+
+- `PlacedDesign.portOrder`: the user's ports in declaration order, from the synth_ice40 netlist. The iCE40
+  simulator's old guess from `src` positions failed on the new examples (nextpnr drops those attributes).
+  `parsePlacedDesign(raw, top, portOrder)` sets it; `pnrCore` passes the synth netlist's port order.
+
+### Live state and waveforms
+
+- The state diagram highlights `currentStateIndex(...)` and animates the transition taken since
+  `previousValues`. Find the arc to animate by matching (previous state, current state) and the inputs.
+- The recorder samples after **every** action (setInput, step, reset), so input changes between clock
+  edges appear. The x-axis is the sample index, labeled with the cycle.

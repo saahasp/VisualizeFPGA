@@ -129,8 +129,9 @@ describe('LUT truth table', () => {
     const lc = EXAMPLES.find((e) => e.name === 'counter4')!.placed.cells.find(
       (c) => c.name === 'count_SB_DFFSR_Q_3_D_SB_LUT4_O_LC',
     )!.cell
-    const values = new Map<number, Logic>([[723, 1]])
-    expect(pinValue(lc, 'I3', values)).toEqual({ value: 1, connected: true, net: 723 })
+    const i3 = lc.connections.I3[0] as number // net ids change when fixtures are regenerated
+    const values = new Map<number, Logic>([[i3, 1]])
+    expect(pinValue(lc, 'I3', values)).toEqual({ value: 1, connected: true, net: i3 })
     expect(pinValue(lc, 'I0', values)).toEqual({ value: 0, connected: false })
     expect(pinValue(lc, 'CEN', values)).toEqual({ value: 1, connected: false })
     expect(pinValue(lc, 'CLK', values).value).toBe('x') // connected, no value yet

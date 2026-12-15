@@ -39,7 +39,43 @@
         }
       },
       "cells": {
-        "$abc$44$blif$44$0": {
+        "$abc$80$blif$80$0": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              7
+            ],
+            "Y": [
+              8
+            ]
+          }
+        },
+        "$abc$80$blif$80$1": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              9
+            ],
+            "Y": [
+              10
+            ]
+          }
+        },
+        "$abc$80$blif$80$2": {
           "hide_name": 1,
           "type": "$_NOT_",
           "parameters": {},
@@ -53,11 +89,11 @@
               3
             ],
             "Y": [
-              7
+              11
             ]
           }
         },
-        "$abc$44$blif$44$1": {
+        "$abc$80$blif$80$3": {
           "hide_name": 1,
           "type": "$_AND_",
           "parameters": {},
@@ -69,17 +105,17 @@
           },
           "connections": {
             "A": [
-              6
+              8
             ],
             "B": [
-              7
+              9
             ],
             "Y": [
-              8
+              5
             ]
           }
         },
-        "$abc$44$blif$44$2": {
+        "$abc$80$blif$80$4": {
           "hide_name": 1,
           "type": "$_AND_",
           "parameters": {},
@@ -91,17 +127,79 @@
           },
           "connections": {
             "A": [
-              7
+              11
             ],
             "B": [
               5
             ],
             "Y": [
-              9
+              12
             ]
           }
         },
-        "$abc$44$blif$44$3": {
+        "$abc$80$blif$80$5": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              7
+            ],
+            "B": [
+              10
+            ],
+            "Y": [
+              4
+            ]
+          }
+        },
+        "$abc$80$blif$80$6": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              7
+            ],
+            "B": [
+              9
+            ],
+            "Y": [
+              13
+            ]
+          }
+        },
+        "$abc$80$blif$80$7": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              13
+            ],
+            "Y": [
+              6
+            ]
+          }
+        },
+        "$abc$80$blif$80$8": {
           "hide_name": 1,
           "type": "$_OR_",
           "parameters": {},
@@ -116,18 +214,39 @@
               3
             ],
             "B": [
-              4
+              13
             ],
             "Y": [
-              10
+              14
             ]
           }
         },
-        "$auto$ff.cc:337:slice$35": {
+        "$abc$80$blif$80$9": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              14
+            ],
+            "Y": [
+              15
+            ]
+          }
+        },
+        "$auto$ff.cc:337:slice$61": {
           "hide_name": 1,
           "type": "$_DFF_P_",
           "parameters": {},
-          "attributes": {},
+          "attributes": {
+            "always_ff": "00000000000000000000000000000001",
+            "src": "design.sv:22.5-25.8"
+          },
           "port_directions": {
             "C": "input",
             "D": "input",
@@ -138,18 +257,21 @@
               2
             ],
             "D": [
-              10
+              12
             ],
             "Q": [
-              6
+              7
             ]
           }
         },
-        "$auto$ff.cc:337:slice$36": {
+        "$auto$ff.cc:337:slice$68": {
           "hide_name": 1,
           "type": "$_DFF_P_",
           "parameters": {},
-          "attributes": {},
+          "attributes": {
+            "always_ff": "00000000000000000000000000000001",
+            "src": "design.sv:22.5-25.8"
+          },
           "port_directions": {
             "C": "input",
             "D": "input",
@@ -160,62 +282,61 @@
               2
             ],
             "D": [
+              15
+            ],
+            "Q": [
               9
-            ],
-            "Q": [
-              4
-            ]
-          }
-        },
-        "$auto$ff.cc:337:slice$37": {
-          "hide_name": 1,
-          "type": "$_DFF_P_",
-          "parameters": {},
-          "attributes": {},
-          "port_directions": {
-            "C": "input",
-            "D": "input",
-            "Q": "output"
-          },
-          "connections": {
-            "C": [
-              2
-            ],
-            "D": [
-              8
-            ],
-            "Q": [
-              5
             ]
           }
         }
       },
       "netnames": {
-        "$abc$43$auto$fsm_map.cc:118:implement_pattern_cache$29": {
+        "$abc$80$auto$rtlil.cc:3444:MuxGate$77": {
           "hide_name": 1,
           "bits": [
-            9
+            12
           ],
           "attributes": {}
         },
-        "$abc$43$auto$fsm_map.cc:118:implement_pattern_cache$33": {
+        "$abc$80$auto$rtlil.cc:3444:MuxGate$79": {
           "hide_name": 1,
           "bits": [
-            8
+            15
           ],
           "attributes": {}
         },
-        "$abc$43$auto$fsm_map.cc:170:map_fsm$20[0]": {
+        "$abc$80$new_n10": {
           "hide_name": 1,
           "bits": [
             10
           ],
           "attributes": {}
         },
-        "$abc$44$new_n8": {
+        "$abc$80$new_n11": {
           "hide_name": 1,
           "bits": [
-            7
+            11
+          ],
+          "attributes": {}
+        },
+        "$abc$80$new_n15": {
+          "hide_name": 1,
+          "bits": [
+            13
+          ],
+          "attributes": {}
+        },
+        "$abc$80$new_n17": {
+          "hide_name": 1,
+          "bits": [
+            14
+          ],
+          "attributes": {}
+        },
+        "$abc$80$new_n9": {
+          "hide_name": 1,
+          "bits": [
+            8
           ],
           "attributes": {}
         },
@@ -258,12 +379,16 @@
         "state": {
           "hide_name": 0,
           "bits": [
-            6,
-            4,
-            5
+            9,
+            7
           ],
           "attributes": {
-            "onehot": "00000000000000000000000000000001"
+            "enum_type": "$enum0",
+            "enum_value_00": "\\GREEN",
+            "enum_value_01": "\\YELLOW",
+            "enum_value_10": "\\RED",
+            "src": "design.sv:11.13-11.18",
+            "wiretype": "\\state_t"
           }
         },
         "yellow": {

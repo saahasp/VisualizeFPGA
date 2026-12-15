@@ -97,7 +97,7 @@ describe('labels and caching', () => {
   it('labels hide_name 0 internal nets (traffic_light_fsm state) and not ports', () => {
     const mod = EXAMPLES.find((e) => e.name === 'traffic_light_fsm')!.fixture.modules.traffic_light_fsm
     const conv = netlistToElk(mod)
-    expect([...conv.netLabels.values()].sort()).toEqual(['state[0]', 'state[1]', 'state[2]'])
+    expect([...conv.netLabels.values()].sort()).toEqual(['state[0]', 'state[1]'])
   })
 
   it('caches layout per module', () => {

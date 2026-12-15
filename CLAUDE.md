@@ -15,8 +15,8 @@ Read `SPEC.md` and `src/shared/types.ts` before writing code.
 
 | Path                                                                         | Owner                                                 |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `src/engine/synth/`, `src/engine/sim/`, `src/engine/pnr/`                    | Engineer A (branch `engine`, folder `../fpga-engine`) |
-| `src/ui/render/`, `src/ui/app/`, `src/ui/chip/`                              | Engineer B (branch `ui`, folder `../fpga-ui`)         |
+| `src/engine/{synth,sim,pnr,analysis,trace}/`                                 | Engineer A (branch `engine`, folder `../fpga-engine`) |
+| `src/ui/{render,app,chip,fsmd,wave}/`                                        | Engineer B (branch `ui`, folder `../fpga-ui`)         |
 | `src/shared/`, `examples/`, `tests/fixtures/`, `scripts/`, root config, docs | Lead (branch `main`)                                  |
 
 - Edit only your own folders. Need a contract change in `src/shared/`? Stop and report the exact proposed

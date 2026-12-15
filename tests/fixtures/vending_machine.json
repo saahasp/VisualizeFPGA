@@ -1,0 +1,1169 @@
+{
+  "creator": "Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)",
+  "modules": {
+    "vending_machine": {
+      "attributes": {
+        "top": "00000000000000000000000000000001",
+        "src": "design.sv:3.1-32.10"
+      },
+      "ports": {
+        "clk": {
+          "direction": "input",
+          "bits": [
+            2
+          ]
+        },
+        "rst": {
+          "direction": "input",
+          "bits": [
+            3
+          ]
+        },
+        "nickel": {
+          "direction": "input",
+          "bits": [
+            4
+          ]
+        },
+        "dime": {
+          "direction": "input",
+          "bits": [
+            5
+          ]
+        },
+        "vend": {
+          "direction": "output",
+          "bits": [
+            6
+          ]
+        },
+        "change": {
+          "direction": "output",
+          "bits": [
+            7
+          ]
+        }
+      },
+      "cells": {
+        "$abc$247$blif$247$0": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              3
+            ],
+            "Y": [
+              8
+            ]
+          }
+        },
+        "$abc$247$blif$247$1": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              9
+            ],
+            "Y": [
+              10
+            ]
+          }
+        },
+        "$abc$247$blif$247$10": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              9
+            ],
+            "B": [
+              11
+            ],
+            "Y": [
+              12
+            ]
+          }
+        },
+        "$abc$247$blif$247$11": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              13
+            ],
+            "B": [
+              12
+            ],
+            "Y": [
+              14
+            ]
+          }
+        },
+        "$abc$247$blif$247$12": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              15
+            ],
+            "B": [
+              14
+            ],
+            "Y": [
+              16
+            ]
+          }
+        },
+        "$abc$247$blif$247$13": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              16
+            ],
+            "Y": [
+              17
+            ]
+          }
+        },
+        "$abc$247$blif$247$14": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              18
+            ],
+            "B": [
+              17
+            ],
+            "Y": [
+              19
+            ]
+          }
+        },
+        "$abc$247$blif$247$15": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              18
+            ],
+            "B": [
+              5
+            ],
+            "Y": [
+              20
+            ]
+          }
+        },
+        "$abc$247$blif$247$16": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              9
+            ],
+            "B": [
+              20
+            ],
+            "Y": [
+              21
+            ]
+          }
+        },
+        "$abc$247$blif$247$17": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              21
+            ],
+            "Y": [
+              22
+            ]
+          }
+        },
+        "$abc$247$blif$247$18": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              23
+            ],
+            "B": [
+              22
+            ],
+            "Y": [
+              24
+            ]
+          }
+        },
+        "$abc$247$blif$247$19": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              19
+            ],
+            "B": [
+              24
+            ],
+            "Y": [
+              25
+            ]
+          }
+        },
+        "$abc$247$blif$247$2": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              18
+            ],
+            "Y": [
+              26
+            ]
+          }
+        },
+        "$abc$247$blif$247$20": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              8
+            ],
+            "B": [
+              25
+            ],
+            "Y": [
+              27
+            ]
+          }
+        },
+        "$abc$247$blif$247$21": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              26
+            ],
+            "B": [
+              13
+            ],
+            "Y": [
+              28
+            ]
+          }
+        },
+        "$abc$247$blif$247$22": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              29
+            ],
+            "B": [
+              28
+            ],
+            "Y": [
+              30
+            ]
+          }
+        },
+        "$abc$247$blif$247$23": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              8
+            ],
+            "B": [
+              30
+            ],
+            "Y": [
+              31
+            ]
+          }
+        },
+        "$abc$247$blif$247$24": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              13
+            ],
+            "B": [
+              21
+            ],
+            "Y": [
+              32
+            ]
+          }
+        },
+        "$abc$247$blif$247$25": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              32
+            ],
+            "Y": [
+              33
+            ]
+          }
+        },
+        "$abc$247$blif$247$26": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              10
+            ],
+            "B": [
+              20
+            ],
+            "Y": [
+              34
+            ]
+          }
+        },
+        "$abc$247$blif$247$27": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              15
+            ],
+            "B": [
+              34
+            ],
+            "Y": [
+              35
+            ]
+          }
+        },
+        "$abc$247$blif$247$28": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              13
+            ],
+            "B": [
+              35
+            ],
+            "Y": [
+              36
+            ]
+          }
+        },
+        "$abc$247$blif$247$29": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              8
+            ],
+            "B": [
+              36
+            ],
+            "Y": [
+              37
+            ]
+          }
+        },
+        "$abc$247$blif$247$3": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              13
+            ],
+            "Y": [
+              38
+            ]
+          }
+        },
+        "$abc$247$blif$247$30": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              33
+            ],
+            "B": [
+              37
+            ],
+            "Y": [
+              39
+            ]
+          }
+        },
+        "$abc$247$blif$247$31": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              9
+            ],
+            "B": [
+              26
+            ],
+            "Y": [
+              40
+            ]
+          }
+        },
+        "$abc$247$blif$247$32": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              38
+            ],
+            "B": [
+              40
+            ],
+            "Y": [
+              7
+            ]
+          }
+        },
+        "$abc$247$blif$247$33": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              10
+            ],
+            "B": [
+              41
+            ],
+            "Y": [
+              42
+            ]
+          }
+        },
+        "$abc$247$blif$247$34": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              7
+            ],
+            "B": [
+              42
+            ],
+            "Y": [
+              6
+            ]
+          }
+        },
+        "$abc$247$blif$247$4": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              5
+            ],
+            "Y": [
+              11
+            ]
+          }
+        },
+        "$abc$247$blif$247$5": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              18
+            ],
+            "B": [
+              13
+            ],
+            "Y": [
+              41
+            ]
+          }
+        },
+        "$abc$247$blif$247$6": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              9
+            ],
+            "B": [
+              4
+            ],
+            "Y": [
+              43
+            ]
+          }
+        },
+        "$abc$247$blif$247$7": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              41
+            ],
+            "B": [
+              43
+            ],
+            "Y": [
+              23
+            ]
+          }
+        },
+        "$abc$247$blif$247$8": {
+          "hide_name": 1,
+          "type": "$_OR_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              5
+            ],
+            "B": [
+              23
+            ],
+            "Y": [
+              15
+            ]
+          }
+        },
+        "$abc$247$blif$247$9": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              10
+            ],
+            "B": [
+              5
+            ],
+            "Y": [
+              29
+            ]
+          }
+        },
+        "$auto$ff.cc:337:slice$84": {
+          "hide_name": 1,
+          "type": "$_DFF_P_",
+          "parameters": {},
+          "attributes": {
+            "always_ff": "00000000000000000000000000000001",
+            "src": "design.sv:25.5-28.8"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [
+              2
+            ],
+            "D": [
+              27
+            ],
+            "Q": [
+              18
+            ]
+          }
+        },
+        "$auto$ff.cc:337:slice$85": {
+          "hide_name": 1,
+          "type": "$_DFF_P_",
+          "parameters": {},
+          "attributes": {
+            "always_ff": "00000000000000000000000000000001",
+            "src": "design.sv:25.5-28.8"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [
+              2
+            ],
+            "D": [
+              39
+            ],
+            "Q": [
+              13
+            ]
+          }
+        },
+        "$auto$ff.cc:337:slice$86": {
+          "hide_name": 1,
+          "type": "$_DFF_P_",
+          "parameters": {},
+          "attributes": {
+            "always_ff": "00000000000000000000000000000001",
+            "src": "design.sv:25.5-28.8"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [
+              2
+            ],
+            "D": [
+              31
+            ],
+            "Q": [
+              9
+            ]
+          }
+        }
+      },
+      "netnames": {
+        "$abc$247$auto$rtlil.cc:3444:MuxGate$238": {
+          "hide_name": 1,
+          "bits": [
+            27
+          ],
+          "attributes": {}
+        },
+        "$abc$247$auto$rtlil.cc:3444:MuxGate$242": {
+          "hide_name": 1,
+          "bits": [
+            31
+          ],
+          "attributes": {}
+        },
+        "$abc$247$auto$rtlil.cc:3444:MuxGate$246": {
+          "hide_name": 1,
+          "bits": [
+            39
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n12": {
+          "hide_name": 1,
+          "bits": [
+            8
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n13": {
+          "hide_name": 1,
+          "bits": [
+            10
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n14": {
+          "hide_name": 1,
+          "bits": [
+            26
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n15": {
+          "hide_name": 1,
+          "bits": [
+            38
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n16": {
+          "hide_name": 1,
+          "bits": [
+            11
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n17": {
+          "hide_name": 1,
+          "bits": [
+            41
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n18": {
+          "hide_name": 1,
+          "bits": [
+            43
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n19": {
+          "hide_name": 1,
+          "bits": [
+            23
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n20": {
+          "hide_name": 1,
+          "bits": [
+            15
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n21": {
+          "hide_name": 1,
+          "bits": [
+            29
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n22": {
+          "hide_name": 1,
+          "bits": [
+            12
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n23": {
+          "hide_name": 1,
+          "bits": [
+            14
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n24": {
+          "hide_name": 1,
+          "bits": [
+            16
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n25": {
+          "hide_name": 1,
+          "bits": [
+            17
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n26": {
+          "hide_name": 1,
+          "bits": [
+            19
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n27": {
+          "hide_name": 1,
+          "bits": [
+            20
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n28": {
+          "hide_name": 1,
+          "bits": [
+            21
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n29": {
+          "hide_name": 1,
+          "bits": [
+            22
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n30": {
+          "hide_name": 1,
+          "bits": [
+            24
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n31": {
+          "hide_name": 1,
+          "bits": [
+            25
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n33": {
+          "hide_name": 1,
+          "bits": [
+            28
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n34": {
+          "hide_name": 1,
+          "bits": [
+            30
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n36": {
+          "hide_name": 1,
+          "bits": [
+            32
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n37": {
+          "hide_name": 1,
+          "bits": [
+            33
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n38": {
+          "hide_name": 1,
+          "bits": [
+            34
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n39": {
+          "hide_name": 1,
+          "bits": [
+            35
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n40": {
+          "hide_name": 1,
+          "bits": [
+            36
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n41": {
+          "hide_name": 1,
+          "bits": [
+            37
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n43": {
+          "hide_name": 1,
+          "bits": [
+            40
+          ],
+          "attributes": {}
+        },
+        "$abc$247$new_n45": {
+          "hide_name": 1,
+          "bits": [
+            42
+          ],
+          "attributes": {}
+        },
+        "change": {
+          "hide_name": 0,
+          "bits": [
+            7
+          ],
+          "attributes": {
+            "src": "design.sv:9.18-9.24"
+          }
+        },
+        "clk": {
+          "hide_name": 0,
+          "bits": [
+            2
+          ],
+          "attributes": {
+            "src": "design.sv:4.18-4.21"
+          }
+        },
+        "dime": {
+          "hide_name": 0,
+          "bits": [
+            5
+          ],
+          "attributes": {
+            "src": "design.sv:7.18-7.22"
+          }
+        },
+        "nickel": {
+          "hide_name": 0,
+          "bits": [
+            4
+          ],
+          "attributes": {
+            "src": "design.sv:6.18-6.24"
+          }
+        },
+        "rst": {
+          "hide_name": 0,
+          "bits": [
+            3
+          ],
+          "attributes": {
+            "src": "design.sv:5.18-5.21"
+          }
+        },
+        "state": {
+          "hide_name": 0,
+          "bits": [
+            18,
+            13,
+            9
+          ],
+          "attributes": {
+            "enum_type": "$enum0",
+            "enum_value_000": "\\S0",
+            "enum_value_001": "\\S5",
+            "enum_value_010": "\\S10",
+            "enum_value_011": "\\S15",
+            "enum_value_100": "\\S20",
+            "src": "design.sv:12.13-12.18",
+            "wiretype": "\\state_t"
+          }
+        },
+        "vend": {
+          "hide_name": 0,
+          "bits": [
+            6
+          ],
+          "attributes": {
+            "src": "design.sv:8.18-8.22"
+          }
+        }
+      }
+    }
+  }
+}

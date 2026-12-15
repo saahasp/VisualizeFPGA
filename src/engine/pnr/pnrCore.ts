@@ -43,7 +43,8 @@ export async function pnrCore(source: string, top?: string, opts: PnrCoreOptions
     return { ok: false, errors: [{ message: `Yosys produced no ${ICE40_SYNTH_FILE}` }], log: syn.log }
   }
   // synth_ice40 output also holds blackbox library modules; the design is the one marked `top`.
-  const topName = findTop(JSON.parse(synthJson) as YosysNetlist<string>, top)
+  const synthNetlist = JSON.parse(synthJson) as YosysNetlist<string>
+  const topName = findTop(synthNetlist, top)
   if (topName === undefined) {
     const msg = top ? `Top module "${top}" not found` : 'Could not determine the top module'
     return { ok: false, errors: [{ message: msg }], log: syn.log }
@@ -63,7 +64,8 @@ export async function pnrCore(source: string, top?: string, opts: PnrCoreOptions
     return { ok: false, errors: [{ message: `nextpnr produced no ${ICE40_PLACED_FILE}` }], log }
   }
   try {
-    const design = parsePlacedDesign(JSON.parse(placedJson) as YosysNetlist<string>, topName)
+    const portOrder = Object.keys(synthNetlist.modules[topName]?.ports ?? {})
+    const design = parsePlacedDesign(JSON.parse(placedJson) as YosysNetlist<string>, topName, portOrder)
     return { ok: true, design, log }
   } catch (e) {
     return { ok: false, errors: [{ message: e instanceof Error ? e.message : String(e) }], log }
