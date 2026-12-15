@@ -167,7 +167,7 @@ export async function layoutStateGraph(graph: StateGraph): Promise<StateLayout> 
       id: `s${n.index}`,
       width: size,
       height: size,
-      layoutOptions: n.reset ? { 'elk.layered.layering.layerConstraint': 'FIRST' } : {},
+      layoutOptions: n.reset ? { 'elk.layered.layering.layerConstraint': 'FIRST' } : undefined,
     })),
     edges: graph.arcs.map((a) => ({
       id: a.id,
