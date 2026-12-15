@@ -1,0 +1,133 @@
+{
+  "and_gate": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
+  "counter4": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
+  "full_adder": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
+  "gcd": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
+  "mux2": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
+  "ripple_adder4": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
+  "sv_alu": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "slang",
+      "warnings": [
+        {
+          "message": "syntax error, unexpected OP_CAST",
+          "line": 12
+        }
+      ]
+    }
+  },
+  "traffic_light_fsm": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
+  "vending_machine": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  }
+}

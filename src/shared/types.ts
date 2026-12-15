@@ -93,6 +93,11 @@ export interface FlowOptions {
 
 /** Which frontend produced an ok result, and why a fallback happened. Optional for compatibility. */
 export interface FrontendInfo {
+  /**
+   * Phase 7: true when the result is a bundled example fixture (src/shared/precomputed.ts), shown
+   * instantly instead of running the tools. Same content as a real run with default options.
+   */
+  precomputed?: boolean
   frontend?: SvFrontend
   /** E.g. the preferred frontend's errors when the fallback was used. Show them as warnings. */
   warnings?: SynthError[]
@@ -123,6 +128,29 @@ export type SynthesizeFn = (source: string, top?: string, opts?: FlowOptions) =>
 
 /** Optional progress callback for the ~85 MB first-time WASM download. */
 export type SynthProgress = (doneBytes: number, totalBytes: number) => void
+
+/** Phase 7: what a flow reported with default options (tests/fixtures/meta.json, src/shared/examples.ts). */
+export interface FlowMeta {
+  frontend: SvFrontend
+  warnings: SynthError[]
+}
+export interface ExampleMeta {
+  synth: FlowMeta
+  pnr: FlowMeta
+  analysis: FlowMeta
+}
+
+/** Phase 7: the WASM tools the engine worker can load. */
+export type EngineTool = 'yosys' | 'nextpnr'
+
+/**
+ * Phase 7 (implemented in src/engine/synth/index.ts): download (or read from Cache Storage) and compile
+ * `tool` in the engine worker without running a design, reporting bytes to the existing progress
+ * callbacks. Idempotent and concurrency-safe: calls while loading share one promise; calls after it is
+ * ready resolve at once. Never rejects: resolves false if loading failed (the next real run retries).
+ * A real synthesize/placeAndRoute issued meanwhile must not wait for anything but the same download.
+ */
+export type PreloadFn = (tool: EngineTool) => Promise<boolean>
 
 // ---------------------------------------------------------------------------
 // Simulator API (implemented in src/engine/sim)

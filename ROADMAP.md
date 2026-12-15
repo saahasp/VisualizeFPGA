@@ -88,7 +88,7 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 - Lazy-load elkjs (≈1.5 MB of the main bundle) so the first paint is faster.
 - ~~Source-line ↔ gate linking~~ — Phase 6.
 - ~~Keep Vite from copying nextpnr's unused chip-database tars into `dist/`~~ — done (Phase 5 setup).
-- Faster first visit (next after Phase 6): background Yosys download with progress, a service worker cache,
-  show example circuits from fixtures before Yosys is ready, lazy-load elkjs.
+- Faster first visit — Phase 7 (see SPEC.md § Phase 7). Measured and dropped: a service worker (Cache Storage
+  already keeps the big files) and lazy-loading elkjs (the first circuit needs it anyway; no long tasks).
 - iCEstick pin constraints (PCF) so ports land on the board's real LEDs/headers in the board view.
 - YoWASP's nextpnr package also downloads its icebram/icemulti/icepack/icepll WASM (~1.2 MB) that we never run.

@@ -407,3 +407,44 @@ editor lines. No change to the iCE40 or FSM-D flows.
   gate → line 10 and line 9 → the XORs of all 4 instances; sv_alu `core : alu_core` box and a collapsed
   state restored from a copied link; counter4 unchanged; a `~^` design draws XNOR and simulates
   correctly; ripple_adder4 places at 11 logic cells.
+
+## Phase 7 — faster first visit
+
+### Measurements (Dec 2026, production build)
+
+| What                                         | Size on disk | Sent by GitHub Pages (gzip) |
+| -------------------------------------------- | ------------ | --------------------------- |
+| `yosys.core.wasm` + resources (gates, FSM-D) | 75 + 10 MB   | 17.5 + 0.9 MB               |
+| nextpnr WASM + slim chipdb (FPGA view)       | 2.3 + 17 MB  | ~0.6 + 5.3 MB               |
+| App JS (`index` + lazy `EditorPane`)         | 2.2 + 3.4 MB | 0.6 + 0.86 MB               |
+
+- Pages gzips everything (`content-encoding: gzip`, `cache-control: max-age=600`). The UI text "~85 MB" is
+  wrong: the one-time download is ~18 MB (gates) plus ~6 MB more for the FPGA view.
+- YoWASP's progress counts unpacked bytes against its unpacked `totalSize`, so percentages stay correct
+  with gzip. WASM is compiled with `WebAssembly.compileStreaming`.
+- The page shell paints at ~0.1 s; no long main-thread tasks (one of 51 ms). **The bottleneck:** even an
+  unedited example shows no circuit until Yosys has downloaded, compiled and run (≈7 s at 20 Mbit/s,
+  ≈30 s at 5 Mbit/s, plus compile), because the UI only sets the design from a synthesize result.
+- Return visits already skip the downloads: `src/engine/synth/cachedFetch.ts` keeps `.wasm`/`.tar` in
+  Cache Storage (production only).
+
+### Plan
+
+1. **Instant examples.** For an unedited example with default options, show the bundled results at once
+   (`matchExample` + `precomputedResults`, `src/shared/precomputed.ts`): gates, simulator, waveform, FPGA
+   view and FSM-D, with no tool run. Results carry `precomputed: true`.
+2. **Warm up in the background.** After the first paint, `preload('yosys')` (`PreloadFn` in `types.ts`)
+   downloads and compiles Yosys without running a design, so editing is fast when the visitor starts typing.
+   nextpnr is preloaded when the FPGA view is first opened for a non-example design (or once idle).
+3. **Honest status.** A small non-blocking "synthesizer: downloading 42% / ready" indicator; correct sizes.
+
+### Contracts (in `src/shared/`)
+
+- `types.ts`: `FrontendInfo.precomputed?`, `EngineTool`, `PreloadFn`, `FlowMeta`, `ExampleMeta`.
+- `precomputed.ts`: `matchExample(examples, source, top?, opts?)` (identical source, top absent or equal,
+  frontend absent or 'auto'), `precomputedResults(ex)` (fresh copies; `log` = `PRECOMPUTED_LOG`).
+- `examples.ts`: `Example.meta` from `tests/fixtures/meta.json` — each flow's frontend and warnings, taken
+  by `scripts/gen-fixtures.ts` from the engine cores with default options (so sv_alu's FSM-D fallback
+  warning is kept). The generator also checks that the engine's cell count matches the fixture.
+- Fixture generation is deterministic (regenerating changes nothing).
+- `tsconfig.node.json` gains the `DOM` lib (WebAssembly types for the engine cores used by the generator).

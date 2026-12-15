@@ -3,6 +3,7 @@
 //   tests/fixtures/hierarchy/<name>.json     module instance tree (buildHierarchy, Phase 6)
 //   tests/fixtures/ice40/<name>.placed.json  nextpnr-ice40 placed netlist (slang)
 //   tests/fixtures/analysis/<name>.json      word-level FSM-D analysis (read_verilog, slang fallback)
+//   tests/fixtures/meta.json                 per flow: frontend + warnings from the engine cores (Phase 7)
 // Every netlist gets sortPortsBySource, like the engine does. Usage: npm run fixtures
 import { runNextpnrIce40 } from '@yowasp/nextpnr-ice40'
 import { runYosys } from '@yowasp/yosys'
@@ -17,7 +18,10 @@ import {
 } from '../src/shared/ice40.ts'
 import { buildHierarchy, SCOPEINFO_CELL, stripMetadataCells } from '../src/shared/hierarchy.ts'
 import { parsePlacedDesign } from '../src/shared/placed.ts'
-import type { YosysNetlist } from '../src/shared/types.ts'
+import type { ExampleMeta, FlowMeta, YosysNetlist } from '../src/shared/types.ts'
+import { analysisCore } from '../src/engine/analysis/analysisCore.ts'
+import { pnrCore } from '../src/engine/pnr/pnrCore.ts'
+import { synthCore } from '../src/engine/synth/synthCore.ts'
 import {
   buildYosysScript,
   type GateMapping,
@@ -61,6 +65,17 @@ async function gateNetlist(top: string, source: string, mapping: GateMapping) {
   return bad.length ? undefined : json
 }
 
+const meta: Record<string, ExampleMeta> = {}
+/** Frontend + warnings of an engine result with default options (what precomputed results must show). */
+function flowMeta(
+  name: string,
+  flow: string,
+  r: { ok: boolean; frontend?: FlowMeta['frontend']; warnings?: FlowMeta['warnings'] },
+): FlowMeta {
+  if (!r.ok || !r.frontend) throw new Error(`${name}: engine ${flow} failed or reported no frontend`)
+  return { frontend: r.frontend, warnings: r.warnings ?? [] }
+}
+
 for (const file of readdirSync('examples').filter((f) => f.endsWith('.sv'))) {
   const top = basename(file, '.sv') // convention: top module name == file name
   const source = readFileSync(`examples/${file}`, 'utf8')
@@ -93,6 +108,19 @@ for (const file of readdirSync('examples').filter((f) => f.endsWith('.sv'))) {
   const fsms = parseFsms(anaJson, top) // throws if anything unexpected
   writeFileSync(`tests/fixtures/analysis/${top}.json`, JSON.stringify(anaJson) + '\n')
 
+  // Phase 7: record what the engine itself reports with default options, and check it agrees.
+  const [s, p, a] = [await synthCore(source), await pnrCore(source), await analysisCore(source)]
+  if (
+    s.ok &&
+    Object.keys(s.netlist.modules[top].cells).length !== Object.keys(json.modules[top].cells).length
+  )
+    throw new Error(`${file}: engine synth differs from the fixture`)
+  meta[top] = {
+    synth: flowMeta(top, 'synth', s),
+    pnr: flowMeta(top, 'pnr', p),
+    analysis: flowMeta(top, 'analysis', a),
+  }
+
   const fsmText = fsms.map((f) => `${f.name}: ${f.states.map((s) => s.name ?? s.code).join('/')}`).join(', ')
   console.log(
     `${top}: ${Object.keys(json.modules[top].cells).length} gates, ${design.utilization.logicCells} LCs, ` +
@@ -109,3 +137,5 @@ function withSrc(json: YosysNetlist<string>, top: string) {
   const cells = Object.values(json.modules[top].cells)
   return `${cells.filter((c) => c.attributes?.src).length}/${cells.length}`
 }
+
+writeFileSync('tests/fixtures/meta.json', JSON.stringify(meta, null, 2) + '\n')

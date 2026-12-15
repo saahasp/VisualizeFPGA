@@ -4,7 +4,7 @@
 import { parseFsms } from './fsm.ts'
 import type { HierarchyNode } from './hierarchy.ts'
 import { parsePlacedDesign } from './placed.ts'
-import type { DesignAnalysis, PlacedDesign, YosysNetlist } from './types.ts'
+import type { DesignAnalysis, ExampleMeta, PlacedDesign, YosysNetlist } from './types.ts'
 
 export interface Example {
   /** Top module name, also the file name in examples/. */
@@ -18,7 +18,13 @@ export interface Example {
   analysis: DesignAnalysis
   /** Module instance tree (tests/fixtures/hierarchy/<name>.json) = SynthResult.hierarchy at runtime. */
   hierarchy: HierarchyNode
+  /** Phase 7: frontend + warnings of each flow under default options (tests/fixtures/meta.json). */
+  meta: ExampleMeta
 }
+
+const META = Object.values(
+  import.meta.glob<unknown>('../../tests/fixtures/meta.json', { import: 'default', eager: true }),
+)[0] as Record<string, ExampleMeta>
 
 /** Dropdown order: simplest first. */
 const ORDER = [
@@ -70,5 +76,6 @@ export const EXAMPLES: readonly Example[] = ORDER.map((name) => {
     ),
     analysis: { top: name, netlist: analysisNetlist, fsms: parseFsms(analysisNetlist, name) },
     hierarchy: need(hierarchies, `../../tests/fixtures/hierarchy/${name}.json`) as HierarchyNode,
+    meta: need(META, name),
   }
 })
