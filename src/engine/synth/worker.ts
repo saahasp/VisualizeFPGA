@@ -1,8 +1,9 @@
-// Web Worker: runs synthCore / pnrCore off the main thread, one request at a time (the tools are
-// single-instance). Yosys is loaded once and shared by both flows.
+// Web Worker: runs synthCore / analysisCore / pnrCore off the main thread, one request at a time (the tools are
+// single-instance). Yosys is loaded once and shared by all flows.
 import './cachedFetch.ts' // must run before @yowasp/yosys loads
 import { realProgress } from '../pnr/slimChipdb.ts' // must run before @yowasp/nextpnr-ice40 loads
 import type { ToolName, WorkerRequest, WorkerResponse } from './protocol.ts'
+import { analysisCore } from '../analysis/analysisCore.ts'
 import { synthCore } from './synthCore.ts'
 
 const ctx = self as unknown as {
@@ -23,6 +24,7 @@ let queue: Promise<void> = Promise.resolve()
 
 async function handle({ kind, source, top }: WorkerRequest) {
   if (kind === 'synth') return synthCore(source, top, { onProgress: progress('yosys') })
+  if (kind === 'analysis') return analysisCore(source, top)
   // nextpnr (1.6 MB of JS) is only loaded when the physical view is first used.
   const { pnrCore } = await import('../pnr/pnrCore.ts')
   const result = await pnrCore(source, top, {
