@@ -8,14 +8,15 @@ Read `SPEC.md` and `src/shared/types.ts` before writing code.
 - `npm test` — Vitest, run once (`npm run test:watch` to watch)
 - `npm run build` — typecheck (`tsc -b`) + production build
 - `npm run lint` — oxlint · `npm run format` — prettier
-- `npm run fixtures` — regenerate `tests/fixtures/*.json` from `examples/*.sv` (lead only)
+- `npm run fixtures` — regenerate `tests/fixtures/**` from `examples/*.sv` (lead only)
+- `npm run chipdb` — build `public/nextpnr/ice40-1k.tar` (runs automatically before dev/build/test)
 
 ## Folder ownership
 
 | Path                                                                         | Owner                                                 |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `src/engine/synth/`, `src/engine/sim/`                                       | Engineer A (branch `engine`, folder `../fpga-engine`) |
-| `src/ui/render/`, `src/ui/app/`                                              | Engineer B (branch `ui`, folder `../fpga-ui`)         |
+| `src/engine/synth/`, `src/engine/sim/`, `src/engine/pnr/`                    | Engineer A (branch `engine`, folder `../fpga-engine`) |
+| `src/ui/render/`, `src/ui/app/`, `src/ui/chip/`                              | Engineer B (branch `ui`, folder `../fpga-ui`)         |
 | `src/shared/`, `examples/`, `tests/fixtures/`, `scripts/`, root config, docs | Lead (branch `main`)                                  |
 
 - Edit only your own folders. Need a contract change in `src/shared/`? Stop and report the exact proposed

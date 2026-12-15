@@ -45,3 +45,6 @@ The items below are in rough priority order. Each one keeps the Yosys JSON netli
 
 - Lazy-load elkjs (≈1.5 MB of the main bundle) so the first paint is faster.
 - Show source-line ↔ gate linking (`src` attributes) when a cell is selected.
+- Keep Vite from copying nextpnr's 233 MB of unused chip-database tars into `dist/` (they are never
+  downloaded, but they bloat deploys).
+- iCEstick pin constraints (PCF) so ports land on the board's real LEDs/headers in the board view.

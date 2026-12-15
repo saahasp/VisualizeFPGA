@@ -12,10 +12,15 @@
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "fixtures": "node scripts/gen-fixtures.ts"
+    "fixtures": "node scripts/gen-fixtures.ts",
+    "chipdb": "node scripts/make-ice40-chipdb.ts",
+    "predev": "npm run -s chipdb",
+    "prebuild": "npm run -s chipdb",
+    "pretest": "npm run -s chipdb"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
+    "@yowasp/nextpnr-ice40": "0.11.825",
     "@yowasp/yosys": "0.71.1284",
     "elkjs": "^0.12.2",
     "monaco-editor": "0.58.0",

@@ -130,3 +130,74 @@ raw output). Strip ANSI, parse `design.sv:<line>:` into `SynthError.line`. Yosys
 - Monaco is imported piecemeal (`src/ui/app/monacoSetup.ts`: `editor.api.js` + selected contribs +
   the SystemVerilog grammar), not `monaco-editor`'s main entry. Note the package's `exports` map adds
   `.js` to every subpath, so CSS can't be imported directly; use `features/codicon/register.js`.
+
+## Phase 3a — iCE40 physical layer
+
+Same design, second view: the design placed and routed on a real **Lattice iCE40-HX1K (TQ144, iCEstick
+board)**, with semantic zoom board → chip → tile → logic cell → "explode" a LUT into gates.
+
+### Data flow
+
+```
+source ──► runYosys(buildIce40YosysScript(top))         src/engine/pnr  (same worker as synth)
+        ──► synth_ice40.json
+        ──► runNextpnrIce40(buildNextpnrArgs())  ──► placed.json
+        ──► parsePlacedDesign(placed, top)  ──► PnrResult { ok, design: PlacedDesign, log }
+design ──► createIce40Simulator(design)  ──► Simulator (placed-netlist BitIds)  src/engine/sim
+design + values ──► <ChipView design values explodeLut onEvent/>                src/ui/chip
+```
+
+The app runs **both** simulators in lockstep (the same setInput/step/reset goes to both), so the gate view
+and the chip view always show the same state.
+
+### Contracts (in `src/shared/`)
+
+- `ice40.ts`: `ICE40_DEVICE`, `ICE40_GRID`, `tileKind(x,y)`, `LCS_PER_TILE`, `ICE40_CELLS`,
+  `buildIce40YosysScript`, `buildNextpnrArgs`, `lutBit`, `lutInitToVerilog`.
+- `placed.ts`: `parsePlacedDesign`, `parseBel`, `parseRouting` (shared by engine, tests, fixtures).
+- `types.ts`: `PlacedDesign`, `PlacedCell`, `PlacedNet`, `RouteSegment`, `Bel`, `PnrResult`,
+  `PlaceAndRouteFn`, `CreateIce40SimulatorFn`, `ChipViewProps`. Netlist types are now generic
+  (`YosysNetlist<T>`, default = gate-level cells).
+- `examples.ts`: each example now also has `placed: PlacedDesign` (from `tests/fixtures/ice40/`).
+
+| Module                    | Export                                                                  |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `src/engine/pnr/index.ts` | `placeAndRoute: PlaceAndRouteFn`, optional `setPnrProgress(cb)`         |
+| `src/engine/sim/index.ts` | `createIce40Simulator: CreateIce40SimulatorFn` (plus `createSimulator`) |
+| `src/ui/chip/index.ts`    | `ChipView: React.FC<ChipViewProps>`                                     |
+
+### Verified facts (nextpnr-ice40 0.11.825)
+
+- Place & route of every example takes ~0.1–0.2 s in Node after load. **Never pass `--routed-svg`**:
+  it alone takes ~155 s.
+- Placed netlist: one module named `top`. Cell types only `ICESTORM_LC`, `SB_IO`, `SB_GB`. Placement in
+  attribute `NEXTPNR_BEL` = `X<x>/Y<y>/<slot>` (`lc0`–`lc7`, `io0`/`io1`, `gb`). Routing in the net
+  attribute `ROUTING` = `wire;pip;strength;` repeated; wire/pip names are prefixed `X<x>/Y<y>/`; the
+  source wire has an empty pip. `ports` keeps the user's port names (bits = the package-pin nets).
+- Grid: x 0..13, y 0..17, I/O ring on the edges, empty corners, block-RAM columns x = 3 and 10.
+- `SB_IO`: `PIN_TYPE` low 2 bits `01` = simple input (`D_IN_0 = PACKAGE_PIN`); output mode in bits 5:2
+  (`0110` = simple output, `PACKAGE_PIN = D_OUT_0`). `SB_GB`: `GLOBAL_BUFFER_OUTPUT = USER_SIGNAL_TO_GLOBAL_BUFFER`.
+- `ICESTORM_LC` (params are strings): LUT output = `lutBit(LUT_INIT, I0, I1, I2, I3)`.
+  `CARRY_ENABLE=1` ⇒ `COUT = I1·I2 + (I1+I2)·CI`, where `CI = CIN_SET` if `CIN_CONST=1` else the `CIN`
+  net. `DFF_ENABLE=1` ⇒ `O = Q`, else `O = LUT output`. `LO` = LUT output. The FF clocks on rising `CLK`
+  (falling if `NEG_CLK=1`), only when `CEN` = 1 (unconnected `CEN` = 1). `SR` = 1 forces Q to `SET_NORESET`
+  (async if `ASYNC_SR=1`, else at the clock edge). Unconnected data inputs read 0. Power-up Q = 0.
+  **These semantics are the lead's reading; the equivalence test against the gate-level simulator is
+  the authority. If it disagrees, fix the simulator and report the corrected rule.**
+- LUT explode: `lutInitToVerilog(init)` + the normal gate-level `synthesize(src, 'lut4')` is verified to
+  match `lutBit` on all 16 inputs.
+
+### Browser download: slim chip database
+
+YoWASP's nextpnr fetches `nextpnr-ice40-resources.{0..4}.tar` (233 MB: chip databases for every iCE40).
+We only need `ice40/chipdb-1k.bin`. `npm run chipdb` (run automatically before dev/build/test) writes
+`public/nextpnr/ice40-1k.tar` (17.9 MB, ~5.5 MB gzipped), served at `${BASE_URL}nextpnr/ice40-1k.tar`.
+In the worker, wrap `fetch` (like `cachedFetch.ts`, before `@yowasp/nextpnr-ice40` is imported):
+`…resources.0.tar` ⇒ fetch the slim tar instead; `…resources.{1-4}.tar` ⇒ an empty `Response`. Verified
+in Node: nextpnr runs correctly with exactly that substitution. The tar must be copied byte-for-byte from
+YoWASP's archive (its parser rejects the `dir/` names that macOS `tar` writes). Progress reported by
+YoWASP uses the 233 MB total; report progress against the real bytes instead.
+
+### Fixtures
+
+`npm run fixtures` now also writes `tests/fixtures/ice40/<name>.placed.json` (raw nextpnr output, seed 1).

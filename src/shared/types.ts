@@ -2,7 +2,9 @@
 // OWNED BY THE LEAD. Engineers must not edit this file; propose changes instead.
 
 import type { AllowedCellType } from './yosys.ts'
+import type { Ice40CellType, TileKind } from './ice40.ts'
 export type { AllowedCellType } from './yosys.ts'
+export type { Ice40CellType, TileKind } from './ice40.ts'
 
 // ---------------------------------------------------------------------------
 // Yosys `write_json` netlist (subset we rely on). See SPEC.md §Netlist.
@@ -27,10 +29,11 @@ export interface YosysPort {
   signed?: 0 | 1
 }
 
-export interface YosysCell {
+/** `T`: allowed cell types. Defaults to the gate-level set; placed netlists use Ice40CellType. */
+export interface YosysCell<T extends string = AllowedCellType> {
   /** 1 = auto-generated name (e.g. "$abc$150$..."); renderer should not show it. */
   hide_name: 0 | 1
-  type: AllowedCellType
+  type: T
   parameters: YosysAttributes
   attributes: YosysAttributes
   /** Pin name -> direction, e.g. { A: 'input', B: 'input', Y: 'output' }. */
@@ -46,17 +49,17 @@ export interface YosysNetname {
   attributes: YosysAttributes
 }
 
-export interface YosysModule {
+export interface YosysModule<T extends string = AllowedCellType> {
   attributes: YosysAttributes
   parameter_default_values?: YosysAttributes
   ports: Record<string, YosysPort>
-  cells: Record<string, YosysCell>
+  cells: Record<string, YosysCell<T>>
   netnames: Record<string, YosysNetname>
 }
 
-export interface YosysNetlist {
+export interface YosysNetlist<T extends string = AllowedCellType> {
   creator: string
-  modules: Record<string, YosysModule>
+  modules: Record<string, YosysModule<T>>
 }
 
 // ---------------------------------------------------------------------------
@@ -168,3 +171,87 @@ export interface CircuitViewProps {
   values: ReadonlyMap<BitId, Logic>
   onEvent?: (event: RenderEvent) => void
 }
+
+// ---------------------------------------------------------------------------
+// Phase 3a: iCE40 physical layer. See SPEC.md §Phase 3a and src/shared/ice40.ts.
+// ---------------------------------------------------------------------------
+
+/** A placement site, parsed from NEXTPNR_BEL "X<x>/Y<y>/<slot>". */
+export interface Bel {
+  x: number
+  y: number
+  /** 'lc0'..'lc7' (logic cell), 'io0'/'io1' (I/O), 'gb' (global buffer). */
+  slot: string
+}
+
+export interface PlacedCell {
+  /** Cell name in the placed netlist. */
+  name: string
+  type: Ice40CellType
+  bel: Bel
+  /** Raw cell from the placed netlist (parameters such as LUT_INIT, DFF_ENABLE; connections). */
+  cell: YosysCell<Ice40CellType>
+}
+
+/** One routed hop: a wire, optionally entered through a pip (programmable switch). */
+export interface RouteSegment {
+  /** Tile the wire belongs to (from "X<x>/Y<y>/<wire>"). */
+  x: number
+  y: number
+  /** Wire name without the tile prefix, e.g. "lutff_global:clk", "glb_netwk_4". */
+  wire: string
+  /** Pip that drives this wire, without the tile prefix; '' for the net's source wire. */
+  pip: string
+}
+
+export interface PlacedNet {
+  /** Net name in the placed netlist (hide_name 0 => a user-visible signal name). */
+  name: string
+  hide_name: 0 | 1
+  bit: BitId
+  /** Parsed from the ROUTING attribute ("wire;pip;strength;" repeated). Empty if unrouted. */
+  routing: RouteSegment[]
+}
+
+export interface PlacedDesign {
+  device: string
+  /** The user's top module name (nextpnr renames the module to "top"). */
+  top: string
+  /** nextpnr --write output, as-is. Its only module is `netlist.modules.top`. */
+  netlist: YosysNetlist<Ice40CellType>
+  cells: PlacedCell[]
+  nets: PlacedNet[]
+  utilization: { logicCells: number; logicCellsTotal: number; io: number }
+}
+
+export type PnrResult =
+  { ok: true; design: PlacedDesign; log: string } | { ok: false; errors: SynthError[]; log: string }
+
+/**
+ * Synthesize for iCE40 (buildIce40YosysScript) then place & route (buildNextpnrArgs), in a Web Worker.
+ * Same error rules as SynthesizeFn: user errors -> ok:false; rejects only on infrastructure failure.
+ */
+export type PlaceAndRouteFn = (source: string, top?: string) => Promise<PnrResult>
+
+/**
+ * Simulator over a placed netlist (ICESTORM_LC / SB_IO / SB_GB). Same Simulator interface:
+ * ports are the user's top-level ports; getWireValues() is keyed by the placed netlist's BitIds.
+ * Must agree with the gate-level simulator on every output, every cycle, for the same inputs.
+ */
+export type CreateIce40SimulatorFn = (design: PlacedDesign) => Simulator
+
+/** Props of the <ChipView> component exported from src/ui/chip. */
+export interface ChipViewProps {
+  design: PlacedDesign
+  /** Values from the iCE40 simulator (placed-netlist BitIds). Missing ids render as 'x'. */
+  values: ReadonlyMap<BitId, Logic>
+  onEvent?: (event: RenderEvent) => void
+  /**
+   * "Explode" a LUT: gate-level netlist for a LUT_INIT (the app implements this with
+   * synthesize(lutInitToVerilog(init), 'lut4')). Render the result with <CircuitView>.
+   */
+  explodeLut?: (lutInit: string) => Promise<SynthResult>
+}
+
+/** For drawing: the kind of every tile, row-major from y = 0. */
+export type TileMap = TileKind[][]
