@@ -4,16 +4,23 @@ import { EXAMPLES } from '../../shared/examples.ts'
 import { lutInitToVerilog } from '../../shared/ice40.ts'
 import type {
   BitId,
+  DesignAnalysis,
   Logic,
   PlacedDesign,
   RenderEvent,
   Simulator,
   SynthError,
+  Trace,
+  TraceRecorder,
   YosysNetlist,
 } from '../../shared/types.ts'
 import { ChipView } from '../chip/index.ts'
+import { FsmdView } from '../fsmd/index.ts'
 import { CircuitView } from '../render/index.ts'
+import { WaveformView } from '../wave/index.ts'
 import {
+  analyzeDesign,
+  createTraceRecorder,
   createIce40Simulator,
   createSimulator,
   placeAndRoute,
@@ -43,11 +50,21 @@ interface Chip {
 type PnrState =
   { status: 'idle' } | { status: 'running' } | { status: 'ok' } | { status: 'failed'; errors: SynthError[] }
 
+type AnalysisState =
+  | { status: 'idle' }
+  | { status: 'running' }
+  | { status: 'ok'; analysis: DesignAnalysis }
+  | { status: 'failed'; errors: SynthError[] }
+
+type ViewName = 'gates' | 'fpga' | 'fsmd'
+
 /** Everything the user does to the simulators; replayed on the iCE40 sim if it arrives late. */
 type Action = { t: 'set'; port: string; value: Logic[] } | { t: 'step' } | { t: 'reset' }
 
 interface Snapshot {
   values: ReadonlyMap<BitId, Logic>
+  /** Values before the last clock step (only right after a step), for the FSM-D transition animation. */
+  previousValues?: ReadonlyMap<BitId, Logic>
   iceValues: ReadonlyMap<BitId, Logic>
   ports: Record<string, Logic[]>
   cycle: number
@@ -92,30 +109,44 @@ export function App() {
   const [running, setRunning] = useState(false)
   const [hz, setHz] = useState(4)
   const [selectedCell, setSelectedCell] = useState<string | null>(null)
-  const [view, setView] = useState<'gates' | 'fpga'>('gates')
+  const [view, setView] = useState<ViewName>('gates')
   const [chip, setChip] = useState<Chip | null>(null)
   const [pnr, setPnr] = useState<PnrState>({ status: 'idle' })
   const [pnrDownloadPct, setPnrDownloadPct] = useState<number | null>(null)
+  const [analysis, setAnalysis] = useState<AnalysisState>({ status: 'idle' })
+  const [trace, setTrace] = useState<Trace | null>(null)
+  /** Waveform cursor; null = follow the latest sample. */
+  const [waveCursor, setWaveCursor] = useState<number | null>(null)
+  const [waveOpen, setWaveOpen] = useState(true)
+  const [waveHeight, setWaveHeight] = useState(220)
 
   const simRef = useRef<Simulator | null>(null)
   const iceRef = useRef<Simulator | null>(null)
   /** Actions since the gate sim was created, while the iCE40 sim isn't ready yet. */
   const pendingActions = useRef<Action[] | null>(null)
+  const recRef = useRef<TraceRecorder | null>(null)
   const editorRef = useRef<MonacoEditor | null>(null)
   const [monaco, setMonaco] = useState<Monaco | null>(null)
   const requestId = useRef(0)
 
-  const refresh = useCallback(() => {
+  /** Re-read both simulators. `sample` records a waveform sample; `stepped` keeps the old values. */
+  const refresh = useCallback((opts: { sample?: boolean; stepped?: boolean } = {}) => {
     const sim = simRef.current
     if (!sim) return setSnap(EMPTY)
     const ice = iceRef.current
-    setSnap({
+    const rec = recRef.current
+    if (opts.sample && rec) {
+      rec.sample()
+      setTrace(rec.trace)
+    }
+    setSnap((s) => ({
       values: new Map(sim.getWireValues()),
+      previousValues: opts.stepped ? s.values : undefined,
       iceValues: ice ? new Map(ice.getWireValues()) : new Map(),
       ports: sim.getPortValues(),
       cycle: sim.cycle,
       mismatch: ice ? outputMismatch(sim, ice) : [],
-    })
+    }))
   }, [])
 
   /** Place & route after a successful synthesis; the iCE40 sim then catches up on any user actions. */
@@ -147,6 +178,24 @@ export function App() {
     [refresh],
   )
 
+  /** Word-level FSM-D analysis after a successful synthesis; failures only affect the FSM-D tab. */
+  const runAnalysis = useCallback(async (src: string, top: string, id: number) => {
+    setAnalysis({ status: 'running' })
+    try {
+      const r = await analyzeDesign(src, top)
+      if (id !== requestId.current) return
+      setLog((l) => `${l}\n\n===== FSM-D analysis =====\n${r.log}`)
+      if (r.ok) setAnalysis({ status: 'ok', analysis: r.analysis })
+      else
+        setAnalysis({
+          status: 'failed',
+          errors: r.errors.length ? r.errors : [{ message: 'FSM-D analysis failed' }],
+        })
+    } catch (e) {
+      if (id === requestId.current) setAnalysis({ status: 'failed', errors: [{ message: errorMessage(e) }] })
+    }
+  }, [])
+
   const runSynth = useCallback(
     async (src: string) => {
       const id = ++requestId.current
@@ -170,20 +219,29 @@ export function App() {
         }
         simRef.current = sim
         iceRef.current = null
+        try {
+          recRef.current = createTraceRecorder(sim, r.netlist, r.top)
+        } catch (e) {
+          recRef.current = null
+          setTrace(null)
+          console.error('Trace recorder failed', e)
+        }
+        setWaveCursor(null)
         pendingActions.current = []
         setErrors([])
         setSelectedCell(null)
         setDesign({ netlist: r.netlist, top: r.top, sim })
         setChip(null)
-        refresh()
+        refresh({ sample: true })
         void runPnr(src, r.top, id)
+        void runAnalysis(src, r.top, id)
       } catch (e) {
         if (id === requestId.current) setErrors([{ message: `Synthesis crashed: ${errorMessage(e)}` }])
       } finally {
         if (id === requestId.current) setBusy(false)
       }
     },
-    [refresh, runPnr],
+    [refresh, runPnr, runAnalysis],
   )
 
   // Latest source/synth for the Ctrl+Enter editor command.
@@ -233,7 +291,7 @@ export function App() {
       } catch (e) {
         setErrors([{ message: errorMessage(e) }])
       }
-      refresh()
+      refresh({ sample: true, stepped: a.t === 'step' })
     },
     [refresh],
   )
@@ -249,8 +307,11 @@ export function App() {
     () => [
       ...errors,
       ...(pnr.status === 'failed' ? pnr.errors.map((e) => ({ ...e, message: `[P&R] ${e.message}` })) : []),
+      ...(analysis.status === 'failed'
+        ? analysis.errors.map((e) => ({ ...e, message: `[FSM-D] ${e.message}` }))
+        : []),
     ],
-    [errors, pnr],
+    [errors, pnr, analysis],
   )
 
   // Error markers in the editor.
@@ -328,7 +389,33 @@ export function App() {
     if (e.type === 'toggleInput') toggleInput(e.port, e.bit)
   }
 
+  const exportVcd = () => {
+    const rec = recRef.current
+    if (!rec || !design) return
+    const url = URL.createObjectURL(new Blob([rec.toVcd()], { type: 'text/plain' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${design.top}.vcd`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  /** Drag the waveform panel's top edge to resize it. */
+  const startWaveResize = (e: React.PointerEvent) => {
+    const y0 = e.clientY
+    const h0 = waveHeight
+    const move = (ev: PointerEvent) =>
+      setWaveHeight(Math.max(90, Math.min(window.innerHeight - 200, h0 + y0 - ev.clientY)))
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
   const sim = design?.sim ?? null
+  const fsms = analysis.status === 'ok' ? analysis.analysis.fsms : undefined
   const hasClock = !!sim?.ports.some((p) => p.isClock)
   const inputs = sim?.ports.filter((p) => p.direction !== 'output') ?? []
   const outputs = sim?.ports.filter((p) => p.direction === 'output') ?? []
@@ -414,6 +501,22 @@ export function App() {
             FPGA
             {pnr.status === 'running' && <span className="spinner" />}
             {pnr.status === 'failed' && <span className="warn">!</span>}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'fsmd'}
+            className={view === 'fsmd' ? 'on' : ''}
+            onClick={() => setView('fsmd')}
+            title={
+              analysis.status === 'failed'
+                ? 'FSM-D analysis failed'
+                : 'Controller (state machine) + datapath view'
+            }
+          >
+            FSM-D
+            {analysis.status === 'running' && <span className="spinner" />}
+            {analysis.status === 'failed' && <span className="warn">!</span>}
           </button>
         </div>
         <span className="sep" />
@@ -556,6 +659,62 @@ export function App() {
               </div>
             )}
           </div>
+          <div className={`circuit${view === 'fsmd' ? '' : ' view-hidden'}`}>
+            {design && analysis.status === 'ok' ? (
+              <FsmdView
+                analysis={analysis.analysis}
+                netlist={design.netlist}
+                top={design.top}
+                values={snap.values}
+                previousValues={snap.previousValues}
+                onEvent={onCircuitEvent}
+              />
+            ) : (
+              <div className="placeholder">
+                {analysis.status === 'running' ? (
+                  <span>
+                    <span className="spinner" /> Analyzing the design (state machines + datapath)…
+                  </span>
+                ) : analysis.status === 'failed' ? (
+                  <div className="pnr-failed">
+                    <b>FSM-D analysis failed.</b>
+                    <div>The other views still work. Details are in the error panel ([FSM-D]).</div>
+                  </div>
+                ) : busy ? (
+                  'Synthesizing…'
+                ) : (
+                  'Synthesize a design to see its controller and datapath.'
+                )}
+              </div>
+            )}
+          </div>
+          {trace && (
+            <div className={`wave-panel${waveOpen ? '' : ' closed'}`}>
+              {waveOpen && (
+                <div className="wave-resize" onPointerDown={startWaveResize} title="Drag to resize" />
+              )}
+              <div className="wave-head">
+                <button type="button" className="link" onClick={() => setWaveOpen((o) => !o)}>
+                  {waveOpen ? '▾' : '▸'} Waveform
+                </button>
+                <span className="muted">
+                  {trace.samples.length} sample{trace.samples.length === 1 ? '' : 's'} ·{' '}
+                  {trace.signals.length} signals
+                </span>
+              </div>
+              {waveOpen && (
+                <div className="wave-body" style={{ height: waveHeight }}>
+                  <WaveformView
+                    trace={trace}
+                    fsms={fsms}
+                    cursor={waveCursor ?? Math.max(0, trace.samples.length - 1)}
+                    onCursorChange={(i) => setWaveCursor(i >= trace.samples.length - 1 ? null : i)}
+                    onExportVcd={exportVcd}
+                  />
+                </div>
+              )}
+            </div>
+          )}
           <div className="io">
             <div className="io-group">
               <span className="io-title">Inputs</span>

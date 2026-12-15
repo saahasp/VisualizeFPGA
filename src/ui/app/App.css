@@ -314,3 +314,33 @@
 .mismatch {
   color: #ffb057;
 }
+
+.wave-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid #22324a;
+  background: #0d1520;
+}
+.wave-resize {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+  z-index: 2;
+}
+.wave-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.wave-head .link {
+  font-weight: 600;
+}
+.wave-body {
+  min-height: 0;
+}
