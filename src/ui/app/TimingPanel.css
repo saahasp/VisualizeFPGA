@@ -1,0 +1,154 @@
+.timing-panel {
+  border-top: 1px solid #22324a;
+  background: #0d1520;
+  font-size: 12px;
+}
+.tm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 5px 10px;
+}
+.tm-title {
+  font-weight: 600;
+}
+.tm-part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.tm-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #7f93ad;
+}
+.tm-ok {
+  color: #6fcf97;
+}
+.tm-slow,
+.tm-failed {
+  color: #ff8a8a;
+}
+.tm-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tm-toggle.on {
+  color: #ff9f43;
+}
+.tm-body {
+  display: flex;
+  gap: 18px;
+  padding: 4px 10px 8px;
+  max-height: 170px;
+  overflow: auto;
+}
+.tm-col {
+  min-width: 0;
+}
+.tm-fpga {
+  flex: 3;
+}
+.tm-gates {
+  flex: 2;
+}
+.tm-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: #7f93ad;
+}
+.tm-legend {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tm-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.tm-swatch.logic,
+.tm-bar .logic {
+  background: #7aa2ff;
+}
+.tm-swatch.routing,
+.tm-bar .routing {
+  background: #ff9f43;
+}
+.tm-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tm-step {
+  display: grid;
+  grid-template-columns: 22px 80px minmax(60px, 1fr) 62px minmax(0, 1.4fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tm-step:hover {
+  background: #1a2738;
+}
+.tm-n {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ff9f43;
+  color: #0b111a;
+  font-size: 11px;
+  font-weight: 700;
+}
+.tm-bar {
+  height: 8px;
+  background: #18222e;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.tm-bar span {
+  display: block;
+  height: 100%;
+}
+.tm-ns {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tm-net {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #9fb3c8;
+}
+.tm-note {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+.timing-line {
+  background: #ff9f4322;
+}
+.timing-glyph {
+  background: #ff9f43;
+  width: 3px !important;
+  margin-left: 3px;
+}

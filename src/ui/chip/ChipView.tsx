@@ -6,7 +6,7 @@ import type { BitId, ChipViewProps, Logic, PlacedDesign } from '../../shared/typ
 import { usePanZoom, valueColor, type View } from '../render/index.ts'
 import { BoardArt, Leds, PackageLid } from './BoardArt.tsx'
 import { DetailPanel, type ExplodeState } from './DetailPanel.tsx'
-import { buildChipModel, PACKAGE, tileRect, WORLD, type SlotInfo } from './geometry.ts'
+import { buildChipModel, PACKAGE, tileRect, WORLD, type ChipModel, type SlotInfo } from './geometry.ts'
 import { GbSlot, IoSlot, LogicCellDetail, LogicCellSlot, Routes, TileGrid, TileSkeleton } from './Tiles.tsx'
 import {
   layerOpacity,
@@ -29,10 +29,25 @@ const LAYERS = [
 /** Detail panel width + margins (px), kept clear when zooming into a cell. */
 const PANEL_WIDTH = 350
 
+/** Phase 10 additions (UI-only; the shared ChipViewProps contract is unchanged). */
+export interface ChipViewTimingProps {
+  /** A timing path to light up: its cells in order (numbered from 1) and its routed nets. */
+  pathHighlight?: { cells: readonly string[]; nets: ReadonlySet<string> } | null
+  /** Select this cell and zoom to it (or to `loc` if it isn't placed); a new `seq` repeats it. */
+  focus?: { cell: string; loc: readonly [number, number]; seq: number } | null
+}
+
 /** Selection/focus remembered per design object, so a new design starts clean. */
 type Keyed = { design: PlacedDesign | null; name: string | null }
 
-export function ChipView({ design, values, onEvent, explodeLut }: ChipViewProps) {
+export function ChipView({
+  design,
+  values,
+  onEvent,
+  explodeLut,
+  pathHighlight,
+  focus: focusReq,
+}: ChipViewProps & ChipViewTimingProps) {
   const model = useMemo(() => buildChipModel(design), [design])
   const slotsByName = useMemo(() => new Map(model.slots.map((s) => [s.cell.name, s])), [model])
   const lcSlots = useMemo(() => model.slots.filter((s) => s.cell.type === 'ICESTORM_LC'), [model])
@@ -50,6 +65,7 @@ export function ChipView({ design, values, onEvent, explodeLut }: ChipViewProps)
   })
 
   const layerEls = useRef<Partial<Record<keyof LayerOpacity, SVGGElement | null>>>({})
+  const pathEl = useRef<SVGGElement | null>(null)
   const levelRef = useRef<ZoomLevel>('board')
   const focusRef = useRef<string | null>(null)
   const modelRef = useRef(model)
@@ -66,6 +82,8 @@ export function ChipView({ design, values, onEvent, explodeLut }: ChipViewProps)
   }
 
   const onView = (v: View) => {
+    // Path step numbers keep their screen size at every zoom.
+    pathEl.current?.style.setProperty('--ch-badge', String(1 / v.k))
     const o = layerOpacity(v.k)
     for (const key of LAYERS) {
       const el = layerEls.current[key]
@@ -160,6 +178,25 @@ export function ChipView({ design, values, onEvent, explodeLut }: ChipViewProps)
     fitRect(WORLD)
   }, [design, fitRect, resetInteraction])
 
+  // A timing step was clicked: select its cell and zoom there.
+  const focusRef2 = useRef<{
+    zoomToSlot: typeof zoomToSlot
+    zoomToTile: typeof zoomToTile
+    select: typeof select
+  }>(null!)
+  useEffect(() => {
+    focusRef2.current = { zoomToSlot, zoomToTile, select }
+  })
+  useEffect(() => {
+    if (!focusReq) return
+    const f = focusRef2.current
+    const s = slotsByName.get(focusReq.cell)
+    if (s) {
+      f.select(s.cell.name)
+      f.zoomToSlot(s)
+    } else f.zoomToTile(focusReq.loc[0], focusReq.loc[1])
+  }, [focusReq, slotsByName])
+
   const goLevel = (lv: ZoomLevel) => {
     const target =
       (selected && slotsByName.get(selected)) || (focused && slotsByName.get(focused)) || lcSlots[0]
@@ -201,7 +238,7 @@ export function ChipView({ design, values, onEvent, explodeLut }: ChipViewProps)
   const u = design.utilization
 
   return (
-    <div className="ch-root" ref={pz.containerRef}>
+    <div className={`ch-root${pathHighlight ? ' ch-showing-path' : ''}`} ref={pz.containerRef}>
       <svg ref={pz.svgRef} className="ch-svg" {...pz.handlers}>
         <defs>
           <filter id="ch-glow" x="-50%" y="-50%" width="200%" height="200%">
@@ -267,6 +304,11 @@ export function ChipView({ design, values, onEvent, explodeLut }: ChipViewProps)
           <g ref={(el) => void (layerEls.current.lid = el)}>
             <PackageLid />
           </g>
+          {pathHighlight && (
+            <g ref={pathEl}>
+              <PathOverlay model={model} slotsByName={slotsByName} hl={pathHighlight} />
+            </g>
+          )}
         </g>
       </svg>
 
@@ -318,6 +360,51 @@ export function ChipView({ design, values, onEvent, explodeLut }: ChipViewProps)
         />
       )}
     </div>
+  )
+}
+
+/** The critical path on top of everything: its routed wires, its cells outlined and numbered in order. */
+function PathOverlay({
+  model,
+  slotsByName,
+  hl,
+}: {
+  model: ChipModel
+  slotsByName: ReadonlyMap<string, SlotInfo>
+  hl: NonNullable<ChipViewTimingProps['pathHighlight']>
+}) {
+  const d = useMemo(
+    () =>
+      model.routes
+        .filter((r) => hl.nets.has(r.net))
+        .map((r) => r.d)
+        .join(''),
+    [model, hl],
+  )
+  return (
+    <g className="ch-path">
+      <path className="ch-path-route" d={d} />
+      {hl.cells.map((name, i) => {
+        const s = slotsByName.get(name)
+        if (!s) return null
+        const r = s.rect
+        return (
+          <g key={name}>
+            <rect className="ch-path-slot" x={r.x} y={r.y} width={r.width} height={r.height} rx={4} />
+            <g
+              className="ch-path-badge"
+              style={{ transform: `translate(${r.x}px, ${r.y}px) scale(var(--ch-badge, 1))` }}
+            >
+              <title>{`Step ${i + 1}: ${name}`}</title>
+              <circle r={9} />
+              <text y={3.8} textAnchor="middle">
+                {i + 1}
+              </text>
+            </g>
+          </g>
+        )
+      })}
+    </g>
   )
 }
 

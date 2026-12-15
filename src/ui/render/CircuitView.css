@@ -300,3 +300,23 @@
   color: #9fb3c8;
   font: 12px system-ui;
 }
+
+/* Phase 10: critical path (instead of the cyan source-line link) */
+.cv-critical .cv-lit .cv-body,
+.cv-critical .cv-lit .cv-line,
+.cv-critical .cv-lit .cv-stub,
+.cv-critical .cv-lit .cv-block-body {
+  stroke: #ff9f43;
+}
+.cv-critical .cv-lit .cv-body,
+.cv-critical .cv-lit.cv-block .cv-block-body {
+  fill: #3a2612;
+}
+.cv-path-wire {
+  fill: none;
+  stroke: #ff9f43;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  pointer-events: none;
+}

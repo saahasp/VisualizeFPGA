@@ -530,3 +530,35 @@
   border-radius: 6px;
   overflow: hidden;
 }
+
+/* Phase 10: critical path overlay */
+.ch-showing-path .ch-routes {
+  opacity: 0.35;
+}
+.ch-path {
+  pointer-events: none;
+}
+.ch-path-route {
+  fill: none;
+  stroke: #ff9f43;
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px #ff9f43aa);
+}
+.ch-path-slot {
+  fill: #ff9f4322;
+  stroke: #ff9f43;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.ch-path-badge circle {
+  fill: #ff9f43;
+  stroke: #0b111a;
+  stroke-width: 1.5px;
+}
+.ch-path-badge text {
+  font-size: 11px;
+  font-weight: 700;
+  fill: #0b111a;
+}
