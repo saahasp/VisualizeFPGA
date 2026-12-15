@@ -18,6 +18,14 @@ import {
   type V,
 } from './kernel.ts'
 
+/** Two-input gates. XNOR (Phase 6, direct mapping of `~^`) = NOT(XOR), so x in -> x out. */
+const GATE2: Record<'$_AND_' | '$_OR_' | '$_XOR_' | '$_XNOR_', (a: V, b: V) => V> = {
+  $_AND_: and,
+  $_OR_: or,
+  $_XOR_: xor,
+  $_XNOR_: (a, b) => not(xor(a, b)),
+}
+
 export const createSimulator: CreateSimulatorFn = (netlist, top) => {
   const mod = netlist.modules?.[top]
   if (!mod) throw new Error(`Module "${top}" not found in netlist`)
@@ -78,15 +86,11 @@ export const createSimulator: CreateSimulatorFn = (netlist, top) => {
       }
       case '$_AND_':
       case '$_OR_':
-      case '$_XOR_': {
-        const [a, b] = [p('A'), p('B')]
-        const op = cell.type === '$_AND_' ? and : cell.type === '$_OR_' ? or : xor
-        comb.push({ ins: [a, b], out: p('Y'), fn: (v) => op(v[a] as V, v[b] as V) })
-        break
-      }
+      case '$_XOR_':
       case '$_XNOR_': {
         const [a, b] = [p('A'), p('B')]
-        comb.push({ ins: [a, b], out: p('Y'), fn: (v) => not(xor(v[a] as V, v[b] as V)) })
+        const op = GATE2[cell.type]
+        comb.push({ ins: [a, b], out: p('Y'), fn: (v) => op(v[a] as V, v[b] as V) })
         break
       }
       case '$_MUX_': {
