@@ -3,7 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { EXAMPLES } from '../../shared/examples.ts'
 import type { BitId, Logic, RenderEvent, Simulator, SynthError, YosysNetlist } from '../../shared/types.ts'
 import { CircuitView } from '../render/index.ts'
-import { createSimulator, synthesize } from './engine.ts'
+import { createSimulator, setSynthProgress, synthesize } from './engine.ts'
 import { bitsToNumber, bitsToString, toggleBit } from './logic.ts'
 import './App.css'
 
@@ -36,6 +36,8 @@ export function App() {
   const [fileName, setFileName] = useState<string | null>(null)
   const [source, setSource] = useState(() => EXAMPLES.find((e) => e.name === DEFAULT_EXAMPLE)!.source)
   const [busy, setBusy] = useState(false)
+  /** First-time Yosys download progress, 0–100; null when not downloading. */
+  const [downloadPct, setDownloadPct] = useState<number | null>(null)
   const [errors, setErrors] = useState<SynthError[]>([])
   const [log, setLog] = useState('')
   const [showLog, setShowLog] = useState(false)
@@ -95,6 +97,18 @@ export function App() {
   useEffect(() => {
     latest.current = { source, runSynth }
   })
+
+  // Show the one-time ~85 MB Yosys download (cached by the browser afterwards).
+  useEffect(() => {
+    let last = -1
+    setSynthProgress((done, total) => {
+      const pct = total > 0 ? Math.floor((100 * done) / total) : 0
+      if (pct === last) return
+      last = pct
+      setDownloadPct(pct >= 100 ? null : pct)
+    })
+    return () => setSynthProgress(undefined)
+  }, [])
 
   // Synthesize the default example on startup.
   useEffect(() => {
@@ -251,7 +265,8 @@ export function App() {
         >
           {busy ? (
             <>
-              <span className="spinner" /> Synthesizing…
+              <span className="spinner" />{' '}
+              {downloadPct !== null ? `Loading Yosys ${downloadPct}%` : 'Synthesizing…'}
             </>
           ) : (
             'Synthesize'
@@ -341,7 +356,18 @@ export function App() {
               />
             ) : (
               <div className="placeholder">
-                {busy ? 'Synthesizing…' : 'Synthesize a design to see its circuit.'}
+                {downloadPct !== null ? (
+                  <div className="download">
+                    <div>Downloading Yosys synthesizer (one time, ~85 MB)… {downloadPct}%</div>
+                    <div className="download-bar">
+                      <div style={{ width: `${downloadPct}%` }} />
+                    </div>
+                  </div>
+                ) : busy ? (
+                  'Synthesizing…'
+                ) : (
+                  'Synthesize a design to see its circuit.'
+                )}
               </div>
             )}
           </div>

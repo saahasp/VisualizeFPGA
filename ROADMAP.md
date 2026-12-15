@@ -41,9 +41,7 @@ The items below are in rough priority order. Each one keeps the Yosys JSON netli
 - Compress the source with deflate and base64url it into the URL hash (`#src=...`). Later: optional short links
   through a small backend or a gist. Include the selected example, top module and zoom in the URL.
 
-## Smaller follow-ups found during integration
+## Smaller follow-ups
 
-- Load only the SystemVerilog grammar and editor worker in Monaco. Today the build emits every
-  language and worker, about 10 MB, though they are only fetched when used.
-- Cache the ~85 MB Yosys download (it is fetched once per session today). Show its download progress in the UI.
+- Lazy-load elkjs (≈1.5 MB of the main bundle) so the first paint is faster.
 - Show source-line ↔ gate linking (`src` attributes) when a cell is selected.

@@ -1,4 +1,5 @@
 // Web Worker: runs synthCore off the main thread. One request at a time (Yosys is single-instance).
+import './cachedFetch.ts' // must run before @yowasp/yosys loads
 import type { SynthRequest, SynthResponse } from './protocol.ts'
 import { synthCore } from './synthCore.ts'
 

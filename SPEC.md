@@ -124,3 +124,9 @@ raw output). Strip ANSI, parse `design.sv:<line>:` into `SynthError.line`. Yosys
   (`WebAssembly.Exception`). The full log is read back from the virtual file instead.
 - Yosys may emit `$scopeinfo` metadata cells; synth drops them before the allowed-cell check.
 - The UI gets its engine from one file, `src/ui/app/engine.ts`.
+- `src/engine/synth/cachedFetch.ts` wraps `fetch` inside the worker (imported before `@yowasp/yosys`, which
+  captures `fetch` at load) and stores the `.wasm`/`.tar` assets in Cache Storage (`yowasp-assets-v1`),
+  production builds only. Older hashed copies of the same file are pruned.
+- Monaco is imported piecemeal (`src/ui/app/monacoSetup.ts`: `editor.api.js` + selected contribs +
+  the SystemVerilog grammar), not `monaco-editor`'s main entry. Note the package's `exports` map adds
+  `.js` to every subpath, so CSS can't be imported directly; use `features/codicon/register.js`.
