@@ -647,5 +647,7 @@ so is part of the lesson.
   zoom; ripple_adder4 "Input → output delay 6.12 ns"; sv_alu 7.97 ns / 14 gates, collapsed box lit;
   mult24 "Doesn't fit" + 40 gates. Dev: edited gcd through real Yosys + nextpnr → 154 MHz. No console errors.
   Main JS 155 → 172 KB gzip (the nine timing reports + panel).
-- Seen, not Phase 10: sv_alu shows "1 warning · [FSM-D] syntax error, unexpected DT_CAST" (the analysis
-  tries read_verilog first, then falls back to slang).
+- Fixed after Phase 10 (lead, `analysisCore.ts`): sv_alu showed "1 warning · [FSM-D] syntax error, unexpected
+  OP_CAST". In 'auto' the analysis tries read_verilog first only to keep enum names, so its failure on
+  SystemVerilog is expected: no warning now (the log still says "verilog failed; retried with slang").
+  Gates/iCE40 keep fallback warnings (there slang itself failed).

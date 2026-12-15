@@ -92,14 +92,16 @@ describe('every flow x every frontend x every example', () => {
         } else {
           expect(verilog).toMatchObject({ ok: true, frontend: 'verilog', warnings: [] })
         }
-        // auto: the flow's preferred frontend, falling back (with warnings) only for sv_alu in analysis.
+        // auto: the flow's preferred frontend; only sv_alu falls back (analysis), and that expected
+        // read_verilog failure is not a warning (it stays in the log).
         const auto = await run(ex.source, ex.name, {})
         if (!auto.ok) throw new Error(JSON.stringify(auto.errors))
         if (flow !== 'analysis') expect(auto).toMatchObject({ frontend: 'slang', warnings: [] })
         else if (!isSv) expect(auto).toMatchObject({ frontend: 'verilog', warnings: [] })
         else {
           expect(auto.frontend).toBe('slang')
-          expect(auto.warnings).toEqual([expect.objectContaining({ line: 12 })])
+          expect(auto.warnings).toEqual([])
+          expect(auto.log).toMatch(/verilog failed; retried with slang/)
         }
       })
     }

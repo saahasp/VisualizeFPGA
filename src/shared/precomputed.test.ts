@@ -29,10 +29,10 @@ describe('precomputed example results (Phase 7)', () => {
     }
   })
 
-  it('sv_alu keeps the FSM-D fallback warning a real run shows', () => {
+  it('sv_alu: FSM-D falls back to slang without a warning (read_verilog failing on SV is expected)', () => {
     const r = precomputedResults(EXAMPLES.find((e) => e.name === 'sv_alu')!)
     expect(r.analysis.frontend).toBe('slang')
-    expect(r.analysis.warnings).toEqual([expect.objectContaining({ line: 12 })])
+    expect(r.analysis.warnings).toEqual([])
     expect(r.synth.warnings).toEqual([])
   })
 

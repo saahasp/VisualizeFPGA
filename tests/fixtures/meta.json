@@ -94,12 +94,7 @@
     },
     "analysis": {
       "frontend": "slang",
-      "warnings": [
-        {
-          "message": "syntax error, unexpected OP_CAST",
-          "line": 12
-        }
-      ]
+      "warnings": []
     }
   },
   "traffic_light_fsm": {

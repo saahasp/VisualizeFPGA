@@ -22,9 +22,14 @@ export async function analysisCore(
   top?: string,
   opts?: FlowOptions,
 ): Promise<AnalysisResult> {
-  return withFrontends<AnalysisResult>(frontendOrder('analysis', opts), (frontend) =>
+  const result = await withFrontends<AnalysisResult>(frontendOrder('analysis', opts), (frontend) =>
     analyzeOnce(source, top, frontend),
   )
+  // Lead fix: in 'auto', read_verilog goes first only to keep enum state names. When it can't read
+  // SystemVerilog and slang succeeds, that failure is expected, not the user's problem, so it is not
+  // shown as a warning (the log still has it). Gates/iCE40 keep their warnings: there slang itself failed.
+  if (result.ok && (opts?.frontend ?? 'auto') === 'auto') return { ...result, warnings: [] }
+  return result
 }
 
 async function analyzeOnce(
