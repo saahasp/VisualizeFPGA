@@ -3,7 +3,7 @@
 import { runYosys } from '@yowasp/yosys'
 import { ANALYSIS_FILE, buildAnalysisScript, parseFsms } from '../../shared/fsm.ts'
 import type { AnalysisResult, YosysNetlist } from '../../shared/types.ts'
-import { YOSYS_INPUT_FILE } from '../../shared/yosys.ts'
+import { sortPortsBySource, type SvFrontend, YOSYS_INPUT_FILE } from '../../shared/yosys.ts'
 import { runTool } from '../synth/runTool.ts'
 import { findTop, YOSYS_LOG_FILE } from '../synth/synthCore.ts'
 
@@ -15,13 +15,12 @@ const IGNORED_CELLS = new Set(['$scopeinfo'])
  * errors (syntax errors etc.): those return ok:false. Throws only if Yosys fails to load.
  */
 export async function analysisCore(source: string, top?: string): Promise<AnalysisResult> {
-  const run = await runTool({
-    name: 'Yosys',
-    run: runYosys,
-    args: ['-q', '-l', YOSYS_LOG_FILE, '-p', buildAnalysisScript(top)],
-    files: { [YOSYS_INPUT_FILE]: source },
-    logFile: YOSYS_LOG_FILE,
-  })
+  // read_verilog keeps enum state names; slang is the fallback for SV it can't parse (Phase 5 policy).
+  let run = await runAnalysis(source, top, 'verilog')
+  if (!run.ok) {
+    const slang = await runAnalysis(source, top, 'slang')
+    if (slang.ok) run = slang
+  }
   if (!run.ok) return run
   const { files, log } = run
   const json = files[ANALYSIS_FILE]
@@ -35,6 +34,7 @@ export async function analysisCore(source: string, top?: string): Promise<Analys
     return { ok: false, errors: [{ message: msg }], log }
   }
   for (const mod of Object.values(netlist.modules)) {
+    sortPortsBySource(mod)
     for (const [name, cell] of Object.entries(mod.cells))
       if (IGNORED_CELLS.has(cell.type)) delete mod.cells[name]
   }
@@ -43,4 +43,14 @@ export async function analysisCore(source: string, top?: string): Promise<Analys
   } catch (e) {
     return { ok: false, errors: [{ message: e instanceof Error ? e.message : String(e) }], log }
   }
+}
+
+function runAnalysis(source: string, top: string | undefined, frontend: SvFrontend) {
+  return runTool({
+    name: 'Yosys',
+    run: runYosys,
+    args: ['-q', '-l', YOSYS_LOG_FILE, '-p', buildAnalysisScript(top, frontend)],
+    files: { [YOSYS_INPUT_FILE]: source },
+    logFile: YOSYS_LOG_FILE,
+  })
 }

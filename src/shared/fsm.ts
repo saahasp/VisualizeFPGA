@@ -10,6 +10,7 @@ import type {
   YosysModule,
   YosysNetlist,
 } from './types.ts'
+import { readCommand, type SvFrontend } from './yosys.ts'
 
 /** Yosys writes the analysis netlist here (word-level cells plus one `$fsm` cell per state machine). */
 export const ANALYSIS_FILE = 'analysis.json'
@@ -20,10 +21,14 @@ export const ANALYSIS_FILE = 'analysis.json'
  * `opt -nodffe -nosdff` is required: plain `opt` folds the synchronous reset into $sdff and then
  * fsm_detect finds nothing. No fsm_recode: state codes must stay the source's (see buildYosysScript -nofsm).
  */
-export function buildAnalysisScript(top?: string): string {
+/**
+ * `frontend` defaults to 'verilog' because only read_verilog records enum (state) names; run with 'slang'
+ * when that fails (see SPEC Phase 5 for the fallback policy).
+ */
+export function buildAnalysisScript(top?: string, frontend: SvFrontend = 'verilog'): string {
   const hier = top ? `hierarchy -top ${top}` : 'hierarchy -auto-top'
   return [
-    'read_verilog -sv design.sv',
+    readCommand(frontend),
     hier,
     'proc',
     'flatten',

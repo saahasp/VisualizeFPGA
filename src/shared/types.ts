@@ -1,9 +1,9 @@
 // Shared contracts between engine (src/engine) and UI (src/ui).
 // OWNED BY THE LEAD. Engineers must not edit this file; propose changes instead.
 
-import type { AllowedCellType } from './yosys.ts'
+import type { AllowedCellType, SvFrontend } from './yosys.ts'
 import type { Ice40CellType, TileKind } from './ice40.ts'
-export type { AllowedCellType } from './yosys.ts'
+export type { AllowedCellType, SvFrontend } from './yosys.ts'
 export type { Ice40CellType, TileKind } from './ice40.ts'
 
 // ---------------------------------------------------------------------------
@@ -80,15 +80,31 @@ export interface SynthError {
   line?: number
 }
 
+/**
+ * Options shared by every flow (synthesize, placeAndRoute, analyzeDesign).
+ * `frontend`: 'auto' (default) = the flow's preferred frontend, then the other one if that fails
+ * (see SPEC Phase 5); or force 'slang' / 'verilog' (no fallback).
+ */
+export interface FlowOptions {
+  frontend?: SvFrontend | 'auto'
+}
+
+/** Which frontend produced an ok result, and why a fallback happened. Optional for compatibility. */
+export interface FrontendInfo {
+  frontend?: SvFrontend
+  /** E.g. the preferred frontend's errors when the fallback was used. Show them as warnings. */
+  warnings?: SynthError[]
+}
+
 export type SynthResult =
-  | {
+  | ({
       ok: true
       netlist: YosysNetlist
       /** Name of the top module; `netlist.modules[top]` is the flattened design. */
       top: string
       /** Full Yosys log text (ANSI stripped). */
       log: string
-    }
+    } & FrontendInfo)
   | { ok: false; errors: SynthError[]; log: string }
 
 /**
@@ -96,7 +112,7 @@ export type SynthResult =
  * Never rejects for user errors (bad syntax, disallowed cells): returns ok:false.
  * May reject only for infrastructure failures (e.g. WASM failed to load).
  */
-export type SynthesizeFn = (source: string, top?: string) => Promise<SynthResult>
+export type SynthesizeFn = (source: string, top?: string, opts?: FlowOptions) => Promise<SynthResult>
 
 /** Optional progress callback for the ~85 MB first-time WASM download. */
 export type SynthProgress = (doneBytes: number, totalBytes: number) => void
@@ -230,13 +246,14 @@ export interface PlacedDesign {
 }
 
 export type PnrResult =
-  { ok: true; design: PlacedDesign; log: string } | { ok: false; errors: SynthError[]; log: string }
+  | ({ ok: true; design: PlacedDesign; log: string } & FrontendInfo)
+  | { ok: false; errors: SynthError[]; log: string }
 
 /**
  * Synthesize for iCE40 (buildIce40YosysScript) then place & route (buildNextpnrArgs), in a Web Worker.
  * Same error rules as SynthesizeFn: user errors -> ok:false; rejects only on infrastructure failure.
  */
-export type PlaceAndRouteFn = (source: string, top?: string) => Promise<PnrResult>
+export type PlaceAndRouteFn = (source: string, top?: string, opts?: FlowOptions) => Promise<PnrResult>
 
 /**
  * Simulator over a placed netlist (ICESTORM_LC / SB_IO / SB_GB). Same Simulator interface:
@@ -323,10 +340,11 @@ export interface DesignAnalysis {
 }
 
 export type AnalysisResult =
-  { ok: true; analysis: DesignAnalysis; log: string } | { ok: false; errors: SynthError[]; log: string }
+  | ({ ok: true; analysis: DesignAnalysis; log: string } & FrontendInfo)
+  | { ok: false; errors: SynthError[]; log: string }
 
 /** Runs buildAnalysisScript in the engine worker. Same error rules as SynthesizeFn. */
-export type AnalyzeDesignFn = (source: string, top?: string) => Promise<AnalysisResult>
+export type AnalyzeDesignFn = (source: string, top?: string, opts?: FlowOptions) => Promise<AnalysisResult>
 
 /** A signal shown in the waveform viewer. */
 export interface TraceSignal {

@@ -26,6 +26,7 @@ const ORDER = [
   'traffic_light_fsm',
   'vending_machine',
   'gcd',
+  'sv_alu',
 ] as const
 
 const sources = import.meta.glob<string>('../../examples/*.sv', {

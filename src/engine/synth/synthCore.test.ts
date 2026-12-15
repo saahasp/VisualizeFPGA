@@ -56,11 +56,12 @@ describe('synthCore (Yosys in Node)', () => {
     const r = await synthCore(src)
     expect(r.ok).toBe(false)
     if (r.ok) return
-    expect(r.errors[0].line).toBe(3)
-    expect(r.errors[0].message).toMatch(/syntax error/)
+    // slang (default frontend) points at the end of the statement missing its ';'
+    expect(r.errors[0].line).toBe(2)
+    expect(r.errors[0].message).toMatch(/expected ';'/)
     expect(r.errors[0].message).not.toMatch(/ERROR/)
     expect(r.errors[0].message).not.toContain('\u001b')
-    expect(r.log).toContain('syntax error')
+    expect(r.log).toContain("expected ';'")
   })
 
   it('unknown top -> ok:false', async () => {

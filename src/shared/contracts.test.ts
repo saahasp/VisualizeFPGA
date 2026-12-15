@@ -4,7 +4,7 @@ import { buildYosysScript, isAllowedCell } from './yosys.ts'
 
 describe('shared contracts', () => {
   it('every fixture has its top module and only allowed cells', () => {
-    expect(EXAMPLES).toHaveLength(7)
+    expect(EXAMPLES).toHaveLength(8)
     for (const ex of EXAMPLES) {
       const mod = ex.fixture.modules[ex.name]
       expect(mod, ex.name).toBeDefined()
@@ -36,7 +36,7 @@ describe('ice40 contracts', async () => {
   })
   it('builds the physical-flow commands', () => {
     expect(buildIce40YosysScript('counter4')).toBe(
-      'read_verilog -sv design.sv; setattr -set fsm_encoding "none" w:*; synth_ice40 -top counter4 -json synth_ice40.json',
+      'read_slang --threads 1 design.sv; setattr -set fsm_encoding "none" w:*; synth_ice40 -top counter4 -json synth_ice40.json',
     )
     expect(buildNextpnrArgs().join(' ')).not.toMatch(/svg/)
   })
@@ -104,5 +104,43 @@ describe('fsm analysis', async () => {
     ])
     expect(currentStateIndex(f, ex.fixture, 'gcd', values)).toBe(calc)
     expect(currentStateIndex(f, ex.fixture, 'gcd', new Map([[bits[0], 'x']]))).toBeNull()
+  })
+})
+
+describe('frontends (Phase 5)', async () => {
+  const { readCommand, sortPortsBySource, buildYosysScript, DEFAULT_FRONTEND } = await import('./yosys.ts')
+  const { buildAnalysisScript } = await import('./fsm.ts')
+  const { buildIce40YosysScript } = await import('./ice40.ts')
+
+  it('uses slang single-threaded by default, read_verilog for the FSM analysis', () => {
+    expect(DEFAULT_FRONTEND).toBe('slang')
+    expect(readCommand('slang')).toBe('read_slang --threads 1 design.sv')
+    expect(buildYosysScript('x')).toMatch(/^read_slang --threads 1 design\.sv; /)
+    expect(buildIce40YosysScript('x')).toMatch(/^read_slang --threads 1 design\.sv; /)
+    expect(buildAnalysisScript('x')).toMatch(/^read_verilog -sv design\.sv; /)
+    expect(buildYosysScript('x', 'verilog')).toMatch(/^read_verilog -sv design\.sv; /)
+  })
+
+  it('sorts ports into source order', () => {
+    const mod = {
+      ports: { y: 1, z: 2, req: 3 },
+      netnames: {
+        y: { attributes: { src: 'd.sv:10.71' } },
+        z: { attributes: { src: 'd.sv:10.93' } },
+        req: { attributes: { src: 'd.sv:10.47' } },
+      },
+    }
+    sortPortsBySource(mod)
+    expect(Object.keys(mod.ports)).toEqual(['req', 'y', 'z'])
+  })
+
+  it('every fixture lists ports in declaration order', () => {
+    for (const ex of EXAMPLES) {
+      const header = ex.source.slice(ex.source.indexOf(`module ${ex.name}`))
+      const declared = Object.keys(ex.fixture.modules[ex.name].ports).map((p) =>
+        header.search(new RegExp(`\\b${p}\\b`)),
+      )
+      expect(declared, ex.name).toEqual([...declared].sort((a, b) => a - b))
+    }
   })
 })

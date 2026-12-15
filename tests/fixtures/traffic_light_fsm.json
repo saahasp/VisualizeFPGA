@@ -4,7 +4,7 @@
     "traffic_light_fsm": {
       "attributes": {
         "top": "00000000000000000000000000000001",
-        "src": "design.sv:3.1-30.10"
+        "src": "design.sv:3.8"
       },
       "ports": {
         "clk": {
@@ -39,7 +39,7 @@
         }
       },
       "cells": {
-        "$abc$80$blif$80$0": {
+        "$abc$74$blif$74$0": {
           "hide_name": 1,
           "type": "$_NOT_",
           "parameters": {},
@@ -57,7 +57,7 @@
             ]
           }
         },
-        "$abc$80$blif$80$1": {
+        "$abc$74$blif$74$1": {
           "hide_name": 1,
           "type": "$_NOT_",
           "parameters": {},
@@ -75,7 +75,7 @@
             ]
           }
         },
-        "$abc$80$blif$80$2": {
+        "$abc$74$blif$74$2": {
           "hide_name": 1,
           "type": "$_NOT_",
           "parameters": {},
@@ -93,7 +93,7 @@
             ]
           }
         },
-        "$abc$80$blif$80$3": {
+        "$abc$74$blif$74$3": {
           "hide_name": 1,
           "type": "$_AND_",
           "parameters": {},
@@ -115,7 +115,7 @@
             ]
           }
         },
-        "$abc$80$blif$80$4": {
+        "$abc$74$blif$74$4": {
           "hide_name": 1,
           "type": "$_AND_",
           "parameters": {},
@@ -137,7 +137,7 @@
             ]
           }
         },
-        "$abc$80$blif$80$5": {
+        "$abc$74$blif$74$5": {
           "hide_name": 1,
           "type": "$_AND_",
           "parameters": {},
@@ -159,7 +159,7 @@
             ]
           }
         },
-        "$abc$80$blif$80$6": {
+        "$abc$74$blif$74$6": {
           "hide_name": 1,
           "type": "$_OR_",
           "parameters": {},
@@ -181,7 +181,7 @@
             ]
           }
         },
-        "$abc$80$blif$80$7": {
+        "$abc$74$blif$74$7": {
           "hide_name": 1,
           "type": "$_NOT_",
           "parameters": {},
@@ -199,7 +199,7 @@
             ]
           }
         },
-        "$abc$80$blif$80$8": {
+        "$abc$74$blif$74$8": {
           "hide_name": 1,
           "type": "$_OR_",
           "parameters": {},
@@ -221,7 +221,7 @@
             ]
           }
         },
-        "$abc$80$blif$80$9": {
+        "$abc$74$blif$74$9": {
           "hide_name": 1,
           "type": "$_NOT_",
           "parameters": {},
@@ -239,13 +239,12 @@
             ]
           }
         },
-        "$auto$ff.cc:337:slice$61": {
+        "$auto$ff.cc:337:slice$55": {
           "hide_name": 1,
           "type": "$_DFF_P_",
           "parameters": {},
           "attributes": {
-            "always_ff": "00000000000000000000000000000001",
-            "src": "design.sv:22.5-25.8"
+            "src": "design.sv:22.5"
           },
           "port_directions": {
             "C": "input",
@@ -264,13 +263,12 @@
             ]
           }
         },
-        "$auto$ff.cc:337:slice$68": {
+        "$auto$ff.cc:337:slice$62": {
           "hide_name": 1,
           "type": "$_DFF_P_",
           "parameters": {},
           "attributes": {
-            "always_ff": "00000000000000000000000000000001",
-            "src": "design.sv:22.5-25.8"
+            "src": "design.sv:22.5"
           },
           "port_directions": {
             "C": "input",
@@ -291,49 +289,49 @@
         }
       },
       "netnames": {
-        "$abc$80$auto$rtlil.cc:3444:MuxGate$77": {
+        "$abc$74$auto$rtlil.cc:3444:MuxGate$71": {
           "hide_name": 1,
           "bits": [
             12
           ],
           "attributes": {}
         },
-        "$abc$80$auto$rtlil.cc:3444:MuxGate$79": {
+        "$abc$74$auto$rtlil.cc:3444:MuxGate$73": {
           "hide_name": 1,
           "bits": [
             15
           ],
           "attributes": {}
         },
-        "$abc$80$new_n10": {
+        "$abc$74$new_n10": {
           "hide_name": 1,
           "bits": [
             10
           ],
           "attributes": {}
         },
-        "$abc$80$new_n11": {
+        "$abc$74$new_n11": {
           "hide_name": 1,
           "bits": [
             11
           ],
           "attributes": {}
         },
-        "$abc$80$new_n15": {
+        "$abc$74$new_n15": {
           "hide_name": 1,
           "bits": [
             13
           ],
           "attributes": {}
         },
-        "$abc$80$new_n17": {
+        "$abc$74$new_n17": {
           "hide_name": 1,
           "bits": [
             14
           ],
           "attributes": {}
         },
-        "$abc$80$new_n9": {
+        "$abc$74$new_n9": {
           "hide_name": 1,
           "bits": [
             8
@@ -346,7 +344,8 @@
             2
           ],
           "attributes": {
-            "src": "design.sv:4.18-4.21"
+            "hdlname": "clk",
+            "src": "design.sv:4.18"
           }
         },
         "green": {
@@ -355,7 +354,8 @@
             6
           ],
           "attributes": {
-            "src": "design.sv:8.18-8.23"
+            "hdlname": "green",
+            "src": "design.sv:8.18"
           }
         },
         "red": {
@@ -364,7 +364,8 @@
             4
           ],
           "attributes": {
-            "src": "design.sv:6.18-6.21"
+            "hdlname": "red",
+            "src": "design.sv:6.18"
           }
         },
         "rst": {
@@ -373,7 +374,8 @@
             3
           ],
           "attributes": {
-            "src": "design.sv:5.18-5.21"
+            "hdlname": "rst",
+            "src": "design.sv:5.18"
           }
         },
         "state": {
@@ -383,12 +385,8 @@
             7
           ],
           "attributes": {
-            "enum_type": "$enum0",
-            "enum_value_00": "\\GREEN",
-            "enum_value_01": "\\YELLOW",
-            "enum_value_10": "\\RED",
-            "src": "design.sv:11.13-11.18",
-            "wiretype": "\\state_t"
+            "hdlname": "state",
+            "src": "design.sv:11.13"
           }
         },
         "yellow": {
@@ -397,7 +395,8 @@
             5
           ],
           "attributes": {
-            "src": "design.sv:7.18-7.24"
+            "hdlname": "yellow",
+            "src": "design.sv:7.18"
           }
         }
       }

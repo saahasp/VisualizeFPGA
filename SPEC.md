@@ -286,3 +286,53 @@ analysis + values ──► <FsmdView/>   (src/ui/fsmd)        trace + fsms ─�
   driver cells; every next state is predicted, none undecidable, and every arc is exercised.
 - The recorder samples after every action; the waveform shows ports first, then named wires (`a`, `b`,
   `state` with enum names). Verified in dev and production builds on all seven examples.
+
+## Phase 5 — full SystemVerilog (slang) and going online
+
+### Frontend policy
+
+Two Yosys frontends: `read_slang --threads 1 design.sv` (default; full SV: packages, structs, interfaces,
+`import`, `unique case`) and `read_verilog -sv design.sv` (legacy). `readCommand(frontend)` in
+`src/shared/yosys.ts` builds either. Every flow takes `opts?: FlowOptions` (`frontend: 'auto' | 'slang' |
+'verilog'`, default `'auto'`):
+
+| Flow                    | `auto` order        | Why                                                  |
+| ----------------------- | ------------------- | ---------------------------------------------------- |
+| Gates (`synthesize`)    | slang, then verilog | slang parses far more SV                             |
+| iCE40 (`placeAndRoute`) | slang, then verilog | same                                                 |
+| FSM-D (`analyzeDesign`) | verilog, then slang | read_verilog keeps enum state names (`enum_value_*`) |
+
+- If the first frontend fails and the fallback succeeds: `ok: true`, `frontend` = the one used, `warnings` =
+  the first frontend's errors. If both fail: `ok: false` with the **first** frontend's errors.
+- An explicit `'slang'`/`'verilog'` runs only that frontend (no fallback).
+- Every output netlist goes through `sortPortsBySource(mod)`: slang can move struct/enum-typed ports to the end;
+  this restores declaration order using each port netname's `src` (`design.sv:LINE.COL`).
+
+### Verified facts (yosys-slang in @yowasp/yosys 0.71)
+
+- Without `--threads 1`: `thread constructor failed: Not supported`.
+- Errors: `design.sv:2: ERROR: expected ';'` then a line-less `ERROR: Design elaboration failed`. The missing
+  `;` is reported on the line of the statement (read_verilog reported the next line).
+- No enum names (no `enum_value_*` attributes); state nets keep `hdlname`/`src`. FSM detection still works.
+- New example `examples/sv_alu.sv` (package + enum + packed struct + interface/modports + `unique case`):
+  read_verilog fails at line 12; slang gives 71 gates / 29 iCE40 logic cells.
+
+### Shareable links
+
+URL hash, read on startup, written by a "Copy link" button:
+
+- `#example=<name>` — load a built-in example.
+- `#v1/<base64url(deflate-raw(UTF-8 JSON))>` — JSON `{ src: string, top?: string, view?: 'gates' | 'fpga' |
+'fsmd', frontend?: 'auto' | 'slang' | 'verilog' }`. Compressed with the browser's `CompressionStream`.
+  Unknown/corrupt hash → ignore it and show the default example with a small notice.
+
+### Deploy
+
+- GitHub Pages, https://saahasp.github.io/VisualizeFPGA/, by `.github/workflows/deploy.yml` on every push to
+  `main` (runs `npm test`, then `npm run build` with `BASE_PATH=/VisualizeFPGA/`).
+- `vite.config.ts`: `base` comes from `BASE_PATH` (default `/`). All runtime URLs must use
+  `import.meta.env.BASE_URL` (never a leading `/`). Check locally with
+  `npx vite preview --base /VisualizeFPGA/` and open http://localhost:4173/VisualizeFPGA/.
+- The `skip-nextpnr-resources` Vite plugin stops Vite from copying nextpnr's 229 MB of resource tars into
+  `dist` (we serve the slim chipdb instead). `dist` is ~109 MB; the largest file (yosys.core.wasm, 71 MB) is
+  under the Pages 100 MB per-file limit.

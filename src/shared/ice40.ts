@@ -1,5 +1,7 @@
 // iCE40 physical-layer constants and helpers (Phase 3a). Owned by the lead.
-// Pure module (no runtime imports) so Node scripts, workers and the UI can all use it.
+import { DEFAULT_FRONTEND, readCommand, type SvFrontend } from './yosys.ts'
+
+// Pure module (only ./yosys.ts) so Node scripts, workers and the UI can all use it.
 
 /** The one device we target: Lattice iCE40-HX1K in the TQ144 package (the iCEstick board). */
 export const ICE40_DEVICE = {
@@ -20,11 +22,11 @@ export const ICE40_PLACED_FILE = 'placed.json'
  * Yosys script for the physical flow (reads YOSYS_INPUT_FILE like the gate-level script).
  * Output feeds nextpnr: `--json synth_ice40.json --write placed.json`.
  */
-export function buildIce40YosysScript(top?: string): string {
+export function buildIce40YosysScript(top?: string, frontend: SvFrontend = DEFAULT_FRONTEND): string {
   const topArg = top ? `-top ${top}` : ''
   // fsm_encoding "none" on every wire: synth_ice40 has no -nofsm, and its FSM recoding (e.g. one-hot)
   // would make the chip power up in a different state than the gate-level view (which uses -nofsm).
-  return `read_verilog -sv design.sv; setattr -set fsm_encoding "none" w:*; synth_ice40 ${topArg} -json ${ICE40_SYNTH_FILE}`.replace(
+  return `${readCommand(frontend)}; setattr -set fsm_encoding "none" w:*; synth_ice40 ${topArg} -json ${ICE40_SYNTH_FILE}`.replace(
     / +/g,
     ' ',
   )

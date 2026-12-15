@@ -39,7 +39,7 @@ describe('pnrCore (Yosys + nextpnr-ice40 in Node)', () => {
     const r = await pnrCore('module bad(input logic a, output logic y);\n  assign y = a\nendmodule\n')
     expect(r.ok).toBe(false)
     if (r.ok) return
-    expect(r.errors[0]).toMatchObject({ line: 3, message: expect.stringMatching(/syntax error/) })
+    expect(r.errors[0]).toMatchObject({ line: 2, message: expect.stringMatching(/expected ';'/) })
     expect(r.errors[0].message).not.toContain('\u001b')
   })
 

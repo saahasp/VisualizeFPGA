@@ -4,7 +4,7 @@
     "and_gate": {
       "attributes": {
         "top": "00000000000000000000000000000001",
-        "src": "design.sv:2.1-8.10"
+        "src": "design.sv:2.8"
       },
       "ports": {
         "a": {
@@ -27,7 +27,7 @@
         }
       },
       "cells": {
-        "$abc$4$blif$4$0": {
+        "$abc$3$blif$3$0": {
           "hide_name": 1,
           "type": "$_AND_",
           "parameters": {},
@@ -57,7 +57,8 @@
             2
           ],
           "attributes": {
-            "src": "design.sv:3.18-3.19"
+            "hdlname": "a",
+            "src": "design.sv:3.18"
           }
         },
         "b": {
@@ -66,7 +67,8 @@
             3
           ],
           "attributes": {
-            "src": "design.sv:4.18-4.19"
+            "hdlname": "b",
+            "src": "design.sv:4.18"
           }
         },
         "y": {
@@ -75,7 +77,8 @@
             4
           ],
           "attributes": {
-            "src": "design.sv:5.18-5.19"
+            "hdlname": "y",
+            "src": "design.sv:5.18"
           }
         }
       }
