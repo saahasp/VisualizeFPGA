@@ -1,6 +1,6 @@
 // State transition diagram: one node per state, one arc per distinct from->to (parallel transitions
 // merged, self-loops kept), laid out with ELK.
-import ELK from 'elkjs/lib/elk.bundled.js'
+import { getElk } from '../render/elk.ts'
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js'
 import type { BitId, FsmInfo, Logic, YosysModule, YosysNetlist } from '../../shared/types.ts'
 import { conditionLabel, inputLabels, mergeConditions, resetInputIndex } from './conditions.ts'
@@ -130,8 +130,6 @@ export interface StateLayout {
   arcs: PlacedArc[]
 }
 
-const elk = new ELK()
-
 function pathOf(e: ElkExtendedEdge): { d: string; pts: { x: number; y: number }[] } {
   let d = ''
   const pts: { x: number; y: number }[] = []
@@ -179,7 +177,7 @@ export async function layoutStateGraph(graph: StateGraph): Promise<StateLayout> 
       labels: [{ id: `${a.id}l`, text: a.lines.join('\n'), ...labelSize(a.lines) }],
     })),
   }
-  const out = await elk.layout(root)
+  const out = await (await getElk()).layout(root)
   const pos = new Map((out.children ?? []).map((c) => [c.id, c]))
   const states: PlacedState[] = graph.nodes.map((n) => {
     const c = pos.get(`s${n.index}`)!

@@ -1,6 +1,6 @@
 // Runs ELK on the converted graph and flattens the result into something cheap to draw.
 // Layout depends only on the netlist module object and is cached per object.
-import ELK from 'elkjs/lib/elk.bundled.js'
+import { getElk } from './elk.ts'
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js'
 import type { Bit, HierarchyNode, YosysModule } from '../../shared/types.ts'
 import { netlistToElk, type BoxMeta, type HierarchyOptions, type NodeMeta } from './graph.ts'
@@ -34,8 +34,6 @@ export interface Layout {
   labels: NetLabel[]
 }
 
-const elk = new ELK()
-
 function edgePath(e: ElkExtendedEdge): { d: string; start?: { x: number; y: number } } {
   let d = ''
   let start: { x: number; y: number } | undefined
@@ -50,7 +48,7 @@ function edgePath(e: ElkExtendedEdge): { d: string; start?: { x: number; y: numb
 
 export async function computeLayout(mod: YosysModule, opts: HierarchyOptions = {}): Promise<Layout> {
   const conv = netlistToElk(mod, opts)
-  const out: ElkNode = await elk.layout(conv.graph)
+  const out: ElkNode = await (await getElk()).layout(conv.graph)
 
   // Coordinates are absolute: flat graphs have no nesting, hierarchical ones use elk.json.shapeCoords ROOT.
   const nodes: PlacedNode[] = []
@@ -97,19 +95,38 @@ export const collapsedKey = (c: ReadonlySet<string> | undefined): string =>
  * Memoized per (module object, hierarchy object, collapsed set): the same netlist is laid out once per
  * collapse state, no matter how often values change.
  */
-export function layoutModule(mod: YosysModule, opts: HierarchyOptions = {}): Promise<Layout> {
+function slot(mod: YosysModule, opts: HierarchyOptions) {
   const h = opts.hierarchy?.children.length ? opts.hierarchy : FLAT
   let perMod = cache.get(mod)
   if (!perMod) cache.set(mod, (perMod = new WeakMap()))
   let perHier = perMod.get(h)
   if (!perHier) perMod.set(h, (perHier = new Map()))
   const key = h === FLAT ? '' : collapsedKey(opts.collapsed)
-  let p = perHier.get(key)
-  if (!p) {
-    const layoutP = computeLayout(mod, h === FLAT ? {} : opts)
-    p = layoutP
-    perHier.set(key, layoutP)
-    layoutP.catch(() => perHier.delete(key))
+  const map = perHier
+  const effective: HierarchyOptions = h === FLAT ? {} : opts
+  return {
+    get: () => map.get(key),
+    set: (p: Promise<Layout>) => {
+      map.set(key, p)
+      p.catch(() => map.delete(key))
+    },
+    effective,
   }
+}
+
+export function layoutModule(mod: YosysModule, opts: HierarchyOptions = {}): Promise<Layout> {
+  const s = slot(mod, opts)
+  let p = s.get()
+  if (!p) s.set((p = computeLayout(mod, s.effective)))
   return p
+}
+
+/**
+ * Phase 7: use a layout made earlier (a precomputed example layout) for this module/collapse state, so
+ * no ELK run is needed. If `layout` rejects, a normal ELK layout is computed instead.
+ */
+export function seedLayout(mod: YosysModule, opts: HierarchyOptions, layout: Promise<Layout>): void {
+  const s = slot(mod, opts)
+  if (s.get()) return
+  s.set(layout.catch(() => computeLayout(mod, s.effective)))
 }
