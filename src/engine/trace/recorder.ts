@@ -4,6 +4,7 @@ import type {
   Bit,
   CreateTraceRecorderFn,
   Logic,
+  SimSnapshot,
   Trace,
   TraceRecorder,
   TraceSample,
@@ -53,6 +54,8 @@ export const createTraceRecorder: CreateTraceRecorderFn = (sim, netlist, top, op
   }
 
   let samples: TraceSample[] = []
+  /** Phase 8: simulator state at each sample (same indices as `samples`). */
+  let snapshots: (SimSnapshot | undefined)[] = []
   let trace: Trace = { signals, samples }
 
   const recorder: TraceRecorder = {
@@ -72,11 +75,26 @@ export const createTraceRecorder: CreateTraceRecorderFn = (sim, netlist, top, op
         samples.length >= maxSamples ? samples.slice(samples.length - maxSamples + 1) : samples.slice()
       keep.push(sample)
       samples = keep
+      // Snapshots are private, so this array can be updated in place.
+      if (snapshots.length >= maxSamples) snapshots.splice(0, snapshots.length - maxSamples + 1)
+      snapshots.push(sim.snapshot?.())
       trace = { signals, samples }
     },
 
     clear() {
       samples = []
+      snapshots = []
+      trace = { signals, samples }
+    },
+
+    snapshotAt(index) {
+      return Number.isInteger(index) && index >= 0 ? snapshots[index] : undefined
+    },
+
+    truncate(index) {
+      const n = Number.isInteger(index) ? Math.max(0, Math.min(samples.length, index + 1)) : samples.length
+      samples = samples.slice(0, n)
+      snapshots.length = n
       trace = { signals, samples }
     },
 
