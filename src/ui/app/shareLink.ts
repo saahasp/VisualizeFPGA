@@ -11,6 +11,8 @@ export interface SharePayload {
   frontend?: ShareFrontend
   /** Collapsed instance paths in the gate view (Phase 6). */
   collapsed?: string[]
+  /** Phase 9: testbench text, only when it differs from the design's default testbench. */
+  tb?: string
 }
 
 export type ShareTarget = { kind: 'example'; name: string } | ({ kind: 'source' } & SharePayload)
@@ -50,6 +52,7 @@ export async function encodeShareHash(p: SharePayload): Promise<string> {
   if (p.view) json.view = p.view
   if (p.frontend) json.frontend = p.frontend
   if (p.collapsed?.length) json.collapsed = [...p.collapsed].sort()
+  if (p.tb !== undefined) json.tb = p.tb
   const bytes = await pipe(
     new TextEncoder().encode(JSON.stringify(json)),
     new CompressionStream('deflate-raw'),
@@ -95,5 +98,6 @@ export async function decodeShareHash(hash: string): Promise<ShareTarget | null>
     const c = o.collapsed.filter((x): x is string => typeof x === 'string' && x !== '')
     if (c.length) out.collapsed = c
   }
+  if (typeof o.tb === 'string') out.tb = o.tb
   return out
 }

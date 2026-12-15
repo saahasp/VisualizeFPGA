@@ -1,1 +1,1 @@
-export { WaveformView, type WaveformViewExtraProps } from './WaveformView.tsx'
+export { WaveformView, type WaveMarker, type WaveformViewExtraProps } from './WaveformView.tsx'
