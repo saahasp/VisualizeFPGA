@@ -38,6 +38,12 @@ export interface CircuitViewHierarchyProps {
   onSelectInstance?: (path: string | null) => void
   /** The empty canvas was clicked. */
   onBackgroundClick?: () => void
+  /**
+   * Phase 10: a timing path to light up (gate cells + nets). Takes precedence over highlightLines; a
+   * collapsed instance containing a path cell lights up as a whole.
+   */
+  pathCells?: ReadonlySet<string> | null
+  pathBits?: ReadonlySet<BitId> | null
 }
 
 const EMPTY_SET: ReadonlySet<string> = new Set()
@@ -218,6 +224,8 @@ export function CircuitView({
   highlightLines,
   onSelectInstance,
   onBackgroundClick,
+  pathCells,
+  pathBits,
 }: CircuitViewProps & CircuitViewHierarchyProps) {
   const mod = netlist.modules[top]
   const hier = hierarchy?.children.length ? hierarchy : undefined
@@ -361,11 +369,20 @@ export function CircuitView({
     [mod],
   )
   // Source-line linking: gates from the highlighted lines; everything else is dimmed (only if any match).
+  const showPath = !!pathCells?.size
   const lit = useMemo(() => {
+    if (showPath) return pathCells!
     if (!mod || !highlightLines?.size) return null
     const cells = cellsOnLines(mod, highlightLines)
     return cells.size ? cells : null
-  }, [mod, highlightLines])
+  }, [mod, highlightLines, showPath, pathCells])
+  const pathD = useMemo(() => {
+    if (!layout || !showPath || !pathBits?.size) return ''
+    return layout.edges
+      .filter((e) => typeof e.bit === 'number' && pathBits.has(e.bit))
+      .map((e) => e.d)
+      .join('')
+  }, [layout, showPath, pathBits])
   /** Collapsed blocks that contain a lit cell. */
   const litBlocks = useMemo(() => {
     const out = new Set<string>()
@@ -449,9 +466,10 @@ export function CircuitView({
       {layout && (
         <>
           <svg ref={pz.svgRef} className="cv-svg" {...pz.handlers}>
-            <g ref={pz.gRef} className={lit ? 'cv-linking' : undefined}>
+            <g ref={pz.gRef} className={lit ? `cv-linking${showPath ? ' cv-critical' : ''}` : undefined}>
               <Boxes boxes={layout.boxes} selected={selectedInst} />
               <Wires layout={layout} values={values} />
+              {pathD && <path className="cv-path-wire" d={pathD} />}
               <StaticNodes nodes={layout.nodes} selected={selected} showCellNames={namedCells} lit={lit} />
               {blockNodes.map((n) => (
                 <BlockNode

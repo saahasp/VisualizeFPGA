@@ -15,3 +15,6 @@ export const hasPreload = true
 export { parseTestbench, runTestbench } from '../../engine/testbench/index.ts'
 /** Kept for callers written before integration; the engine always provides the runner now. */
 export const hasTestbenchRunner = true
+
+// Phase 10: gate depth. Mock until integration (the lead swaps in src/engine/timing).
+export { analyzeGateDepth } from './gateDepthMock.ts'

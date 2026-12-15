@@ -10,6 +10,7 @@ import type {
   EngineTool,
   HierarchyNode,
   Logic,
+  PathKind,
   PlacedDesign,
   PnrResult,
   RenderEvent,
@@ -27,6 +28,7 @@ import { CircuitView } from '../render/index.ts'
 import { WaveformView, type WaveMarker } from '../wave/index.ts'
 import {
   analyzeDesign,
+  analyzeGateDepth,
   createTraceRecorder,
   createIce40Simulator,
   createSimulator,
@@ -55,6 +57,15 @@ import {
   type ShareFrontend,
   type ShareView,
 } from './shareLink.ts'
+import { TimingPanel, type TimingFpgaState } from './TimingPanel.tsx'
+import {
+  chipHighlight,
+  gateHighlight,
+  pickFpgaPath,
+  pickGatePath,
+  pnrFailureReason,
+  type StepRow,
+} from './timingView.ts'
 import './App.css'
 
 type MonacoEditor = Parameters<OnMount>[0]
@@ -251,6 +262,15 @@ export function App() {
   const [tbRunning, setTbRunning] = useState(false)
   const [waveOpen, setWaveOpen] = useState(true)
   const [waveHeight, setWaveHeight] = useState(220)
+  /** Phase 10: critical path toggle, the picked path kinds (null = the critical/deepest), chip focus. */
+  const [timing, setTiming] = useState<{ show: boolean; fpga: PathKind | null; gate: PathKind | null }>({
+    show: false,
+    fpga: null,
+    gate: null,
+  })
+  const [chipFocus, setChipFocus] = useState<{ cell: string; loc: [number, number]; seq: number } | null>(
+    null,
+  )
 
   const [tools, setTools] = useState<Record<EngineTool, ToolStatus>>({
     yosys: { state: 'idle' },
@@ -276,6 +296,7 @@ export function App() {
   /** Collapsed paths to apply to the next synthesized design (from a link, or [] for a new design). */
   const pendingCollapsed = useRef<string[] | null>(null)
   const decorations = useRef<ReturnType<MonacoEditor['createDecorationsCollection']> | null>(null)
+  const timingDecorations = useRef<ReturnType<MonacoEditor['createDecorationsCollection']> | null>(null)
 
   /** Re-read both simulators and the trace. `stepped` keeps the old values (FSM-D transition animation). */
   const refresh = useCallback((opts: { stepped?: boolean } = {}) => {
@@ -677,6 +698,7 @@ export function App() {
       run: () => void latest.current.runSynth(editor.getValue(), latest.current.flow),
     })
     decorations.current = editor.createDecorationsCollection()
+    timingDecorations.current = editor.createDecorationsCollection()
     // Only the user's own cursor moves link to gates (not programmatic ones like loading a design).
     editor.onDidChangeCursorPosition((e) => {
       if (e.source === 'mouse' || e.source === 'keyboard') setCursorLine(e.position.lineNumber)
@@ -1024,6 +1046,52 @@ export function App() {
     if (!n) return null
     return `instance ${instanceTitle(n)}${n.instanceSrc ? `  (line ${n.instanceSrc.line})` : ''}`
   }, [design, selectedInst])
+
+  // Phase 10: timing. Gate depth is pure and fast; a failure only hides the gate part of the panel.
+  const gateDepth = useMemo(() => {
+    if (!design) return null
+    try {
+      return analyzeGateDepth(design.netlist, design.top)
+    } catch (e) {
+      console.error('Gate depth failed', e)
+      return null
+    }
+  }, [design])
+  const timingFpga: TimingFpgaState =
+    pnr.status === 'ok' ? { status: 'ok', report: chip?.design.timing } : pnr
+  const fpgaPath = pickFpgaPath(chip?.design.timing, timing.fpga)
+  const gatePath = pickGatePath(gateDepth, timing.gate)
+  const chipPath = useMemo(
+    () => (timing.show && chip && fpgaPath ? chipHighlight(chip.design, fpgaPath) : null),
+    [timing.show, chip, fpgaPath],
+  )
+  const gatePathHl = useMemo(
+    () => (timing.show && gatePath ? gateHighlight(gatePath) : null),
+    [timing.show, gatePath],
+  )
+  const timingLines =
+    !timing.show || !linkActive ? [] : ((view === 'gates' ? gatePath : fpgaPath)?.lines ?? [])
+  const timingKey = timingLines.join(',')
+  useEffect(() => {
+    const deco = timingDecorations.current
+    if (!deco || !monaco) return
+    const lines = timingKey ? timingKey.split(',').map(Number) : []
+    deco.set(
+      lines.map((l) => ({
+        range: new monaco.Range(l, 1, l, 1),
+        options: {
+          isWholeLine: true,
+          className: 'timing-line',
+          linesDecorationsClassName: 'timing-glyph',
+          overviewRuler: { color: '#ff9f43', position: monaco.editor.OverviewRulerLane.Right },
+        },
+      })),
+    )
+  }, [timingKey, monaco])
+  const onTimingStep = (r: StepRow) => {
+    openFpga()
+    setChipFocus((f) => ({ cell: r.cell, loc: r.loc, seq: (f?.seq ?? 0) + 1 }))
+  }
 
   const isModified = exampleName !== '' && EXAMPLES.find((e) => e.name === exampleName)?.source !== source
 
@@ -1396,6 +1464,8 @@ export function App() {
                 highlightLines={highlightLines}
                 onSelectInstance={onSelectInstance}
                 onBackgroundClick={() => setCursorLine(null)}
+                pathCells={gatePathHl?.cells}
+                pathBits={gatePathHl?.bits}
               />
             ) : (
               <div className="placeholder">
@@ -1423,6 +1493,8 @@ export function App() {
                 values={snap.iceValues}
                 onEvent={onChipEvent}
                 explodeLut={explodeLut}
+                pathHighlight={chipPath}
+                focus={chipFocus}
               />
             ) : (
               <div className="placeholder">
@@ -1445,7 +1517,10 @@ export function App() {
                 ) : pnr.status === 'failed' ? (
                   <div className="pnr-failed">
                     <b>Place &amp; route failed.</b>
-                    <div>The gate view still works. Details are in the error panel ([P&amp;R]).</div>
+                    <div>{pnrFailureReason(pnr.errors.map((e) => e.message))}</div>
+                    <div>
+                      The gate view and gate depth still work. Details are in the error panel ([P&amp;R]).
+                    </div>
                   </div>
                 ) : busy ? (
                   'Synthesizing…'
@@ -1484,6 +1559,19 @@ export function App() {
               </div>
             )}
           </div>
+          {design && (
+            <TimingPanel
+              fpga={timingFpga}
+              fpgaPath={fpgaPath}
+              onPickFpgaKind={(k) => setTiming((t) => ({ ...t, fpga: k }))}
+              gates={gateDepth && { report: gateDepth, mod: design.netlist.modules[design.top] }}
+              gatePath={gatePath}
+              onPickGateKind={(k) => setTiming((t) => ({ ...t, gate: k }))}
+              show={timing.show}
+              onShowChange={(show) => setTiming((t) => ({ ...t, show }))}
+              onStep={onTimingStep}
+            />
+          )}
           {viewing !== null && trace && (
             <div
               className="travel-banner"
