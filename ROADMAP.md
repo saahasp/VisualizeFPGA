@@ -19,24 +19,60 @@ The items below are in rough priority order. Each one keeps the Yosys JSON netli
   on the physical view are live too.
 - Risks: nextpnr WASM size and runtime, and drawing routing on large designs (use canvas and level of detail).
 
-## 2. Fuller SystemVerilog support
+## 2. FSM-D view (FSM + datapath) — proposed next, together with the waveform viewer (§5)
+
+Show a design the way it is taught: a **controller** (finite state machine) driving a **datapath**
+(registers, adders, muxes), plus the FSM's **state transition diagram**, all live during simulation.
+
+- **Extraction (verified with YoWASP Yosys 0.71 on `traffic_light_fsm`):** a separate analysis run, before
+  any gate mapping: `read_verilog -sv; hierarchy -top <top>; proc; opt -nodffe -nosdff; fsm_detect;
+fsm_extract; fsm_opt; write_json` (plus `fsm_export -o fsm.kiss2` / `fsm_info` for a text form). It yields
+  one `$fsm` cell per state machine: state encoding, reset state, control inputs and outputs, and the full
+  transition table. For the traffic light: 3 states, reset = `2'00`, input `rst`, transitions
+  GREEN→YELLOW→RED→GREEN.
+  - Plain `opt` merges the synchronous reset into an `$sdff` cell, and then **`fsm_detect` finds nothing**.
+    `-nosdff` (what `synth` itself uses) is required.
+  - State names survive: the state wire carries `enum_value_00 = "\GREEN"` and so on, from `typedef enum`.
+    With no enum, show the codes (`2'b01`).
+  - Yosys's own FSM recoding (`fsm_recode`, which turned the traffic light one-hot) must stay out of this
+    run, so the codes match the source.
+- **Control/datapath split:** the `$fsm` cells and their next-state logic are the controller. Everything
+  else (the word-level `$add`, `$mux`, `$eq` and `$dff` cells of the same pre-mapping netlist) is the
+  datapath. The signals between them are the control signals (FSM outputs) and status signals (FSM inputs).
+- **Views:**
+  - **State diagram:** states as circles (reset state marked), arcs labeled with input conditions/outputs,
+    laid out with ELK. The current state is highlighted live, and the arc just taken animates on `step()`.
+  - **FSM-D block diagram:** a controller box, a datapath drawn at word level (registers, ALUs and muxes
+    as blocks with bus widths, not gates), and control/status signals between them. Click a datapath
+    block to jump to its gates in the gate view.
+  - The live state comes from the gate-level simulator: read the state register's bits by net name. This
+    needs a code → state-name map for re-encoded FSMs, or the analysis run reusing the source encoding.
+- **Contracts to add:** `FsmInfo { name, stateWire, states: { code, name? }[], reset, inputs, outputs,
+transitions: { from, to, when, outputs }[] }`, an `FsmdView { controllers: FsmInfo[], datapath:
+WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source, top)` engine API.
+- **New examples to add:** a GCD or multiply-by-add FSMD (the classic textbook FSM-D), and a vending
+  machine or UART-transmitter FSM.
+- Risks: designs with no detectable FSM (show "no FSM found" plus the datapath only); multiple FSMs; FSMs
+  that Yosys can't extract (state register driven through arithmetic).
+
+## 3. Fuller SystemVerilog support
 
 - Use the **yosys-slang** frontend (`read_slang`) if it is available in a YoWASP build. Otherwise consider
   **synlig** (heavier). Keep `read_verilog -sv` as a fallback, chosen per run.
 - Clearer error messages, plus a list of the language constructs each frontend supports.
 
-## 3. Hierarchy view
+## 4. Hierarchy view
 
 - Synthesize without `-flatten` (keep the module hierarchy). Render each submodule instance as a box that can
   be collapsed or expanded. ELK supports nested (compound) nodes. The simulator still runs on a flattened copy;
   the two are linked by `hdlname`/`src` attributes.
 
-## 4. Waveform viewer
+## 5. Waveform viewer
 
 - Record the values of chosen signals at every `step()` and show them as a timing diagram under the circuit.
   Export to VCD. Click a time to jump the circuit view to that cycle (keep snapshots of past states).
 
-## 5. Shareable links
+## 6. Shareable links
 
 - Compress the source with deflate and base64url it into the URL hash (`#src=...`). Later: optional short links
   through a small backend or a gist. Include the selected example, top module and zoom in the URL.
