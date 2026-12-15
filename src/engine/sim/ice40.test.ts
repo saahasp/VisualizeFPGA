@@ -3,50 +3,7 @@ import { EXAMPLES } from '../../shared/examples.ts'
 import type { Bit, Ice40CellType, Logic, PlacedDesign, Simulator, YosysCell } from '../../shared/types.ts'
 import { evalTable } from './ice40.ts'
 import { createIce40Simulator, createSimulator } from './index.ts'
-
-/** Small seeded PRNG (mulberry32) so failures are reproducible. */
-function rng(seed: number): () => number {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-/**
- * Drive both simulators with the same random actions and compare every output after every action.
- * Returns the action log (for failure messages).
- */
-export function assertLockstep(a: Simulator, b: Simulator, seed: number, actions = 300): void {
-  const portShape = (s: Simulator) => s.ports.map((p) => [p.name, p.direction, p.width, p.isClock])
-  expect(portShape(b)).toEqual(portShape(a))
-  const inputs = a.ports.filter((p) => p.direction === 'input' && !p.isClock)
-  const rand = rng(seed)
-  const log: string[] = ['power-up']
-  const check = () => expect(b.getOutputs(), log.slice(-8).join(' -> ')).toEqual(a.getOutputs())
-  check()
-  for (let i = 0; i < actions; i++) {
-    const r = rand()
-    if (r < 0.02) {
-      log.push('reset')
-      a.reset()
-      b.reset()
-    } else if (r < 0.45 || inputs.length === 0) {
-      log.push('step')
-      a.step()
-      b.step()
-    } else {
-      const port = inputs[Math.floor(rand() * inputs.length)]
-      const value = Math.floor(rand() * 2 ** port.width)
-      log.push(`${port.name}=${value}`)
-      a.setInput(port.name, value)
-      b.setInput(port.name, value)
-    }
-    check()
-    expect(b.cycle).toBe(a.cycle)
-  }
-}
+import { assertLockstep } from './lockstep.testutil.ts'
 
 describe('equivalence: gate-level fixture vs placed iCE40 netlist', () => {
   EXAMPLES.forEach((ex, i) => {
