@@ -99,3 +99,9 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
   travel in the waveform — done (Phase 9, see SPEC.md § Phase 9).
 - Timing: fmax + critical path on the FPGA view, logic depth on the gate view — done (Phase 10, SPEC.md § Phase 10).
 - Later ideas: guided lessons (testbenches as automatic grading); iCEstick pins (PCF).
+
+## Next (as of 2026-12-15)
+
+See HANDOFF.md § Open items. In short: test with real users first; then guided lessons if the goal is
+teaching. Small polish: a resizable Timing panel, the two-clock critical path. Possible: iCE40 UP5K,
+bitstream download.

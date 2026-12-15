@@ -4,6 +4,8 @@ Write or upload SystemVerilog and watch it become hardware, all in your browser.
 
 **Try it:** https://saahasp.github.io/VisualizeFPGA/
 
+![The GCD example: SystemVerilog on the left, its gates, timing and waveforms on the right](docs/screenshot.png)
+
 Nothing is installed and nothing leaves your computer: the real open-source FPGA tools (Yosys and
 nextpnr) run inside the page as WebAssembly.
 
@@ -62,7 +64,8 @@ How it's put together:
 
 - [SPEC.md](SPEC.md) is the design document; each phase records what was checked against the real tools.
 - [ROADMAP.md](ROADMAP.md) lists what's done and what's next.
-- [CLAUDE.md](CLAUDE.md) holds the working rules for the AI engineers who build this.
+- [CLAUDE.md](CLAUDE.md) holds the working rules for the AI engineers who build this, and
+  [HANDOFF.md](HANDOFF.md) tells the next lead how to pick the work up.
 
 Built with [Yosys](https://github.com/YosysHQ/yosys), [yosys-slang](https://github.com/povik/yosys-slang),
 [nextpnr](https://github.com/YosysHQ/nextpnr) and [Project IceStorm](https://github.com/YosysHQ/icestorm),
