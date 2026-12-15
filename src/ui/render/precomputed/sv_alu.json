@@ -1,0 +1,1943 @@
+{
+  "width": 1639,
+  "height": 1493,
+  "nodes": [
+    {
+      "kind": "input",
+      "id": "i:a",
+      "port": "a",
+      "bits": [2, 3, 4, 5],
+      "x": 30,
+      "y": 700,
+      "width": 62,
+      "height": 88
+    },
+    {
+      "kind": "input",
+      "id": "i:b",
+      "port": "b",
+      "bits": [6, 7, 8, 9],
+      "x": 30,
+      "y": 542,
+      "width": 62,
+      "height": 88
+    },
+    {
+      "kind": "input",
+      "id": "i:op",
+      "port": "op",
+      "bits": [14, 15],
+      "x": 24,
+      "y": 817,
+      "width": 68,
+      "height": 44
+    },
+    {
+      "kind": "output",
+      "id": "o:y",
+      "port": "y",
+      "bits": [10, 11, 12, 13],
+      "x": 1526,
+      "y": 241,
+      "width": 62,
+      "height": 88
+    },
+    {
+      "kind": "output",
+      "id": "o:flags",
+      "port": "flags",
+      "bits": [13, 16, 17],
+      "x": 1526,
+      "y": 357,
+      "width": 89,
+      "height": 66
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$opt_expr.cc:633:replace_const_cells$296",
+      "cell": "$flatten\\core.$auto$opt_expr.cc:633:replace_const_cells$296",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 470,
+      "y": 930,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$opt_expr.cc:633:replace_const_cells$298",
+      "cell": "$flatten\\core.$auto$opt_expr.cc:633:replace_const_cells$298",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 223,
+      "y": 818,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$opt_expr.cc:633:replace_const_cells$302",
+      "cell": "$flatten\\core.$auto$opt_expr.cc:633:replace_const_cells$302",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 574,
+      "y": 62,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$opt_expr.cc:633:replace_const_cells$306",
+      "cell": "$flatten\\core.$auto$opt_expr.cc:633:replace_const_cells$306",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 574,
+      "y": 377,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$159",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$159",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 184,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$160",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$160",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 925,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$161",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$161",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 1019,
+      "y": 1007,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$162",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$162",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 1083,
+      "y": 352,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$215",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$215",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 391,
+      "y": 512,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$216",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$216",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 569,
+      "y": 1192,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$217",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$217",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 1089,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$218",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$218",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 706,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$220",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$220",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 465,
+      "y": 317,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$221",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$221",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 569,
+      "y": 725,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$222",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$222",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 1139,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$223",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$223",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 799,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$225",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$225",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 1218,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$226",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$226",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 806,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$228",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$228",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 955,
+      "y": 713,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$230",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$230",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 756,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$231",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$231",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 955,
+      "y": 813,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$232",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$232",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 1115,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$233",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$233",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 955,
+      "y": 1096,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$235",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$235",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 1019,
+      "y": 720,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$236",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$236",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 1199,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$237",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$237",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 569,
+      "y": 818,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$239",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$239",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 287,
+      "y": 624,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$240",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$240",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 391,
+      "y": 1035,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$241",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$241",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 465,
+      "y": 442,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$279",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$279",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 287,
+      "y": 531,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$280",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$280",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 391,
+      "y": 365,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$285",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$285",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 465,
+      "y": 372,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$286",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$286",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 391,
+      "y": 461,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$75",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$75",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 84,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$76",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$76",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 234,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$77",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$77",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 1268,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$78",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$78",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 1368,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$79",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$79",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 134,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$80",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$80",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 284,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$81",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$81",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 1318,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$82",
+      "cell": "$flatten\\core.$auto$simplemap.cc:106:simplemap_bitop$82",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 653,
+      "y": 1418,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:157:simplemap_reduce$137",
+      "cell": "$flatten\\core.$auto$simplemap.cc:157:simplemap_reduce$137",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 569,
+      "y": 868,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:157:simplemap_reduce$147",
+      "cell": "$flatten\\core.$auto$simplemap.cc:157:simplemap_reduce$147",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 287,
+      "y": 674,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:157:simplemap_reduce$90",
+      "cell": "$flatten\\core.$auto$simplemap.cc:157:simplemap_reduce$90",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 569,
+      "y": 918,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:198:logic_reduce$100",
+      "cell": "$flatten\\core.$auto$simplemap.cc:198:logic_reduce$100",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 98,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:198:logic_reduce$107",
+      "cell": "$flatten\\core.$auto$simplemap.cc:198:logic_reduce$107",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 248,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:198:logic_reduce$114",
+      "cell": "$flatten\\core.$auto$simplemap.cc:198:logic_reduce$114",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 975,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:198:logic_reduce$121",
+      "cell": "$flatten\\core.$auto$simplemap.cc:198:logic_reduce$121",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 1382,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:198:logic_reduce$94",
+      "cell": "$flatten\\core.$auto$simplemap.cc:198:logic_reduce$94",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 871,
+      "y": 875,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:227:simplemap_lognot$139",
+      "cell": "$flatten\\core.$auto$simplemap.cc:227:simplemap_lognot$139",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 658,
+      "y": 873,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:227:simplemap_lognot$92",
+      "cell": "$flatten\\core.$auto$simplemap.cc:227:simplemap_lognot$92",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 658,
+      "y": 923,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:298:simplemap_mux$154",
+      "cell": "$flatten\\core.$auto$simplemap.cc:298:simplemap_mux$154",
+      "type": "$_MUX_",
+      "geom": {
+        "width": 32,
+        "height": 52,
+        "pins": {
+          "A": { "x": 0, "y": 14, "side": "WEST" },
+          "B": { "x": 0, "y": 38, "side": "WEST" },
+          "S": { "x": 16, "y": 52, "side": "SOUTH" },
+          "Y": { "x": 32, "y": 26, "side": "EAST" }
+        }
+      },
+      "x": 395,
+      "y": 599,
+      "width": 32,
+      "height": 52
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:298:simplemap_mux$155",
+      "cell": "$flatten\\core.$auto$simplemap.cc:298:simplemap_mux$155",
+      "type": "$_MUX_",
+      "geom": {
+        "width": 32,
+        "height": 52,
+        "pins": {
+          "A": { "x": 0, "y": 14, "side": "WEST" },
+          "B": { "x": 0, "y": 38, "side": "WEST" },
+          "S": { "x": 16, "y": 52, "side": "SOUTH" },
+          "Y": { "x": 32, "y": 26, "side": "EAST" }
+        }
+      },
+      "x": 469,
+      "y": 1010,
+      "width": 32,
+      "height": 52
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:298:simplemap_mux$156",
+      "cell": "$flatten\\core.$auto$simplemap.cc:298:simplemap_mux$156",
+      "type": "$_MUX_",
+      "geom": {
+        "width": 32,
+        "height": 52,
+        "pins": {
+          "A": { "x": 0, "y": 14, "side": "WEST" },
+          "B": { "x": 0, "y": 38, "side": "WEST" },
+          "S": { "x": 16, "y": 52, "side": "SOUTH" },
+          "Y": { "x": 32, "y": 26, "side": "EAST" }
+        }
+      },
+      "x": 573,
+      "y": 417,
+      "width": 32,
+      "height": 52
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:298:simplemap_mux$157",
+      "cell": "$flatten\\core.$auto$simplemap.cc:298:simplemap_mux$157",
+      "type": "$_MUX_",
+      "geom": {
+        "width": 32,
+        "height": 52,
+        "pins": {
+          "A": { "x": 0, "y": 14, "side": "WEST" },
+          "B": { "x": 0, "y": 38, "side": "WEST" },
+          "S": { "x": 16, "y": 52, "side": "SOUTH" },
+          "Y": { "x": 32, "y": 26, "side": "EAST" }
+        }
+      },
+      "x": 657,
+      "y": 334,
+      "width": 32,
+      "height": 52
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$102",
+      "cell": "$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$102",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 241,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$104",
+      "cell": "$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$104",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 291,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$109",
+      "cell": "$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$109",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 1275,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$111",
+      "cell": "$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$111",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 1325,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$116",
+      "cell": "$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$116",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 1375,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$118",
+      "cell": "$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$118",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 1425,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$95",
+      "cell": "$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$95",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 91,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$97",
+      "cell": "$flatten\\core.$auto$simplemap.cc:460:simplemap_pmux$97",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 747,
+      "y": 141,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:46:simplemap_not$165",
+      "cell": "$flatten\\core.$auto$simplemap.cc:46:simplemap_not$165",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 470,
+      "y": 970,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:46:simplemap_not$166",
+      "cell": "$flatten\\core.$auto$simplemap.cc:46:simplemap_not$166",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 658,
+      "y": 1151,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:46:simplemap_not$167",
+      "cell": "$flatten\\core.$auto$simplemap.cc:46:simplemap_not$167",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 658,
+      "y": 725,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:46:simplemap_not$168",
+      "cell": "$flatten\\core.$auto$simplemap.cc:46:simplemap_not$168",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 1024,
+      "y": 350,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:46:simplemap_not$244",
+      "cell": "$flatten\\core.$auto$simplemap.cc:46:simplemap_not$244",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 223,
+      "y": 543,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:46:simplemap_not$245",
+      "cell": "$flatten\\core.$auto$simplemap.cc:46:simplemap_not$245",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 223,
+      "y": 583,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:46:simplemap_not$246",
+      "cell": "$flatten\\core.$auto$simplemap.cc:46:simplemap_not$246",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 292,
+      "y": 459,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:46:simplemap_not$247",
+      "cell": "$flatten\\core.$auto$simplemap.cc:46:simplemap_not$247",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 292,
+      "y": 363,
+      "width": 34,
+      "height": 20
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$101",
+      "cell": "$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$101",
+      "type": "$_MUX_",
+      "geom": {
+        "width": 32,
+        "height": 52,
+        "pins": {
+          "A": { "x": 0, "y": 14, "side": "WEST" },
+          "B": { "x": 0, "y": 38, "side": "WEST" },
+          "S": { "x": 16, "y": 52, "side": "SOUTH" },
+          "Y": { "x": 32, "y": 26, "side": "EAST" }
+        }
+      },
+      "x": 959,
+      "y": 58,
+      "width": 32,
+      "height": 52
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$108",
+      "cell": "$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$108",
+      "type": "$_MUX_",
+      "geom": {
+        "width": 32,
+        "height": 52,
+        "pins": {
+          "A": { "x": 0, "y": 14, "side": "WEST" },
+          "B": { "x": 0, "y": 38, "side": "WEST" },
+          "S": { "x": 16, "y": 52, "side": "SOUTH" },
+          "Y": { "x": 32, "y": 26, "side": "EAST" }
+        }
+      },
+      "x": 959,
+      "y": 185,
+      "width": 32,
+      "height": 52
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$115",
+      "cell": "$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$115",
+      "type": "$_MUX_",
+      "geom": {
+        "width": 32,
+        "height": 52,
+        "pins": {
+          "A": { "x": 0, "y": 14, "side": "WEST" },
+          "B": { "x": 0, "y": 38, "side": "WEST" },
+          "S": { "x": 16, "y": 52, "side": "SOUTH" },
+          "Y": { "x": 32, "y": 26, "side": "EAST" }
+        }
+      },
+      "x": 959,
+      "y": 926,
+      "width": 32,
+      "height": 52
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$122",
+      "cell": "$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$122",
+      "type": "$_MUX_",
+      "geom": {
+        "width": 32,
+        "height": 52,
+        "pins": {
+          "A": { "x": 0, "y": 14, "side": "WEST" },
+          "B": { "x": 0, "y": 38, "side": "WEST" },
+          "S": { "x": 16, "y": 52, "side": "SOUTH" },
+          "Y": { "x": 32, "y": 26, "side": "EAST" }
+        }
+      },
+      "x": 1087,
+      "y": 1008,
+      "width": 32,
+      "height": 52
+    },
+    {
+      "kind": "cell",
+      "id": "c:$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$129",
+      "cell": "$flatten\\core.$auto$simplemap.cc:474:simplemap_pmux$129",
+      "type": "$_MUX_",
+      "geom": {
+        "width": 32,
+        "height": 52,
+        "pins": {
+          "A": { "x": 0, "y": 14, "side": "WEST" },
+          "B": { "x": 0, "y": 38, "side": "WEST" },
+          "S": { "x": 16, "y": 52, "side": "SOUTH" },
+          "Y": { "x": 32, "y": 26, "side": "EAST" }
+        }
+      },
+      "x": 1147,
+      "y": 353,
+      "width": 32,
+      "height": 52
+    },
+    { "kind": "const", "id": "k:0", "value": "0", "x": 595, "y": 339, "width": 18, "height": 18 },
+    { "kind": "const", "id": "k:1", "value": "0", "x": 1109, "y": 402, "width": 18, "height": 18 },
+    {
+      "kind": "cell",
+      "id": "c:$auto$simplemap.cc:198:logic_reduce$20",
+      "cell": "$auto$simplemap.cc:198:logic_reduce$20",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 1260,
+      "y": 394,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$auto$simplemap.cc:198:logic_reduce$21",
+      "cell": "$auto$simplemap.cc:198:logic_reduce$21",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 1260,
+      "y": 944,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$auto$simplemap.cc:198:logic_reduce$23",
+      "cell": "$auto$simplemap.cc:198:logic_reduce$23",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 1352,
+      "y": 401,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$auto$simplemap.cc:227:simplemap_lognot$24",
+      "cell": "$auto$simplemap.cc:227:simplemap_lognot$24",
+      "type": "$_NOT_",
+      "geom": {
+        "width": 34,
+        "height": 20,
+        "pins": { "A": { "x": 0, "y": 10, "side": "WEST" }, "Y": { "x": 34, "y": 10, "side": "EAST" } }
+      },
+      "x": 1444,
+      "y": 402,
+      "width": 34,
+      "height": 20
+    }
+  ],
+  "boxes": [
+    {
+      "id": "h:core",
+      "path": "core",
+      "title": "core : alu_core",
+      "depth": 0,
+      "x": 209,
+      "y": 24,
+      "width": 984,
+      "height": 1445
+    }
+  ],
+  "edges": [
+    {
+      "id": "e:0",
+      "bit": 10,
+      "d": "M991,84L1244,84L1244,252L1526,252",
+      "junctions": [{ "x": 1244, "y": 252 }]
+    },
+    {
+      "id": "e:1",
+      "bit": 11,
+      "d": "M991,211L1214,211L1214,263L1494,263L1494,274L1526,274",
+      "junctions": [{ "x": 1214, "y": 263 }]
+    },
+    {
+      "id": "e:2",
+      "bit": 12,
+      "d": "M991,952L1224,952L1224,357L1494,357L1494,296L1526,296",
+      "junctions": [{ "x": 1224, "y": 952 }]
+    },
+    {
+      "id": "e:3",
+      "bit": 13,
+      "d": "M1119,1034L1234,1034L1234,368L1504,368L1504,318L1526,318",
+      "junctions": [{ "x": 1504, "y": 368 }]
+    },
+    { "id": "e:4", "bit": 13, "d": "M1119,1034L1234,1034L1234,368L1526,368", "junctions": [] },
+    { "id": "e:5", "bit": 16, "d": "M1179,379L1494,379L1494,390L1526,390", "junctions": [] },
+    { "id": "e:6", "bit": 17, "d": "M1478,412L1526,412", "junctions": [] },
+    { "id": "e:7", "bit": 10, "d": "M991,84L1244,84L1244,402L1260,402", "junctions": [] },
+    { "id": "e:8", "bit": 11, "d": "M991,211L1214,211L1214,416L1260,416", "junctions": [] },
+    { "id": "e:9", "bit": 12, "d": "M991,952L1260,952", "junctions": [] },
+    {
+      "id": "e:10",
+      "bit": 13,
+      "d": "M1119,1034L1234,1034L1234,966L1260,966",
+      "junctions": [{ "x": 1234, "y": 966 }]
+    },
+    { "id": "e:11", "bit": 18, "d": "M1304,409L1352,409", "junctions": [] },
+    { "id": "e:12", "bit": 19, "d": "M1304,959L1320,959L1320,423L1352,423", "junctions": [] },
+    { "id": "e:13", "bit": 20, "d": "M1396,416L1412,416L1412,412L1444,412", "junctions": [] },
+    {
+      "id": "e:14",
+      "bit": 15,
+      "d": "M92,850L178,850L178,940L470,940",
+      "junctions": [{ "x": 178, "y": 850 }]
+    },
+    { "id": "e:15", "bit": 14, "d": "M92,828L223,828", "junctions": [] },
+    { "id": "e:16", "bit": 23, "d": "M509,332L519,332L519,72L574,72", "junctions": [{ "x": 519, "y": 332 }] },
+    { "id": "e:17", "bit": 25, "d": "M509,387L574,387", "junctions": [] },
+    {
+      "id": "e:18",
+      "bit": 27,
+      "d": "M613,740L633,740L633,192L653,192",
+      "junctions": [{ "x": 633, "y": 740 }]
+    },
+    {
+      "id": "e:19",
+      "bit": 28,
+      "d": "M613,833L623,833L623,206L653,206",
+      "junctions": [{ "x": 623, "y": 833 }]
+    },
+    {
+      "id": "e:20",
+      "bit": 30,
+      "d": "M791,1154L831,1154L831,933L871,933",
+      "junctions": [{ "x": 831, "y": 933 }]
+    },
+    {
+      "id": "e:21",
+      "bit": 31,
+      "d": "M791,1214L841,1214L841,947L871,947",
+      "junctions": [{ "x": 841, "y": 947 }]
+    },
+    {
+      "id": "e:22",
+      "bit": 33,
+      "d": "M791,814L801,814L801,1015L1019,1015",
+      "junctions": [{ "x": 801, "y": 814 }]
+    },
+    { "id": "e:23", "bit": 34, "d": "M999,1111L1009,1111L1009,1029L1019,1029", "junctions": [] },
+    { "id": "e:24", "bit": 36, "d": "M1058,360L1083,360", "junctions": [] },
+    { "id": "e:25", "bit": 37, "d": "M1063,735L1073,735L1073,374L1083,374", "junctions": [] },
+    { "id": "e:26", "bit": 2, "d": "M92,711L118,711L118,520L391,520", "junctions": [{ "x": 118, "y": 520 }] },
+    {
+      "id": "e:27",
+      "bit": 39,
+      "d": "M257,553L277,553L277,571L361,571L361,534L391,534",
+      "junctions": [
+        { "x": 277, "y": 553 },
+        { "x": 277, "y": 571 }
+      ]
+    },
+    {
+      "id": "e:28",
+      "bit": 3,
+      "d": "M92,733L128,733L128,1200L569,1200",
+      "junctions": [{ "x": 128, "y": 733 }]
+    },
+    {
+      "id": "e:29",
+      "bit": 41,
+      "d": "M504,980L529,980L529,1214L569,1214",
+      "junctions": [{ "x": 529, "y": 980 }]
+    },
+    {
+      "id": "e:30",
+      "bit": 4,
+      "d": "M92,755L168,755L168,1097L747,1097",
+      "junctions": [{ "x": 168, "y": 1097 }]
+    },
+    {
+      "id": "e:31",
+      "bit": 43,
+      "d": "M692,1161L727,1161L727,1111L747,1111",
+      "junctions": [{ "x": 727, "y": 1161 }]
+    },
+    { "id": "e:32", "bit": 5, "d": "M92,777L148,777L148,714L871,714", "junctions": [{ "x": 148, "y": 777 }] },
+    { "id": "e:33", "bit": 45, "d": "M692,735L801,735L801,728L871,728", "junctions": [] },
+    { "id": "e:34", "bit": 2, "d": "M92,711L118,711L118,325L465,325", "junctions": [{ "x": 118, "y": 325 }] },
+    { "id": "e:35", "bit": 39, "d": "M257,553L277,553L277,339L465,339", "junctions": [] },
+    { "id": "e:36", "bit": 3, "d": "M92,733L569,733", "junctions": [] },
+    { "id": "e:37", "bit": 41, "d": "M504,980L529,980L529,747L569,747", "junctions": [] },
+    {
+      "id": "e:38",
+      "bit": 4,
+      "d": "M92,755L168,755L168,1181L737,1181L737,1147L747,1147",
+      "junctions": [{ "x": 168, "y": 1181 }]
+    },
+    { "id": "e:39", "bit": 43, "d": "M692,1161L747,1161", "junctions": [] },
+    { "id": "e:40", "bit": 5, "d": "M92,777L148,777L148,807L747,807", "junctions": [{ "x": 148, "y": 807 }] },
+    {
+      "id": "e:41",
+      "bit": 45,
+      "d": "M692,735L727,735L727,821L747,821",
+      "junctions": [{ "x": 727, "y": 735 }]
+    },
+    { "id": "e:42", "bit": 27, "d": "M613,740L633,740L633,1226L653,1226", "junctions": [] },
+    { "id": "e:43", "bit": 28, "d": "M613,833L623,833L623,1240L653,1240", "junctions": [] },
+    { "id": "e:44", "bit": 33, "d": "M791,814L871,814", "junctions": [] },
+    { "id": "e:45", "bit": 30, "d": "M791,1154L831,1154L831,828L871,828", "junctions": [] },
+    { "id": "e:46", "bit": 46, "d": "M915,721L955,721", "junctions": [] },
+    { "id": "e:47", "bit": 49, "d": "M915,771L945,771L945,735L955,735", "junctions": [] },
+    { "id": "e:48", "bit": 33, "d": "M791,814L801,814L801,764L871,764", "junctions": [] },
+    {
+      "id": "e:49",
+      "bit": 44,
+      "d": "M791,1104L821,1104L821,778L871,778",
+      "junctions": [{ "x": 821, "y": 1104 }]
+    },
+    { "id": "e:50", "bit": 48, "d": "M915,821L955,821", "junctions": [] },
+    { "id": "e:51", "bit": 31, "d": "M791,1214L841,1214L841,846L945,846L945,835L955,835", "junctions": [] },
+    {
+      "id": "e:52",
+      "bit": 30,
+      "d": "M791,1154L831,1154L831,1123L871,1123",
+      "junctions": [{ "x": 831, "y": 1123 }]
+    },
+    {
+      "id": "e:53",
+      "bit": 31,
+      "d": "M791,1214L841,1214L841,1137L871,1137",
+      "junctions": [{ "x": 841, "y": 1137 }]
+    },
+    { "id": "e:54", "bit": 44, "d": "M791,1104L955,1104", "junctions": [] },
+    { "id": "e:55", "bit": 52, "d": "M915,1130L925,1130L925,1118L955,1118", "junctions": [] },
+    { "id": "e:56", "bit": 50, "d": "M999,728L1019,728", "junctions": [] },
+    { "id": "e:57", "bit": 51, "d": "M999,828L1009,828L1009,742L1019,742", "junctions": [] },
+    { "id": "e:58", "bit": 42, "d": "M613,1207L747,1207", "junctions": [] },
+    { "id": "e:59", "bit": 47, "d": "M697,1233L727,1233L727,1221L747,1221", "junctions": [] },
+    { "id": "e:60", "bit": 40, "d": "M435,527L455,527L455,826L569,826", "junctions": [] },
+    { "id": "e:61", "bit": 23, "d": "M509,332L519,332L519,840L569,840", "junctions": [] },
+    {
+      "id": "e:62",
+      "bit": 53,
+      "d": "M257,593L267,593L267,632L287,632",
+      "junctions": [{ "x": 267, "y": 593 }]
+    },
+    { "id": "e:63", "bit": 39, "d": "M257,553L277,553L277,646L287,646", "junctions": [] },
+    {
+      "id": "e:64",
+      "bit": 55,
+      "d": "M326,469L371,469L371,1043L391,1043",
+      "junctions": [{ "x": 371, "y": 469 }]
+    },
+    {
+      "id": "e:65",
+      "bit": 56,
+      "d": "M331,546L341,546L341,1057L391,1057",
+      "junctions": [{ "x": 341, "y": 546 }]
+    },
+    {
+      "id": "e:66",
+      "bit": 58,
+      "d": "M326,373L381,373L381,450L465,450",
+      "junctions": [{ "x": 381, "y": 373 }]
+    },
+    { "id": "e:67", "bit": 59, "d": "M435,476L445,476L445,464L465,464", "junctions": [] },
+    { "id": "e:68", "bit": 53, "d": "M257,593L267,593L267,539L287,539", "junctions": [] },
+    { "id": "e:69", "bit": 39, "d": "M257,553L287,553", "junctions": [] },
+    { "id": "e:70", "bit": 58, "d": "M326,373L391,373", "junctions": [] },
+    { "id": "e:71", "bit": 55, "d": "M326,469L371,469L371,387L391,387", "junctions": [] },
+    { "id": "e:72", "bit": 61, "d": "M435,380L465,380", "junctions": [] },
+    { "id": "e:73", "bit": 56, "d": "M331,546L341,546L341,405L445,405L445,394L465,394", "junctions": [] },
+    { "id": "e:74", "bit": 55, "d": "M326,469L391,469", "junctions": [] },
+    {
+      "id": "e:75",
+      "bit": 56,
+      "d": "M331,546L341,546L341,483L391,483",
+      "junctions": [{ "x": 341, "y": 483 }]
+    },
+    { "id": "e:76", "bit": 2, "d": "M92,711L118,711L118,92L653,92", "junctions": [] },
+    { "id": "e:77", "bit": 6, "d": "M92,553L108,553L108,106L653,106", "junctions": [{ "x": 108, "y": 553 }] },
+    { "id": "e:78", "bit": 3, "d": "M92,733L128,733L128,242L653,242", "junctions": [] },
+    { "id": "e:79", "bit": 7, "d": "M92,575L168,575L168,256L653,256", "junctions": [{ "x": 168, "y": 575 }] },
+    {
+      "id": "e:80",
+      "bit": 4,
+      "d": "M92,755L168,755L168,1276L653,1276",
+      "junctions": [{ "x": 168, "y": 1276 }]
+    },
+    {
+      "id": "e:81",
+      "bit": 8,
+      "d": "M92,597L158,597L158,1290L653,1290",
+      "junctions": [
+        { "x": 158, "y": 597 },
+        { "x": 158, "y": 1290 }
+      ]
+    },
+    {
+      "id": "e:82",
+      "bit": 5,
+      "d": "M92,777L148,777L148,1376L653,1376",
+      "junctions": [{ "x": 148, "y": 1376 }]
+    },
+    {
+      "id": "e:83",
+      "bit": 9,
+      "d": "M92,619L138,619L138,1390L653,1390",
+      "junctions": [
+        { "x": 138, "y": 619 },
+        { "x": 138, "y": 1390 }
+      ]
+    },
+    { "id": "e:84", "bit": 2, "d": "M92,711L118,711L118,142L653,142", "junctions": [{ "x": 118, "y": 142 }] },
+    { "id": "e:85", "bit": 6, "d": "M92,553L108,553L108,156L653,156", "junctions": [{ "x": 108, "y": 156 }] },
+    { "id": "e:86", "bit": 3, "d": "M92,733L128,733L128,292L653,292", "junctions": [{ "x": 128, "y": 292 }] },
+    { "id": "e:87", "bit": 7, "d": "M92,575L168,575L168,306L653,306", "junctions": [{ "x": 168, "y": 306 }] },
+    { "id": "e:88", "bit": 4, "d": "M92,755L168,755L168,1326L653,1326", "junctions": [] },
+    { "id": "e:89", "bit": 8, "d": "M92,597L158,597L158,1340L653,1340", "junctions": [] },
+    { "id": "e:90", "bit": 5, "d": "M92,777L148,777L148,1426L653,1426", "junctions": [] },
+    { "id": "e:91", "bit": 9, "d": "M92,619L138,619L138,1440L653,1440", "junctions": [] },
+    {
+      "id": "e:92",
+      "bit": 14,
+      "d": "M92,828L188,828L188,876L569,876",
+      "junctions": [{ "x": 188, "y": 828 }]
+    },
+    {
+      "id": "e:93",
+      "bit": 21,
+      "d": "M504,940L539,940L539,890L569,890",
+      "junctions": [{ "x": 539, "y": 940 }]
+    },
+    {
+      "id": "e:94",
+      "bit": 22,
+      "d": "M257,828L267,828L267,682L287,682",
+      "junctions": [{ "x": 267, "y": 828 }]
+    },
+    { "id": "e:95", "bit": 15, "d": "M92,850L178,850L178,696L287,696", "junctions": [] },
+    { "id": "e:96", "bit": 22, "d": "M257,828L267,828L267,1086L549,1086L549,926L569,926", "junctions": [] },
+    { "id": "e:97", "bit": 21, "d": "M504,940L569,940", "junctions": [] },
+    { "id": "e:98", "bit": 73, "d": "M791,106L871,106", "junctions": [] },
+    { "id": "e:99", "bit": 74, "d": "M791,156L801,156L801,120L871,120", "junctions": [] },
+    { "id": "e:100", "bit": 76, "d": "M791,256L871,256", "junctions": [] },
+    { "id": "e:101", "bit": 77, "d": "M791,306L801,306L801,270L871,270", "junctions": [] },
+    { "id": "e:102", "bit": 79, "d": "M791,1290L851,1290L851,983L871,983", "junctions": [] },
+    { "id": "e:103", "bit": 80, "d": "M791,1340L861,1340L861,997L871,997", "junctions": [] },
+    { "id": "e:104", "bit": 82, "d": "M791,1390L871,1390", "junctions": [] },
+    { "id": "e:105", "bit": 83, "d": "M791,1440L801,1440L801,1404L871,1404", "junctions": [] },
+    { "id": "e:106", "bit": 85, "d": "M692,883L871,883", "junctions": [] },
+    { "id": "e:107", "bit": 86, "d": "M692,933L811,933L811,897L871,897", "junctions": [] },
+    { "id": "e:108", "bit": 70, "d": "M613,883L658,883", "junctions": [] },
+    { "id": "e:109", "bit": 72, "d": "M613,933L658,933", "junctions": [] },
+    { "id": "e:110", "bit": 7, "d": "M92,575L168,575L168,613L395,613", "junctions": [] },
+    { "id": "e:111", "bit": 54, "d": "M331,639L361,639L361,637L395,637", "junctions": [] },
+    { "id": "e:112", "bit": 71, "d": "M331,689L411,689L411,651", "junctions": [] },
+    {
+      "id": "e:113",
+      "bit": 8,
+      "d": "M92,597L158,597L158,1024L469,1024",
+      "junctions": [{ "x": 158, "y": 1024 }]
+    },
+    { "id": "e:114", "bit": 57, "d": "M435,1050L445,1050L445,1048L469,1048", "junctions": [] },
+    {
+      "id": "e:115",
+      "bit": 71,
+      "d": "M331,689L351,689L351,1075L485,1075L485,1062",
+      "junctions": [{ "x": 351, "y": 689 }]
+    },
+    {
+      "id": "e:116",
+      "bit": 9,
+      "d": "M92,619L138,619L138,431L573,431",
+      "junctions": [{ "x": 138, "y": 431 }]
+    },
+    { "id": "e:117", "bit": 60, "d": "M509,457L529,457L529,455L573,455", "junctions": [] },
+    { "id": "e:118", "bit": 71, "d": "M331,689L351,689L351,501L589,501L589,469", "junctions": [] },
+    { "id": "e:119", "bit": "0", "d": "M613,348L657,348", "junctions": [] },
+    { "id": "e:120", "bit": 26, "d": "M608,387L643,387L643,372L657,372", "junctions": [] },
+    {
+      "id": "e:121",
+      "bit": 71,
+      "d": "M331,689L351,689L351,501L529,501L529,511L673,511L673,386",
+      "junctions": [{ "x": 529, "y": 501 }]
+    },
+    { "id": "e:122", "bit": 63, "d": "M697,249L747,249", "junctions": [] },
+    {
+      "id": "e:123",
+      "bit": 85,
+      "d": "M692,883L707,883L707,263L747,263",
+      "junctions": [
+        { "x": 707, "y": 883 },
+        { "x": 707, "y": 263 }
+      ]
+    },
+    { "id": "e:124", "bit": 67, "d": "M697,299L747,299", "junctions": [] },
+    {
+      "id": "e:125",
+      "bit": 86,
+      "d": "M692,933L717,933L717,313L747,313",
+      "junctions": [
+        { "x": 717, "y": 933 },
+        { "x": 717, "y": 313 }
+      ]
+    },
+    { "id": "e:126", "bit": 64, "d": "M697,1283L747,1283", "junctions": [] },
+    {
+      "id": "e:127",
+      "bit": 85,
+      "d": "M692,883L707,883L707,1297L747,1297",
+      "junctions": [{ "x": 707, "y": 1297 }]
+    },
+    { "id": "e:128", "bit": 68, "d": "M697,1333L747,1333", "junctions": [] },
+    {
+      "id": "e:129",
+      "bit": 86,
+      "d": "M692,933L717,933L717,1347L747,1347",
+      "junctions": [{ "x": 717, "y": 1347 }]
+    },
+    { "id": "e:130", "bit": 65, "d": "M697,1383L747,1383", "junctions": [] },
+    { "id": "e:131", "bit": 85, "d": "M692,883L707,883L707,1397L747,1397", "junctions": [] },
+    { "id": "e:132", "bit": 69, "d": "M697,1433L747,1433", "junctions": [] },
+    { "id": "e:133", "bit": 86, "d": "M692,933L717,933L717,1447L747,1447", "junctions": [] },
+    { "id": "e:134", "bit": 62, "d": "M697,99L747,99", "junctions": [] },
+    { "id": "e:135", "bit": 85, "d": "M692,883L707,883L707,113L747,113", "junctions": [] },
+    { "id": "e:136", "bit": 66, "d": "M697,149L747,149", "junctions": [] },
+    { "id": "e:137", "bit": 86, "d": "M692,933L717,933L717,163L747,163", "junctions": [] },
+    { "id": "e:138", "bit": 88, "d": "M427,625L445,625L445,980L470,980", "junctions": [] },
+    { "id": "e:139", "bit": 89, "d": "M501,1036L559,1036L559,1161L658,1161", "junctions": [] },
+    { "id": "e:140", "bit": 90, "d": "M605,443L643,443L643,735L658,735", "junctions": [] },
+    { "id": "e:141", "bit": 91, "d": "M689,360L1024,360", "junctions": [] },
+    { "id": "e:142", "bit": 6, "d": "M92,553L223,553", "junctions": [] },
+    {
+      "id": "e:143",
+      "bit": 7,
+      "d": "M92,575L168,575L168,593L223,593",
+      "junctions": [{ "x": 168, "y": 593 }]
+    },
+    { "id": "e:144", "bit": 8, "d": "M92,597L158,597L158,469L292,469", "junctions": [] },
+    { "id": "e:145", "bit": 9, "d": "M92,619L138,619L138,373L292,373", "junctions": [] },
+    { "id": "e:146", "bit": 24, "d": "M608,72L959,72", "junctions": [] },
+    { "id": "e:147", "bit": 75, "d": "M915,113L925,113L925,96L959,96", "junctions": [] },
+    {
+      "id": "e:148",
+      "bit": 87,
+      "d": "M915,890L935,890L935,175L975,175L975,110",
+      "junctions": [{ "x": 935, "y": 890 }]
+    },
+    { "id": "e:149", "bit": 29, "d": "M697,199L959,199", "junctions": [] },
+    { "id": "e:150", "bit": 78, "d": "M915,263L945,263L945,223L959,223", "junctions": [] },
+    {
+      "id": "e:151",
+      "bit": 87,
+      "d": "M915,890L935,890L935,350L975,350L975,237",
+      "junctions": [{ "x": 935, "y": 350 }]
+    },
+    { "id": "e:152", "bit": 32, "d": "M915,940L959,940", "junctions": [] },
+    { "id": "e:153", "bit": 81, "d": "M915,990L925,990L925,964L959,964", "junctions": [] },
+    {
+      "id": "e:154",
+      "bit": 87,
+      "d": "M915,890L935,890L935,988L975,988L975,978",
+      "junctions": [{ "x": 935, "y": 988 }]
+    },
+    { "id": "e:155", "bit": 35, "d": "M1063,1022L1087,1022", "junctions": [] },
+    { "id": "e:156", "bit": 84, "d": "M915,1397L1073,1397L1073,1046L1087,1046", "junctions": [] },
+    { "id": "e:157", "bit": 87, "d": "M915,890L935,890L935,1408L1103,1408L1103,1060", "junctions": [] },
+    { "id": "e:158", "bit": 38, "d": "M1127,367L1147,367", "junctions": [] },
+    { "id": "e:159", "bit": "0", "d": "M1127,411L1137,411L1137,391L1147,391", "junctions": [] },
+    { "id": "e:160", "bit": 87, "d": "M915,890L1163,890L1163,405", "junctions": [] }
+  ],
+  "labels": []
+}

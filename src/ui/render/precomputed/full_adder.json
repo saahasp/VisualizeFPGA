@@ -1,0 +1,149 @@
+{
+  "width": 489,
+  "height": 197,
+  "nodes": [
+    { "kind": "input", "id": "i:a", "port": "a", "bits": [2], "x": 38, "y": 24, "width": 41, "height": 22 },
+    { "kind": "input", "id": "i:b", "port": "b", "bits": [3], "x": 38, "y": 74, "width": 41, "height": 22 },
+    {
+      "kind": "input",
+      "id": "i:cin",
+      "port": "cin",
+      "bits": [4],
+      "x": 24,
+      "y": 124,
+      "width": 55,
+      "height": 22
+    },
+    {
+      "kind": "output",
+      "id": "o:sum",
+      "port": "sum",
+      "bits": [5],
+      "x": 403,
+      "y": 147,
+      "width": 55,
+      "height": 22
+    },
+    {
+      "kind": "output",
+      "id": "o:cout",
+      "port": "cout",
+      "bits": [6],
+      "x": 403,
+      "y": 82,
+      "width": 62,
+      "height": 22
+    },
+    {
+      "kind": "cell",
+      "id": "c:$auto$simplemap.cc:106:simplemap_bitop$1",
+      "cell": "$auto$simplemap.cc:106:simplemap_bitop$1",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 219,
+      "y": 143,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$auto$simplemap.cc:106:simplemap_bitop$2",
+      "cell": "$auto$simplemap.cc:106:simplemap_bitop$2",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 219,
+      "y": 27,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$auto$simplemap.cc:106:simplemap_bitop$3",
+      "cell": "$auto$simplemap.cc:106:simplemap_bitop$3",
+      "type": "$_XOR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 127,
+      "y": 64,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$auto$simplemap.cc:106:simplemap_bitop$4",
+      "cell": "$auto$simplemap.cc:106:simplemap_bitop$4",
+      "type": "$_AND_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 219,
+      "y": 85,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "kind": "cell",
+      "id": "c:$auto$simplemap.cc:106:simplemap_bitop$5",
+      "cell": "$auto$simplemap.cc:106:simplemap_bitop$5",
+      "type": "$_OR_",
+      "geom": {
+        "width": 44,
+        "height": 30,
+        "pins": {
+          "A": { "x": 0, "y": 8, "side": "WEST" },
+          "B": { "x": 0, "y": 22, "side": "WEST" },
+          "Y": { "x": 44, "y": 15, "side": "EAST" }
+        }
+      },
+      "x": 311,
+      "y": 78,
+      "width": 44,
+      "height": 30
+    }
+  ],
+  "boxes": [],
+  "edges": [
+    { "id": "e:0", "bit": 5, "d": "M263,158L403,158", "junctions": [] },
+    { "id": "e:1", "bit": 6, "d": "M355,93L403,93", "junctions": [] },
+    { "id": "e:2", "bit": 7, "d": "M171,79L197,79L197,151L219,151", "junctions": [] },
+    { "id": "e:3", "bit": 4, "d": "M79,135L187,135L187,165L219,165", "junctions": [] },
+    { "id": "e:4", "bit": 2, "d": "M79,35L219,35", "junctions": [] },
+    { "id": "e:5", "bit": 3, "d": "M79,85L95,85L95,49L219,49", "junctions": [{ "x": 95, "y": 85 }] },
+    { "id": "e:6", "bit": 2, "d": "M79,35L105,35L105,72L127,72", "junctions": [{ "x": 105, "y": 35 }] },
+    { "id": "e:7", "bit": 3, "d": "M79,85L95,85L95,86L127,86", "junctions": [] },
+    { "id": "e:8", "bit": 4, "d": "M79,135L187,135L187,93L219,93", "junctions": [{ "x": 187, "y": 135 }] },
+    { "id": "e:9", "bit": 7, "d": "M171,79L197,79L197,107L219,107", "junctions": [{ "x": 197, "y": 107 }] },
+    { "id": "e:10", "bit": 8, "d": "M263,42L279,42L279,86L311,86", "junctions": [] },
+    { "id": "e:11", "bit": 9, "d": "M263,100L311,100", "junctions": [] }
+  ],
+  "labels": []
+}

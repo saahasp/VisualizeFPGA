@@ -1,6 +1,6 @@
 // FSM-D block diagram: the analysis netlist's non-$fsm cells as word-level blocks, one "Controller" block
 // per FSM, top-level ports and constants; wires are word-level (one edge per contiguous source slice).
-import ELK from 'elkjs/lib/elk.bundled.js'
+import { getElk } from '../render/elk.ts'
 import type { ElkNode } from 'elkjs/lib/elk-api.js'
 import type { Bit, DesignAnalysis, YosysCell } from '../../shared/types.ts'
 import { inputLabels, outputLabels, vectorName } from './conditions.ts'
@@ -368,8 +368,6 @@ export interface DatapathLayout {
   edges: PlacedEdge[]
 }
 
-const elk = new ELK()
-
 export async function layoutDatapath(dp: Datapath): Promise<DatapathLayout> {
   const root: ElkNode = {
     id: 'root',
@@ -411,7 +409,7 @@ export async function layoutDatapath(dp: Datapath): Promise<DatapathLayout> {
       targets: [`${e.to.block}#${e.to.pin}`],
     })),
   }
-  const out = await elk.layout(root)
+  const out = await (await getElk()).layout(root)
   const pos = new Map((out.children ?? []).map((c) => [c.id, c]))
   const byId = new Map((out.edges ?? []).map((e) => [e.id, e]))
   return {

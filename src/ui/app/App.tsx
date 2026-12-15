@@ -4,11 +4,14 @@ import { EXAMPLES } from '../../shared/examples.ts'
 import { lutInitToVerilog } from '../../shared/ice40.ts'
 import type { SvFrontend } from '../../shared/yosys.ts'
 import type {
+  AnalysisResult,
   BitId,
   DesignAnalysis,
+  EngineTool,
   HierarchyNode,
   Logic,
   PlacedDesign,
+  PnrResult,
   RenderEvent,
   Simulator,
   SynthError,
@@ -25,14 +28,19 @@ import {
   createTraceRecorder,
   createIce40Simulator,
   createSimulator,
+  hasPreload,
   placeAndRoute,
+  preload,
   setPnrProgress,
   setSynthProgress,
   synthesize,
 } from './engine.ts'
+import { planFlows, type FlowRequest } from './flows.ts'
 import { bitsToNumber, bitsToString, toggleBit } from './logic.ts'
 import { cellLines, instanceLines, pickHierarchy, validCollapsed } from './sourceLink.ts'
+import { loadExampleLayout } from '../render/exampleLayouts.ts'
 import { findInstance, instanceTitle } from '../render/hierarchy.ts'
+import { seedLayout } from '../render/layout.ts'
 import {
   decodeShareHash,
   encodeShareHash,
@@ -66,6 +74,8 @@ interface Chip {
 interface FlowInfo {
   frontend?: SvFrontend
   warnings: SynthError[]
+  /** Shown from bundled example results (Phase 7), no tool ran. */
+  precomputed?: boolean
 }
 
 type PnrState =
@@ -82,10 +92,21 @@ type AnalysisState =
 
 type ViewName = ShareView
 
-/** What to synthesize with: the parser setting and (from a share link) an explicit top module. */
-interface FlowRequest {
-  frontend: ShareFrontend
-  top?: string
+/** Download state of an engine tool, for the status indicator (Phase 7). */
+type ToolStatus =
+  { state: 'idle' } | { state: 'downloading'; pct: number } | { state: 'ready' } | { state: 'failed' }
+
+const TOOL_LABEL: Record<EngineTool, string> = { yosys: 'Synthesizer', nextpnr: 'FPGA tools' }
+const TOOL_SIZE: Record<EngineTool, string> = { yosys: '~18 MB', nextpnr: '~6 MB' }
+
+/** Run `fn` when the browser is idle (after the first paint). */
+function whenIdle(fn: () => void): () => void {
+  if (typeof requestIdleCallback === 'function') {
+    const h = requestIdleCallback(fn, { timeout: 3000 })
+    return () => cancelIdleCallback(h)
+  }
+  const t = setTimeout(fn, 300)
+  return () => clearTimeout(t)
 }
 
 const FRONTEND_KEY = 'fpga-visualizer.frontend'
@@ -114,9 +135,10 @@ function saveFrontend(f: ShareFrontend) {
   }
 }
 
-const info = (r: { frontend?: SvFrontend; warnings?: SynthError[] }): FlowInfo => ({
+const info = (r: { frontend?: SvFrontend; warnings?: SynthError[]; precomputed?: boolean }): FlowInfo => ({
   frontend: r.frontend,
   warnings: r.warnings ?? [],
+  precomputed: r.precomputed,
 })
 
 /** Replace the URL hash without triggering hashchange. */
@@ -216,6 +238,19 @@ export function App() {
   const [waveOpen, setWaveOpen] = useState(true)
   const [waveHeight, setWaveHeight] = useState(220)
 
+  const [tools, setTools] = useState<Record<EngineTool, ToolStatus>>({
+    yosys: { state: 'idle' },
+    nextpnr: { state: 'idle' },
+  })
+  const markReady = useCallback(
+    (t: EngineTool) => setTools((s) => (s[t].state === 'ready' ? s : { ...s, [t]: { state: 'ready' } })),
+    [],
+  )
+  /** Download progress from the engine (real runs and preloads report to the same callbacks). */
+  const toolProgress = useCallback((t: EngineTool, pct: number) => {
+    setTools((s) => (s[t].state === 'ready' ? s : { ...s, [t]: { state: 'downloading', pct } }))
+  }, [])
+
   const simRef = useRef<Simulator | null>(null)
   const iceRef = useRef<Simulator | null>(null)
   /** Actions since the gate sim was created, while the iCE40 sim isn't ready yet. */
@@ -250,11 +285,12 @@ export function App() {
 
   /** Place & route after a successful synthesis; the iCE40 sim then catches up on any user actions. */
   const runPnr = useCallback(
-    async (src: string, top: string, frontend: ShareFrontend, id: number) => {
+    async (src: string, top: string, frontend: ShareFrontend, id: number, pre?: PnrResult) => {
       setPnr({ status: 'running' })
       try {
-        const r = await placeAndRoute(src, top, { frontend })
+        const r = pre ?? (await placeAndRoute(src, top, { frontend }))
         if (id !== requestId.current) return
+        if (!pre) markReady('nextpnr')
         setLog((l) => `${l}\n\n===== iCE40 place & route =====\n${r.log}`)
         if (!r.ok) {
           setPnr({
@@ -274,26 +310,30 @@ export function App() {
         if (id === requestId.current) setPnr({ status: 'failed', errors: [{ message: errorMessage(e) }] })
       }
     },
-    [refresh],
+    [refresh, markReady],
   )
 
   /** Word-level FSM-D analysis after a successful synthesis; failures only affect the FSM-D tab. */
-  const runAnalysis = useCallback(async (src: string, top: string, frontend: ShareFrontend, id: number) => {
-    setAnalysis({ status: 'running' })
-    try {
-      const r = await analyzeDesign(src, top, { frontend })
-      if (id !== requestId.current) return
-      setLog((l) => `${l}\n\n===== FSM-D analysis =====\n${r.log}`)
-      if (r.ok) setAnalysis({ status: 'ok', analysis: r.analysis, ...info(r) })
-      else
-        setAnalysis({
-          status: 'failed',
-          errors: r.errors.length ? r.errors : [{ message: 'FSM-D analysis failed' }],
-        })
-    } catch (e) {
-      if (id === requestId.current) setAnalysis({ status: 'failed', errors: [{ message: errorMessage(e) }] })
-    }
-  }, [])
+  const runAnalysis = useCallback(
+    async (src: string, top: string, frontend: ShareFrontend, id: number, pre?: AnalysisResult) => {
+      setAnalysis({ status: 'running' })
+      try {
+        const r = pre ?? (await analyzeDesign(src, top, { frontend }))
+        if (id !== requestId.current) return
+        setLog((l) => `${l}\n\n===== FSM-D analysis =====\n${r.log}`)
+        if (r.ok) setAnalysis({ status: 'ok', analysis: r.analysis, ...info(r) })
+        else
+          setAnalysis({
+            status: 'failed',
+            errors: r.errors.length ? r.errors : [{ message: 'FSM-D analysis failed' }],
+          })
+      } catch (e) {
+        if (id === requestId.current)
+          setAnalysis({ status: 'failed', errors: [{ message: errorMessage(e) }] })
+      }
+    },
+    [],
+  )
 
   const runSynth = useCallback(
     async (src: string, req: FlowRequest) => {
@@ -302,8 +342,12 @@ export function App() {
       setRunning(false)
       setPnr((p) => (p.status === 'failed' ? { status: 'idle' } : p))
       try {
-        const r = await synthesize(src, req.top, { frontend: req.frontend })
+        // Unedited example with default options: bundled results, no WASM needed (Phase 7).
+        const plan = planFlows(src, req)
+        const pre = plan.kind === 'precomputed' ? plan.results : undefined
+        const r = pre ? pre.synth : await synthesize(src, req.top, { frontend: req.frontend })
         if (id !== requestId.current) return
+        if (!pre) markReady('yosys')
         setLog(r.log)
         setSynthInfo(r.ok ? info(r) : { warnings: [] })
         if (!r.ok) {
@@ -333,21 +377,24 @@ export function App() {
         setSelectedInst(null)
         setCursorLine(null)
         const hierarchy = pickHierarchy(r, src)
+        // Bundled example: its stored gate layout too, so the first paint needs no ELK download.
+        const stored = pre ? loadExampleLayout(r.top) : undefined
+        if (stored) seedLayout(r.netlist.modules[r.top], { hierarchy }, stored)
         const wanted = pendingCollapsed.current
         pendingCollapsed.current = null
         setCollapsed((prev) => validCollapsed(hierarchy, wanted ?? prev))
         setDesign({ netlist: r.netlist, top: r.top, sim, source: src, hierarchy })
         setChip(null)
         refresh({ sample: true })
-        void runPnr(src, r.top, req.frontend, id)
-        void runAnalysis(src, r.top, req.frontend, id)
+        void runPnr(src, r.top, req.frontend, id, pre?.pnr)
+        void runAnalysis(src, r.top, req.frontend, id, pre?.analysis)
       } catch (e) {
         if (id === requestId.current) setErrors([{ message: `Synthesis crashed: ${errorMessage(e)}` }])
       } finally {
         if (id === requestId.current) setBusy(false)
       }
     },
-    [refresh, runPnr, runAnalysis],
+    [refresh, runPnr, runAnalysis, markReady],
   )
 
   const flow: FlowRequest = { frontend, top: linkTop }
@@ -357,7 +404,7 @@ export function App() {
     latest.current = { source, runSynth, flow }
   })
 
-  // Show the one-time ~85 MB Yosys download (cached by the browser afterwards).
+  // Show the one-time ~18 MB Yosys download (cached by the browser afterwards).
   useEffect(() => {
     let last = -1
     setSynthProgress((done, total) => {
@@ -365,9 +412,10 @@ export function App() {
       if (pct === last) return
       last = pct
       setDownloadPct(pct >= 100 ? null : pct)
+      toolProgress('yosys', pct)
     })
     return () => setSynthProgress(undefined)
-  }, [])
+  }, [toolProgress])
 
   // First-time nextpnr chip-database download.
   useEffect(() => {
@@ -377,9 +425,44 @@ export function App() {
       if (pct === last) return
       last = pct
       setPnrDownloadPct(pct >= 100 ? null : pct)
+      toolProgress('nextpnr', pct)
     })
     return () => setPnrProgress(undefined)
-  }, [])
+  }, [toolProgress])
+
+  /** Preload a tool once in the background (no-op until the engine provides preload). */
+  const preloaded = useRef(new Set<EngineTool>())
+  const warmUp = useCallback(
+    async (t: EngineTool): Promise<boolean> => {
+      if (preloaded.current.has(t)) return true
+      preloaded.current.add(t)
+      if (hasPreload)
+        setTools((s) => (s[t].state === 'idle' ? { ...s, [t]: { state: 'downloading', pct: 0 } } : s))
+      const ok = await preload(t)
+      if (!hasPreload) return ok
+      if (ok) markReady(t)
+      else {
+        preloaded.current.delete(t) // the next real run (or visit to the view) retries
+        setTools((s) => (s[t].state === 'ready' ? s : { ...s, [t]: { state: 'failed' } }))
+      }
+      return ok
+    },
+    [markReady],
+  )
+
+  // After the first paint: warm up Yosys, then (when idle again) nextpnr.
+  useEffect(() => {
+    let cancelNext = () => {}
+    const cancel = whenIdle(() => {
+      void warmUp('yosys').then((ok) => {
+        if (ok) cancelNext = whenIdle(() => void warmUp('nextpnr'))
+      })
+    })
+    return () => {
+      cancel()
+      cancelNext()
+    }
+  }, [warmUp])
 
   // Load the design from the URL hash on startup and on hashchange (share links, SPEC Phase 5).
   useEffect(() => {
@@ -639,16 +722,48 @@ export function App() {
     ]
     const lines = flows
       .filter(([, f]) => f?.frontend)
-      .map(([n, f]) => `${n}: ${USED_LABEL[f!.frontend!]}${f!.warnings.length ? ' (fallback)' : ''}`)
+      .map(
+        ([n, f]) =>
+          `${n}: ${USED_LABEL[f!.frontend!]}${f!.warnings.length ? ' (fallback)' : ''}${
+            f!.precomputed ? ' (precomputed example)' : ''
+          }`,
+      )
     const fallback = flows.some(([, f]) => f && f.warnings.length > 0)
     const fe = synthInfo.frontend
     if (!fe) return null // latest synthesis failed: the diagram is stale, don't claim it parsed
     return {
       text: USED_LABEL[fe],
       fallback,
-      title: `Parsed by\n${lines.join('\n')}${fallback ? '\nThe preferred parser failed; see the warnings.' : ''}`,
+      title:
+        `Parsed by\n${lines.join('\n')}${fallback ? '\nThe preferred parser failed; see the warnings.' : ''}` +
+        (synthInfo.precomputed
+          ? '\nPrecomputed example: shown from bundled results. Edit the code or change the parser to run Yosys.'
+          : ''),
     }
   })()
+
+  // Opening the FPGA view for a design without bundled results: make sure nextpnr is on its way.
+  const pnrPrecomputed = pnr.status === 'ok' && !!pnr.precomputed
+  const openFpga = () => {
+    setView('fpga')
+    if (design && !pnrPrecomputed) void warmUp('nextpnr')
+  }
+
+  /** Small non-blocking status: "Synthesizer: downloading 42%" → "ready". */
+  const toolStatus = (['yosys', 'nextpnr'] as const)
+    .filter((t) => tools[t].state !== 'idle' && !(t === 'nextpnr' && tools.yosys.state !== 'ready'))
+    .map((t) => {
+      const st = tools[t]
+      const text =
+        st.state === 'downloading'
+          ? st.pct >= 100
+            ? 'starting…'
+            : `downloading ${st.pct}%`
+          : st.state === 'ready'
+            ? 'ready'
+            : 'download failed (retries on next run)'
+      return { t, state: st.state, text: `${TOOL_LABEL[t]}: ${text}` }
+    })
   const fsms = analysis.status === 'ok' ? analysis.analysis.fsms : undefined
   const hasClock = !!sim?.ports.some((p) => p.isClock)
   const inputs = sim?.ports.filter((p) => p.direction !== 'output') ?? []
@@ -798,7 +913,7 @@ export function App() {
             role="tab"
             aria-selected={view === 'fpga'}
             className={view === 'fpga' ? 'on' : ''}
-            onClick={() => setView('fpga')}
+            onClick={openFpga}
             title={pnr.status === 'failed' ? 'Place & route failed' : 'Design placed on an iCE40-HX1K'}
           >
             FPGA
@@ -855,6 +970,16 @@ export function App() {
         >
           Reset
         </button>
+        <span
+          className="tool-status"
+          title={`One-time downloads, cached afterwards: synthesizer ${TOOL_SIZE.yosys}, FPGA tools ${TOOL_SIZE.nextpnr} more.`}
+        >
+          {toolStatus.map((x) => (
+            <span key={x.t} className={`tool tool-${x.state}`}>
+              {x.text}
+            </span>
+          ))}
+        </span>
         <span className="cycle">
           cycle <b>{snap.cycle}</b>
         </span>
@@ -945,7 +1070,9 @@ export function App() {
               <div className="placeholder">
                 {downloadPct !== null ? (
                   <div className="download">
-                    <div>Downloading Yosys synthesizer (one time, ~85 MB)… {downloadPct}%</div>
+                    <div>
+                      Downloading the Yosys synthesizer (one time, {TOOL_SIZE.yosys})… {downloadPct}%
+                    </div>
                     <div className="download-bar">
                       <div style={{ width: `${downloadPct}%` }} />
                     </div>
@@ -971,7 +1098,10 @@ export function App() {
                 {pnr.status === 'running' ? (
                   pnrDownloadPct !== null ? (
                     <div className="download">
-                      <div>Downloading the iCE40-HX1K chip database (one time)… {pnrDownloadPct}%</div>
+                      <div>
+                        Downloading the FPGA tools and iCE40-HX1K chip database (one time, {TOOL_SIZE.nextpnr}
+                        )… {pnrDownloadPct}%
+                      </div>
                       <div className="download-bar">
                         <div style={{ width: `${pnrDownloadPct}%` }} />
                       </div>
