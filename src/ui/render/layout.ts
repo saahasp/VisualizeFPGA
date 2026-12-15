@@ -1,6 +1,6 @@
 // Runs ELK on the converted graph and flattens the result into something cheap to draw.
 // Layout depends only on the netlist module object and is cached per object.
-import { getElk } from './elk.ts'
+import { ElkRunner, LayoutCancelled } from './elk.ts'
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js'
 import type { Bit, HierarchyNode, YosysModule } from '../../shared/types.ts'
 import { netlistToElk, type BoxMeta, type HierarchyOptions, type NodeMeta } from './graph.ts'
@@ -46,9 +46,26 @@ function edgePath(e: ElkExtendedEdge): { d: string; start?: { x: number; y: numb
   return { d, start }
 }
 
+/** The gate view's worker: one layout at a time, a new one cancels the running one (Phase 8). */
+const gates = new ElkRunner()
+/** Removes the running layout's cache entry (so a cancelled layout is never handed out again). */
+let uncache: (() => void) | undefined
+
+/** Stop the running gate layout, if any (its promise rejects with LayoutCancelled). */
+export function cancelLayout(): void {
+  uncache?.()
+  uncache = undefined
+  gates.cancel()
+}
+
+export { LayoutCancelled }
+
 export async function computeLayout(mod: YosysModule, opts: HierarchyOptions = {}): Promise<Layout> {
+  const t0 = performance.now()
   const conv = netlistToElk(mod, opts)
-  const out: ElkNode = await (await getElk()).layout(conv.graph)
+  const out: ElkNode = await gates.layout(conv.graph)
+  // Visible in the browser's performance timeline (and used to measure Phase 8 targets).
+  performance.measure?.(`gate layout (${conv.nodes.size} nodes)`, { start: t0 })
 
   // Coordinates are absolute: flat graphs have no nesting, hierarchical ones use elk.json.shapeCoords ROOT.
   const nodes: PlacedNode[] = []
@@ -108,7 +125,9 @@ function slot(mod: YosysModule, opts: HierarchyOptions) {
     get: () => map.get(key),
     set: (p: Promise<Layout>) => {
       map.set(key, p)
-      p.catch(() => map.delete(key))
+      const drop = () => map.get(key) === p && map.delete(key)
+      p.catch(drop)
+      return drop
     },
     effective,
   }
@@ -117,9 +136,18 @@ function slot(mod: YosysModule, opts: HierarchyOptions) {
 export function layoutModule(mod: YosysModule, opts: HierarchyOptions = {}): Promise<Layout> {
   const s = slot(mod, opts)
   let p = s.get()
-  if (!p) s.set((p = computeLayout(mod, s.effective)))
+  if (!p) {
+    cancelLayout()
+    const drop = s.set((p = computeLayout(mod, s.effective)))
+    uncache = drop
+    const done = () => uncache === drop && (uncache = undefined)
+    p.then(done, done)
+  }
   return p
 }
+
+/** True while a gate layout is running in the worker. */
+export const layoutRunning = (): boolean => gates.busy
 
 /**
  * Phase 7: use a layout made earlier (a precomputed example layout) for this module/collapse state, so
