@@ -8,7 +8,9 @@ Read `SPEC.md` and `src/shared/types.ts` before writing code.
 - `npm test` — Vitest, run once (`npm run test:watch` to watch)
 - `npm run build` — typecheck (`tsc -b`) + production build
 - `npm run lint` — oxlint · `npm run format` — prettier
-- `npm run fixtures` — regenerate `tests/fixtures/**` from `examples/*.sv` (lead only)
+- `npm run fixtures` — regenerate `tests/fixtures/**` from `examples/*.sv` (lead only). Then run
+  `UPDATE_LAYOUTS=1 npx vitest run src/ui/render/exampleLayouts.test.ts` to rewrite the precomputed example
+  layouts (`src/ui/render/precomputed/`, generated, Prettier-ignored); the normal test run fails if they are stale.
 - `npm run chipdb` — build `public/nextpnr/ice40-1k.tar` (runs automatically before dev/build/test)
 
 ## Folder ownership

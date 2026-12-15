@@ -448,3 +448,24 @@ editor lines. No change to the iCE40 or FSM-D flows.
   warning is kept). The generator also checks that the engine's cell count matches the fixture.
 - Fixture generation is deterministic (regenerating changes nothing).
 - `tsconfig.node.json` gains the `DOM` lib (WebAssembly types for the engine cores used by the generator).
+
+### Integration notes (Phase 7)
+
+- Engine: `preload` (`src/engine/synth/index.ts`) loads a tool in the worker without running a design; a
+  failed preload is reported and retried by the next real run.
+- UI: unedited examples with default options are shown from `precomputedResults` (badge tooltip says
+  "precomputed example"); editing, a link with other source, or a non-Auto parser switches to real runs, and
+  going back to Auto on an unedited example returns to the precomputed results. Status line
+  "Synthesizer: downloading N% / ready / download failed (retries on next run)". Yosys preloads at idle.
+- Extra (Engineer B): ELK is lazy-loaded, and each example's gate layout is precomputed in
+  `src/ui/render/precomputed/<name>.json` (generated; Prettier-ignored; stale-checked by
+  `exampleLayouts.test.ts`, rewritten with `UPDATE_LAYOUTS=1`). Main JS: 600 → 155 KB gzip.
+- Verified in a Pages-style production preview:
+  - With Yosys, nextpnr and the chip database deliberately broken in Cache Storage, gcd showed its circuit
+    at 71 ms, computed gcd(12,8) = 4, and the FPGA view (37 LCs) and FSM-D (IDLE/CALC/DONE) worked. So an
+    example needs no WASM at all.
+  - Cold cache: circuit at 61 ms; Yosys downloaded and compiled in the background, ready at 1.5 s
+    (local server; on the real site, add ~18 MB of download).
+  - Parser → slang: real run in 221 ms; back to Auto: precomputed again. An edited counter (count += 3)
+    from a `#v1` link runs for real (12 after 4 steps).
+- Verified in dev: instant example, preload to ready, a real XNOR design from a link; no console errors.
