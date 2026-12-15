@@ -19,7 +19,7 @@ The items below are in rough priority order. Each one keeps the Yosys JSON netli
   on the physical view are live too.
 - Risks: nextpnr WASM size and runtime, and drawing routing on large designs (use canvas and level of detail).
 
-## 2. FSM-D view (FSM + datapath) — Phase 4, in progress together with the waveform viewer (§5)
+## 2. FSM-D view (FSM + datapath) — Phase 4 done, together with the waveform viewer (§5)
 
 Show a design the way it is taught: a **controller** (finite state machine) driving a **datapath**
 (registers, adders, muxes), plus the FSM's **state transition diagram**, all live during simulation.
@@ -67,7 +67,7 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
   be collapsed or expanded. ELK supports nested (compound) nodes. The simulator still runs on a flattened copy;
   the two are linked by `hdlname`/`src` attributes.
 
-## 5. Waveform viewer
+## 5. Waveform viewer — basic viewer done in Phase 4 (time travel / snapshots still open)
 
 - Record the values of chosen signals at every `step()` and show them as a timing diagram under the circuit.
   Export to VCD. Click a time to jump the circuit view to that cycle (keep snapshots of past states).

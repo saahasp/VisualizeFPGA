@@ -276,3 +276,13 @@ analysis + values ──► <FsmdView/>   (src/ui/fsmd)        trace + fsms ─�
   `previousValues`. Find the arc to animate by matching (previous state, current state) and the inputs.
 - The recorder samples after **every** action (setInput, step, reset), so input changes between clock
   edges appear. The x-axis is the sample index, labeled with the cycle.
+
+### Integration notes (Phase 4)
+
+- `analyzeDesign` runs in the shared engine worker (request kind `analysis`); the UI runs it after every
+  successful synthesize, alongside place & route. Errors are tagged `[FSM-D]` and never block other views.
+- FSM semantics are tested against simulation (`src/engine/analysis/fsmSemantics.test.ts`): 1000 random
+  actions per FSM example; internal status bits (e.g. gcd's `$eq`) are evaluated from their word-level
+  driver cells; every next state is predicted, none undecidable, and every arc is exercised.
+- The recorder samples after every action; the waveform shows ports first, then named wires (`a`, `b`,
+  `state` with enum names). Verified in dev and production builds on all seven examples.
