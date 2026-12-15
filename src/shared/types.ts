@@ -295,6 +295,8 @@ export interface PlacedDesign {
    * reordered). Use this, not Object.keys(netlist.modules.top.ports), wherever order matters.
    */
   portOrder: string[]
+  /** Phase 10: nextpnr's timing report (src/shared/timing.ts). Absent on old fixtures only. */
+  timing?: TimingReport
 }
 
 export type PnrResult =
@@ -535,3 +537,84 @@ export type RunTestbenchFn = (text: string, sim: Simulator, recorder: TraceRecor
 
 /** Safety limit for one testbench run. */
 export const MAX_TB_CYCLES = 100_000
+
+// ---------------------------------------------------------------------------
+// Phase 10: timing. See SPEC.md §Phase 10 and src/shared/timing.ts.
+// ---------------------------------------------------------------------------
+
+/** Where a timing path starts and ends: a register (clocked) or a top-level port. */
+export type PathKind = 'reg-to-reg' | 'in-to-reg' | 'reg-to-out' | 'in-to-out'
+
+/** One end of a step in nextpnr's report: a placed cell (PlacedCell.name), its port, its tile. */
+export interface TimingPin {
+  cell: string
+  port: string
+  /** Tile (x, y), as in PlacedCell.bel. */
+  loc: [number, number]
+}
+
+/** One step of a real (placed and routed) path, from nextpnr's --report. */
+export interface TimingStep {
+  /** 'source' = from an input pin; 'clk-to-q' = register output; 'setup' = register input requirement. */
+  type: 'source' | 'clk-to-q' | 'logic' | 'routing' | 'setup'
+  delayNs: number
+  from: TimingPin
+  to: TimingPin
+  /** Routing steps: the net (PlacedNet.name). */
+  net?: string
+  /** Lines in the user's design this step comes from (routing steps only; may be empty). */
+  lines: number[]
+}
+
+export interface TimingPath {
+  kind: PathKind
+  /** The user's clock port (e.g. "clk") for paths that start or end at a register; null for in-to-out. */
+  clock: string | null
+  /** Sum of the step delays. For reg-to-reg this is the clock period limit (fmax = 1000 / delayNs). */
+  delayNs: number
+  steps: TimingStep[]
+  /** Union of the steps' lines, sorted. */
+  lines: number[]
+}
+
+export interface ClockTiming {
+  /** The user's clock port, e.g. "clk". */
+  port: string
+  /** nextpnr's clock net name, e.g. "clk$SB_IO_IN_$glb_clk". */
+  net: string
+  fmaxMHz: number
+  /** What nextpnr checked against (its default, 12 MHz = the iCEstick oscillator). */
+  constraintMHz: number
+}
+
+/** nextpnr's timing analysis of a placed design. */
+export interface TimingReport {
+  clocks: ClockTiming[]
+  /** The worst path of each kind nextpnr reports, slowest first. */
+  paths: TimingPath[]
+}
+
+/** A combinational path in the gate-level netlist, counted in gates (unit delay per gate). */
+export interface GatePath {
+  kind: PathKind
+  /** Gate cells along the path, start to end. Registers are not included. depth = cells.length (>= 1). */
+  cells: string[]
+  /** Nets along the path: bits[0] = the start net, bits[i + 1] = output of cells[i]. */
+  bits: BitId[]
+  /** Start: an input port bit or a register (its cell name); end: an output port bit or a register. */
+  from: { port: string; bit: number } | { cell: string }
+  to: { port: string; bit: number } | { cell: string }
+  /** Union of the cells' source lines (srcLines of each cell's `src`), sorted. */
+  lines: number[]
+}
+
+export interface GateDepthReport {
+  /** The deepest path of each kind present (at most 4), deepest first; ties broken deterministically. */
+  paths: GatePath[]
+}
+
+/**
+ * Logic depth of a gate-level design (SynthResult.netlist, module `top`). Pure and synchronous; must stay
+ * fast on big designs (linear in netlist size). Never throws on a valid netlist.
+ */
+export type AnalyzeGateDepthFn = (netlist: YosysNetlist, top: string) => GateDepthReport

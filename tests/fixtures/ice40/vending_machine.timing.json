@@ -1,0 +1,398 @@
+{
+ "critical_paths": [
+  {
+   "from": "posedge clk$SB_IO_IN_$glb_clk",
+   "path": [
+    {
+     "delay": 0.5400000214576721,
+     "from": {
+      "cell": "state_SB_DFFESR_Q_2_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "to": {
+      "cell": "state_SB_DFFESR_Q_2_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "type": "clk-to-q"
+    },
+    {
+     "delay": 0.5879999995231628,
+     "from": {
+      "cell": "state_SB_DFFESR_Q_2_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "net": "state[0]",
+     "sources": [
+      "design.sv:12.13"
+     ],
+     "to": {
+      "cell": "nickel_SB_LUT4_I1_I3_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "I1"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.39899998903274536,
+     "from": {
+      "cell": "nickel_SB_LUT4_I1_I3_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "I1"
+     },
+     "to": {
+      "cell": "nickel_SB_LUT4_I1_I3_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 0.5879999995231628,
+     "from": {
+      "cell": "nickel_SB_LUT4_I1_I3_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "net": "nickel_SB_LUT4_I1_I3[3]",
+     "sources": [
+      "/share/ice40/cells_map.v:6.21-6.22"
+     ],
+     "to": {
+      "cell": "nickel_SB_LUT4_I1_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "I3"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.3149999976158142,
+     "from": {
+      "cell": "nickel_SB_LUT4_I1_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "I3"
+     },
+     "to": {
+      "cell": "nickel_SB_LUT4_I1_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 0.9319999814033508,
+     "from": {
+      "cell": "nickel_SB_LUT4_I1_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "net": "nickel_SB_LUT4_I1_O",
+     "sources": [],
+     "to": {
+      "cell": "state_SB_DFFESR_Q_1_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "CEN"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.10000000149011612,
+     "from": {
+      "cell": "state_SB_DFFESR_Q_1_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "CEN"
+     },
+     "to": {
+      "cell": "state_SB_DFFESR_Q_1_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "CEN"
+     },
+     "type": "setup"
+    }
+   ],
+   "to": "posedge clk$SB_IO_IN_$glb_clk"
+  },
+  {
+   "from": "<async>",
+   "path": [
+    {
+     "delay": 0,
+     "from": {
+      "cell": "rst$sb_io",
+      "loc": [
+       0,
+       12
+      ],
+      "port": "D_IN_0"
+     },
+     "to": {
+      "cell": "rst$sb_io",
+      "loc": [
+       0,
+       12
+      ],
+      "port": "D_IN_0"
+     },
+     "type": "source"
+    },
+    {
+     "delay": 0.5879999995231628,
+     "from": {
+      "cell": "rst$sb_io",
+      "loc": [
+       0,
+       12
+      ],
+      "port": "D_IN_0"
+     },
+     "net": "rst$SB_IO_IN",
+     "sources": [
+      "design.sv:5.18"
+     ],
+     "to": {
+      "cell": "nickel_SB_LUT4_I1_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "I0"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.4480000138282776,
+     "from": {
+      "cell": "nickel_SB_LUT4_I1_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "I0"
+     },
+     "to": {
+      "cell": "nickel_SB_LUT4_I1_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 0.9319999814033508,
+     "from": {
+      "cell": "nickel_SB_LUT4_I1_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "net": "nickel_SB_LUT4_I1_O",
+     "sources": [],
+     "to": {
+      "cell": "state_SB_DFFESR_Q_1_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "CEN"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.10000000149011612,
+     "from": {
+      "cell": "state_SB_DFFESR_Q_1_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "CEN"
+     },
+     "to": {
+      "cell": "state_SB_DFFESR_Q_1_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "CEN"
+     },
+     "type": "setup"
+    }
+   ],
+   "to": "posedge clk$SB_IO_IN_$glb_clk"
+  },
+  {
+   "from": "posedge clk$SB_IO_IN_$glb_clk",
+   "path": [
+    {
+     "delay": 0.5400000214576721,
+     "from": {
+      "cell": "state_SB_DFFESR_Q_2_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "to": {
+      "cell": "state_SB_DFFESR_Q_2_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "type": "clk-to-q"
+    },
+    {
+     "delay": 0.5879999995231628,
+     "from": {
+      "cell": "state_SB_DFFESR_Q_2_D_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       13
+      ],
+      "port": "O"
+     },
+     "net": "state[0]",
+     "sources": [
+      "design.sv:12.13"
+     ],
+     "to": {
+      "cell": "vend_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       14
+      ],
+      "port": "I1"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.39899998903274536,
+     "from": {
+      "cell": "vend_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       14
+      ],
+      "port": "I1"
+     },
+     "to": {
+      "cell": "vend_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       14
+      ],
+      "port": "O"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 0.5879999995231628,
+     "from": {
+      "cell": "vend_SB_LUT4_O_LC",
+      "loc": [
+       1,
+       14
+      ],
+      "port": "O"
+     },
+     "net": "vend$SB_IO_OUT",
+     "sources": [
+      "design.sv:8.18"
+     ],
+     "to": {
+      "cell": "vend$sb_io",
+      "loc": [
+       0,
+       14
+      ],
+      "port": "D_OUT_0"
+     },
+     "type": "routing"
+    }
+   ],
+   "to": "<async>"
+  }
+ ],
+ "fmax": {
+  "clk$SB_IO_IN_$glb_clk": {
+   "achieved": 288.8503723144531,
+   "constraint": 12
+  }
+ },
+ "utilization": {
+  "ICESTORM_LC": {
+   "available": 1280,
+   "used": 9
+  },
+  "ICESTORM_PLL": {
+   "available": 1,
+   "used": 0
+  },
+  "ICESTORM_RAM": {
+   "available": 16,
+   "used": 0
+  },
+  "SB_GB": {
+   "available": 8,
+   "used": 1
+  },
+  "SB_IO": {
+   "available": 96,
+   "used": 6
+  },
+  "SB_WARMBOOT": {
+   "available": 1,
+   "used": 0
+  }
+ }
+}

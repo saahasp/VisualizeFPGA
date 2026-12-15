@@ -85,13 +85,17 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 
 ## Smaller follow-ups
 
-- Lazy-load elkjs (≈1.5 MB of the main bundle) so the first paint is faster.
+- ~~Lazy-load elkjs~~ — Phase 7 (lazy) and Phase 8 (Web Worker).
 - ~~Source-line ↔ gate linking~~ — Phase 6.
 - ~~Keep Vite from copying nextpnr's unused chip-database tars into `dist/`~~ — done (Phase 5 setup).
 - Faster first visit — done (Phase 7, see SPEC.md § Phase 7). Measured and dropped: a service worker (Cache Storage
   already keeps the big files) and lazy-loading elkjs (the first circuit needs it anyway; no long tasks).
 - iCEstick pin constraints (PCF) so ports land on the board's real LEDs/headers in the board view.
 - YoWASP's nextpnr package also downloads its icebram/icemulti/icepack/icepll WASM (~1.2 MB) that we never run.
+  Checked in Phase 10: they are fetched when the package loads, so skipping them means patching the vendor
+  bundle. Not worth the risk yet.
 - Big designs — done (Phase 8): no freezes or crashes up to 3504 gates. See SPEC.md § Phase 8.
 - Testbenches (`.tb` language; SV `initial` blocks need an event-driven simulator we don't have) + time
   travel in the waveform — done (Phase 9, see SPEC.md § Phase 9).
+- Timing: fmax + critical path on the FPGA view, logic depth on the gate view — Phase 10 (SPEC.md § Phase 10).
+- Later ideas: guided lessons (testbenches as automatic grading); iCEstick pins (PCF).

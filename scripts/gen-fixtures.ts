@@ -2,6 +2,7 @@
 //   tests/fixtures/<name>.json               gate-level netlist (buildYosysScript, slang; $scopeinfo removed)
 //   tests/fixtures/hierarchy/<name>.json     module instance tree (buildHierarchy, Phase 6)
 //   tests/fixtures/ice40/<name>.placed.json  nextpnr-ice40 placed netlist (slang)
+//   tests/fixtures/ice40/<name>.timing.json  nextpnr-ice40 --report (Phase 10)
 //   tests/fixtures/analysis/<name>.json      word-level FSM-D analysis (read_verilog, slang fallback)
 //   tests/fixtures/meta.json                 per flow: frontend + warnings from the engine cores (Phase 7)
 // Every netlist gets sortPortsBySource, like the engine does. Usage: npm run fixtures
@@ -14,6 +15,7 @@ import {
   buildIce40YosysScript,
   buildNextpnrArgs,
   ICE40_PLACED_FILE,
+  ICE40_REPORT_FILE,
   ICE40_SYNTH_FILE,
 } from '../src/shared/ice40.ts'
 import { buildHierarchy, SCOPEINFO_CELL, stripMetadataCells } from '../src/shared/hierarchy.ts'
@@ -99,8 +101,10 @@ for (const file of readdirSync('examples').filter((f) => f.endsWith('.sv'))) {
     quiet,
   )) as Files
   const placedJson = JSON.parse(placed[ICE40_PLACED_FILE])
-  const design = parsePlacedDesign(placedJson, top, Object.keys(synJson.modules[top].ports))
+  const reportJson = JSON.parse(placed[ICE40_REPORT_FILE])
+  const design = parsePlacedDesign(placedJson, top, Object.keys(synJson.modules[top].ports), reportJson)
   writeFileSync(`tests/fixtures/ice40/${top}.placed.json`, JSON.stringify(placedJson) + '\n')
+  writeFileSync(`tests/fixtures/ice40/${top}.timing.json`, JSON.stringify(reportJson, null, 1) + '\n')
 
   const ana = await firstOk(['verilog', 'slang'], (f) => yosys(buildAnalysisScript(top, f), source))
   const anaJson = JSON.parse(ana.files[ANALYSIS_FILE])

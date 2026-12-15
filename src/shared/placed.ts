@@ -1,6 +1,7 @@
 // Parse nextpnr-ice40 `--write` JSON into a PlacedDesign. Owned by the lead; pure (no runtime imports
 // besides ./ice40.ts) so the engine worker, tests and fixture script share one implementation.
 import { ICE40_DEVICE, isIce40Cell } from './ice40.ts'
+import { parseTimingReport } from './timing.ts'
 import type {
   Bel,
   Ice40CellType,
@@ -36,11 +37,13 @@ export function parseRouting(routing: string | undefined): RouteSegment[] {
  * Throws on unknown cell types or missing placement (i.e. the input is not a placed HX1K netlist).
  * `portOrder`: declaration order, e.g. Object.keys(synthIce40Netlist.modules[top].ports). Without it, the
  * placed netlist's (arbitrary) order is used.
+ * `report` (Phase 10): nextpnr's `--report` JSON (ICE40_REPORT_FILE), parsed into `timing`.
  */
 export function parsePlacedDesign(
   raw: YosysNetlist<string>,
   top: string,
   portOrder?: string[],
+  report?: unknown,
 ): PlacedDesign {
   const mod = raw.modules.top
   if (!mod) throw new Error('placed netlist has no module "top"')
@@ -57,7 +60,7 @@ export function parsePlacedDesign(
     if (n.bits.length !== 1 || typeof bit !== 'number') continue // nextpnr writes one bit per net
     nets.push({ name, hide_name: n.hide_name, bit, routing: parseRouting(n.attributes.ROUTING) })
   }
-  return {
+  const design: PlacedDesign = {
     device: ICE40_DEVICE.name,
     top,
     netlist: raw as YosysNetlist<Ice40CellType>,
@@ -73,4 +76,6 @@ export function parsePlacedDesign(
       ...Object.keys(mod.ports).filter((p) => !portOrder?.includes(p)),
     ],
   }
+  if (report !== undefined) design.timing = parseTimingReport(report, design.portOrder)
+  return design
 }

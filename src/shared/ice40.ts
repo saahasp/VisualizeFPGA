@@ -17,6 +17,8 @@ export const ICE40_DEVICE = {
 /** VFS file names for the physical flow. */
 export const ICE40_SYNTH_FILE = 'synth_ice40.json'
 export const ICE40_PLACED_FILE = 'placed.json'
+/** Phase 10: nextpnr's timing report (`--report`), parsed by src/shared/timing.ts. Adds < 0.1 s. */
+export const ICE40_REPORT_FILE = 'report.json'
 
 /**
  * Yosys script for the physical flow (reads YOSYS_INPUT_FILE like the gate-level script).
@@ -40,6 +42,8 @@ export function buildNextpnrArgs(seed = 1): string[] {
     ICE40_SYNTH_FILE,
     '--write',
     ICE40_PLACED_FILE,
+    '--report',
+    ICE40_REPORT_FILE,
     '--seed',
     String(seed),
   ]

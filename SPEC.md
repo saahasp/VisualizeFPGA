@@ -577,3 +577,53 @@ Old links without it keep working.
   "expected 4'b0101, got 4'b0100 at cycle 6"; clicking it shows cycle 6 (result 4); Step continued from cycle 6
   and dropped 12 samples; Back to live returns to cycle 13. Dev: edited vending_machine (real slang synth)
   11/11, time travel works, no console errors.
+
+## Phase 10 — timing (how fast can it run?)
+
+Teaches the main limit in FPGA design: the clock can only tick as fast as the slowest path through the
+logic. Two views of the same idea:
+
+- **FPGA (real):** nextpnr already runs static timing analysis. `--report report.json` (now in
+  `buildNextpnrArgs`, adds < 0.1 s) gives fmax per clock and the worst path of each kind, step by step:
+  cell, port, tile, delay (ns), net and **source lines**. Verified (YoWASP nextpnr 0.11, seed 1): gcd
+  154.0 MHz (13 steps, 6.49 ns; 1000 / 6.49 = 154), traffic_light_fsm 323.6 MHz, counter4 447.8 MHz;
+  combinational designs report only an `<async>` → `<async>` path (input → output delay, e.g.
+  ripple_adder4 6.12 ns, sv_alu 7.97 ns) and no fmax. Every cell name in the report is a `PlacedCell.name`.
+  nextpnr prints fmax twice in its log (before and after routing); the JSON has the final one.
+- **Gates (textbook):** logic depth = the longest chain of gates between registers/ports, counted in
+  gates (unit delay). Exact on the gate view and works even when the design does not fit the chip.
+
+The two need not agree: one LUT holds several gates, and wires cost as much as logic on an FPGA. Saying
+so is part of the lesson.
+
+### Contracts (in `src/shared/`)
+
+- `types.ts`: `PathKind`, `TimingPin`, `TimingStep`, `TimingPath`, `ClockTiming`, `TimingReport`,
+  `PlacedDesign.timing?`; `GatePath`, `GateDepthReport`, `AnalyzeGateDepthFn`.
+- `ice40.ts`: `ICE40_REPORT_FILE`, `--report` in `buildNextpnrArgs`.
+- `placed.ts`: `parsePlacedDesign(raw, top, portOrder?, report?)` sets `timing`.
+- `timing.ts` (lead): `parseTimingReport`, `clockPort`, `criticalPath` (slowest reg-to-reg, else slowest),
+  `pathBreakdown` (logic vs routing ns), `chipPathHighlight` (cells + net names to light up).
+- Fixtures: `tests/fixtures/ice40/<name>.timing.json` (raw report); `Example.placed.timing` is filled.
+- Engine wiring (lead stopgap in `pnrCore.ts`): `placeAndRoute` results carry `design.timing`.
+
+### Gate depth rules (`AnalyzeGateDepthFn`, Engineer A, `src/engine/timing/`)
+
+- Graph: gate cells of `netlist.modules[top]`. Starts: input port bits and DFF `Q` outputs; ends: output
+  port bits and DFF `D` (and set/reset) inputs. Each gate on the way counts 1. Constants are not starts.
+- Kinds: in-to-out, in-to-reg, reg-to-reg, reg-to-out (register = any `$_DFF_*` cell). Report the
+  deepest path of each kind that has ≥ 1 gate, deepest first. Ties: break deterministically (e.g. by
+  the end's port/bit or cell name order) so results are stable across runs.
+- Linear time (topological longest path), no recursion that can overflow on 3504-gate designs.
+
+### UI (Engineer B)
+
+- A **Timing** strip/panel: FPGA: "Max clock 154 MHz (critical path 6.49 ns: 3.4 logic + 3.1 routing)",
+  or "Input → output delay 6.12 ns" without a clock; the iCEstick runs at 12 MHz, so show the headroom
+  ("12.8× faster than the board's 12 MHz clock"). Gates: "Deepest logic: N gates (from → to)".
+- **Show critical path** toggle: FPGA view lights up the path's cells and routed wires
+  (`chipPathHighlight`), numbered in order; gate view lights up `GatePath.cells`/`bits` (a collapsed
+  submodule box containing path cells lights up as a whole); the editor marks `lines`.
+- FPGA step list: each step with type, delay bar (logic vs routing colors), net; clicking a step selects
+  its cell/tile. A picker for the other path kinds.
+- P&R failed (doesn't fit): the FPGA part says why; gate depth still shows.

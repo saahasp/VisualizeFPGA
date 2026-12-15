@@ -1,0 +1,345 @@
+{
+ "critical_paths": [
+  {
+   "from": "<async>",
+   "path": [
+    {
+     "delay": 0,
+     "from": {
+      "cell": "b[0]$sb_io",
+      "loc": [
+       13,
+       6
+      ],
+      "port": "D_IN_0"
+     },
+     "to": {
+      "cell": "b[0]$sb_io",
+      "loc": [
+       13,
+       6
+      ],
+      "port": "D_IN_0"
+     },
+     "type": "source"
+    },
+    {
+     "delay": 1.128000020980835,
+     "from": {
+      "cell": "b[0]$sb_io",
+      "loc": [
+       13,
+       6
+      ],
+      "port": "D_IN_0"
+     },
+     "net": "b[0]$SB_IO_IN",
+     "sources": [
+      "/share/ice40/cells_map.v:6.21-6.22"
+     ],
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO$CARRY",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "I3"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.3149999976158142,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO$CARRY",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "I3"
+     },
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO$CARRY",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "O"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 0.5879999995231628,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO$CARRY",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "O"
+     },
+     "net": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_I1",
+     "sources": [],
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO$CARRY",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "I2"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.23100000619888306,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO$CARRY",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "I2"
+     },
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO$CARRY",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "COUT"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 0.2590000033378601,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO$CARRY",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "COUT"
+     },
+     "net": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI",
+     "sources": [
+      "design.sv:33.29-33.50",
+      "/share/ice40/arith_map.v:62.5-70.4",
+      "/share/ice40/cells_map.v:6.21-6.22"
+     ],
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_LC",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "I3"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.3149999976158142,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_LC",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "I3"
+     },
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_LC",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "O"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 0.5879999995231628,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_LC",
+      "loc": [
+       2,
+       6
+      ],
+      "port": "O"
+     },
+     "net": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_O[3]",
+     "sources": [
+      "/share/ice40/cells_map.v:6.21-6.22"
+     ],
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_LC",
+      "loc": [
+       1,
+       6
+      ],
+      "port": "I3"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.3149999976158142,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_LC",
+      "loc": [
+       1,
+       6
+      ],
+      "port": "I3"
+     },
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_LC",
+      "loc": [
+       1,
+       6
+      ],
+      "port": "O"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 0.5879999995231628,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_LC",
+      "loc": [
+       1,
+       6
+      ],
+      "port": "O"
+     },
+     "net": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_O[3]",
+     "sources": [
+      "/share/ice40/cells_map.v:6.21-6.22"
+     ],
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_O_SB_LUT4_O_1_LC",
+      "loc": [
+       1,
+       7
+      ],
+      "port": "I3"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.3149999976158142,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_O_SB_LUT4_O_1_LC",
+      "loc": [
+       1,
+       7
+      ],
+      "port": "I3"
+     },
+     "to": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_O_SB_LUT4_O_1_LC",
+      "loc": [
+       1,
+       7
+      ],
+      "port": "O"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 1.281000018119812,
+     "from": {
+      "cell": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_O_SB_LUT4_O_1_LC",
+      "loc": [
+       1,
+       7
+      ],
+      "port": "O"
+     },
+     "net": "flags_SB_LUT4_O_I2_SB_CARRY_CO_CI_SB_LUT4_I3_O_SB_LUT4_I3_O[2]",
+     "sources": [
+      "/share/ice40/cells_map.v:6.21-6.22"
+     ],
+     "to": {
+      "cell": "flags_SB_LUT4_O_1_LC",
+      "loc": [
+       4,
+       7
+      ],
+      "port": "I2"
+     },
+     "type": "routing"
+    },
+    {
+     "delay": 0.3779999911785126,
+     "from": {
+      "cell": "flags_SB_LUT4_O_1_LC",
+      "loc": [
+       4,
+       7
+      ],
+      "port": "I2"
+     },
+     "to": {
+      "cell": "flags_SB_LUT4_O_1_LC",
+      "loc": [
+       4,
+       7
+      ],
+      "port": "O"
+     },
+     "type": "logic"
+    },
+    {
+     "delay": 1.6679999828338623,
+     "from": {
+      "cell": "flags_SB_LUT4_O_1_LC",
+      "loc": [
+       4,
+       7
+      ],
+      "port": "O"
+     },
+     "net": "flags[2]$SB_IO_OUT",
+     "sources": [
+      "design.sv:47.24"
+     ],
+     "to": {
+      "cell": "flags[2]$sb_io",
+      "loc": [
+       4,
+       17
+      ],
+      "port": "D_OUT_0"
+     },
+     "type": "routing"
+    }
+   ],
+   "to": "<async>"
+  }
+ ],
+ "fmax": {},
+ "utilization": {
+  "ICESTORM_LC": {
+   "available": 1280,
+   "used": 29
+  },
+  "ICESTORM_PLL": {
+   "available": 1,
+   "used": 0
+  },
+  "ICESTORM_RAM": {
+   "available": 16,
+   "used": 0
+  },
+  "SB_GB": {
+   "available": 8,
+   "used": 0
+  },
+  "SB_IO": {
+   "available": 96,
+   "used": 17
+  },
+  "SB_WARMBOOT": {
+   "available": 1,
+   "used": 0
+  }
+ }
+}

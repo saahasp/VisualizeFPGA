@@ -6,6 +6,7 @@ import {
   buildIce40YosysScript,
   buildNextpnrArgs,
   ICE40_PLACED_FILE,
+  ICE40_REPORT_FILE,
   ICE40_SYNTH_FILE,
 } from '../../shared/ice40.ts'
 import { parsePlacedDesign } from '../../shared/placed.ts'
@@ -85,7 +86,15 @@ async function pnrOnce(
     return final({ ok: false, errors: [{ message: `nextpnr produced no ${ICE40_PLACED_FILE}` }], log })
   }
   try {
-    const design = parsePlacedDesign(JSON.parse(placedJson) as YosysNetlist<string>, topName, portOrder)
+    // Phase 10 (lead): nextpnr's --report becomes design.timing.
+    const reportJson = pnr.files[ICE40_REPORT_FILE]
+    const report = typeof reportJson === 'string' ? JSON.parse(reportJson) : undefined
+    const design = parsePlacedDesign(
+      JSON.parse(placedJson) as YosysNetlist<string>,
+      topName,
+      portOrder,
+      report,
+    )
     return final({ ok: true, design, log })
   } catch (e) {
     return final({ ok: false, errors: [{ message: e instanceof Error ? e.message : String(e) }], log })

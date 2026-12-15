@@ -56,6 +56,10 @@ const placed = import.meta.glob<unknown>('../../tests/fixtures/ice40/*.placed.js
   import: 'default',
   eager: true,
 })
+const timings = import.meta.glob<unknown>('../../tests/fixtures/ice40/*.timing.json', {
+  import: 'default',
+  eager: true,
+})
 const hierarchies = import.meta.glob<unknown>('../../tests/fixtures/hierarchy/*.json', {
   import: 'default',
   eager: true,
@@ -80,6 +84,7 @@ export const EXAMPLES: readonly Example[] = ORDER.map((name) => {
       need(placed, `../../tests/fixtures/ice40/${name}.placed.json`) as YosysNetlist<string>,
       name,
       Object.keys((need(gates, `../../tests/fixtures/${name}.json`) as YosysNetlist).modules[name].ports),
+      need(timings, `../../tests/fixtures/ice40/${name}.timing.json`),
     ),
     analysis: { top: name, netlist: analysisNetlist, fsms: parseFsms(analysisNetlist, name) },
     hierarchy: need(hierarchies, `../../tests/fixtures/hierarchy/${name}.json`) as HierarchyNode,
