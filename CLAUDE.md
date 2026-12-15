@@ -1,0 +1,38 @@
+# CLAUDE.md — FPGA Visualizer
+
+Read `SPEC.md` and `src/shared/types.ts` before writing code.
+
+## Commands
+
+- `npm run dev` — dev server (http://localhost:5173)
+- `npm test` — Vitest, run once (`npm run test:watch` to watch)
+- `npm run build` — typecheck (`tsc -b`) + production build
+- `npm run lint` — oxlint · `npm run format` — prettier
+- `npm run fixtures` — regenerate `tests/fixtures/*.json` from `examples/*.sv` (lead only)
+
+## Folder ownership
+
+| Path | Owner |
+| --- | --- |
+| `src/engine/synth/`, `src/engine/sim/` | Engineer A (branch `engine`, folder `../fpga-engine`) |
+| `src/ui/render/`, `src/ui/app/` | Engineer B (branch `ui`, folder `../fpga-ui`) |
+| `src/shared/`, `examples/`, `tests/fixtures/`, `scripts/`, root config, docs | Lead (branch `main`) |
+
+- Edit only your own folders. Need a contract change in `src/shared/`? Stop and report the exact proposed
+  diff to the lead; don't edit it. Need a new npm dependency? Allowed, but mention it in your report.
+- Engine code must not import from `src/ui/`; UI code must not import engine internals — only
+  `src/engine/*/index.ts` (and only after integration; until then use fixtures + a mock).
+- Tests live next to code as `*.test.ts(x)`.
+
+## Conventions
+
+- TypeScript strict, ES modules, import with explicit `.ts`/`.tsx` extensions (as in `src/shared`).
+- Prettier: no semicolons, single quotes, width 110. Run `npm run format` before committing.
+- Small focused commits with clear messages. Commit often on your branch. Don't push, don't merge.
+
+## Definition of done
+
+1. `npm test`, `npm run build`, and `npm run lint` all pass with no errors.
+2. Works on all five example designs in `examples/` (tests prove it, not claims).
+3. Contracts in `src/shared/` unchanged (or a change was approved by the lead).
+4. Report: what was done, what was verified (commands + results), what's blocked. Keep it short.
