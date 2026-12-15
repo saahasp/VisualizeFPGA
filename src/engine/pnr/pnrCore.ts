@@ -1,0 +1,71 @@
+// Pure place-and-route core: Yosys synth_ice40 -> nextpnr-ice40 -> PlacedDesign.
+// No DOM/worker APIs, so it runs both in Node (tests) and inside the Web Worker.
+import { runNextpnrIce40 } from '@yowasp/nextpnr-ice40'
+import { runYosys } from '@yowasp/yosys'
+import {
+  buildIce40YosysScript,
+  buildNextpnrArgs,
+  ICE40_PLACED_FILE,
+  ICE40_SYNTH_FILE,
+} from '../../shared/ice40.ts'
+import { parsePlacedDesign } from '../../shared/placed.ts'
+import type { PnrResult, SynthProgress, YosysNetlist } from '../../shared/types.ts'
+import { YOSYS_INPUT_FILE } from '../../shared/yosys.ts'
+import { runTool } from '../synth/runTool.ts'
+import { findTop, YOSYS_LOG_FILE } from '../synth/synthCore.ts'
+
+export interface PnrCoreOptions {
+  /** Yosys download progress (first run only). */
+  onYosysProgress?: SynthProgress
+  /** nextpnr-ice40 download progress (first run only). */
+  onNextpnrProgress?: SynthProgress
+  seed?: number
+}
+
+const join = (...logs: string[]) => logs.filter(Boolean).join('\n')
+
+/**
+ * Synthesize for iCE40 and place & route on the HX1K. Never throws for user errors (syntax errors,
+ * designs that don't fit or can't be placed): those return ok:false. Throws only if a tool fails to load.
+ */
+export async function pnrCore(source: string, top?: string, opts: PnrCoreOptions = {}): Promise<PnrResult> {
+  const syn = await runTool({
+    name: 'Yosys',
+    run: runYosys,
+    args: ['-q', '-l', YOSYS_LOG_FILE, '-p', buildIce40YosysScript(top)],
+    files: { [YOSYS_INPUT_FILE]: source },
+    logFile: YOSYS_LOG_FILE,
+    onProgress: opts.onYosysProgress,
+  })
+  if (!syn.ok) return syn
+  const synthJson = syn.files[ICE40_SYNTH_FILE]
+  if (typeof synthJson !== 'string') {
+    return { ok: false, errors: [{ message: `Yosys produced no ${ICE40_SYNTH_FILE}` }], log: syn.log }
+  }
+  // synth_ice40 output also holds blackbox library modules; the design is the one marked `top`.
+  const topName = findTop(JSON.parse(synthJson) as YosysNetlist<string>, top)
+  if (topName === undefined) {
+    const msg = top ? `Top module "${top}" not found` : 'Could not determine the top module'
+    return { ok: false, errors: [{ message: msg }], log: syn.log }
+  }
+
+  const pnr = await runTool({
+    name: 'nextpnr',
+    run: runNextpnrIce40,
+    args: buildNextpnrArgs(opts.seed),
+    files: { [ICE40_SYNTH_FILE]: synthJson },
+    onProgress: opts.onNextpnrProgress,
+  })
+  const log = join(syn.log, pnr.log)
+  if (!pnr.ok) return { ok: false, errors: pnr.errors, log }
+  const placedJson = pnr.files[ICE40_PLACED_FILE]
+  if (typeof placedJson !== 'string') {
+    return { ok: false, errors: [{ message: `nextpnr produced no ${ICE40_PLACED_FILE}` }], log }
+  }
+  try {
+    const design = parsePlacedDesign(JSON.parse(placedJson) as YosysNetlist<string>, topName)
+    return { ok: true, design, log }
+  } catch (e) {
+    return { ok: false, errors: [{ message: e instanceof Error ? e.message : String(e) }], log }
+  }
+}

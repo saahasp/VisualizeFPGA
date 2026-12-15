@@ -1,11 +1,18 @@
 // Pure synthesis core: runs Yosys (WASM) and turns its output into a SynthResult.
 // No DOM/worker APIs, so it runs both in Node (tests) and inside the Web Worker.
-import { Exit, runYosys } from '@yowasp/yosys'
+import { runYosys } from '@yowasp/yosys'
 import type { SynthError, SynthProgress, SynthResult, YosysNetlist } from '../../shared/types.ts'
 import { buildYosysScript, isAllowedCell, YOSYS_INPUT_FILE, YOSYS_OUTPUT_FILE } from '../../shared/yosys.ts'
+import { runTool } from './runTool.ts'
 
-/** Yosys writes its full log here (in its virtual filesystem). */
-const LOG_FILE = 'yosys.log'
+export { parseErrors, stripAnsi } from './runTool.ts'
+
+/**
+ * Yosys writes its full log here (in its virtual filesystem). Always run Yosys with `-q -l <file>`:
+ * without -q, ABC's console output crashes the WASM build (WebAssembly.Exception) on any design
+ * with logic. Errors still go to stderr.
+ */
+export const YOSYS_LOG_FILE = 'yosys.log'
 
 /**
  * Metadata-only cells Yosys may leave behind (`$scopeinfo` records the pre-flatten hierarchy).
@@ -17,36 +24,15 @@ export interface SynthCoreOptions {
   onProgress?: SynthProgress
 }
 
-const ANSI_RE = new RegExp(String.fromCharCode(27) + '\\[[0-9;]*[A-Za-z]', 'g')
-
-export function stripAnsi(text: string): string {
-  return text.replace(ANSI_RE, '')
-}
-
-/** Extract `ERROR:` messages (with `design.sv:<line>:` locations) from ANSI-stripped Yosys output. */
-export function parseErrors(text: string): SynthError[] {
-  const errors: SynthError[] = []
-  const seen = new Set<string>()
-  for (const raw of text.split('\n')) {
-    const idx = raw.indexOf('ERROR:')
-    if (idx < 0) continue
-    const message = raw.slice(idx + 'ERROR:'.length).trim()
-    const loc = /([^\s:]+):(\d+)(?:\.\d+(?:-\d+\.\d+)?)?:\s*$/.exec(raw.slice(0, idx))
-    const line = loc && loc[1] === YOSYS_INPUT_FILE ? Number(loc[2]) : undefined
-    const key = `${line ?? ''}:${message}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    errors.push(line === undefined ? { message } : { message, line })
-  }
-  return errors
-}
-
 function isTrue(attr: string | undefined): boolean {
   return attr !== undefined && /1/.test(attr)
 }
 
 /** Pick the top module: the requested one, else the one with attribute `top`, else the only one. */
-export function findTop(netlist: YosysNetlist, top?: string): string | undefined {
+export function findTop(
+  netlist: { modules: Record<string, { attributes?: Record<string, string> }> },
+  top?: string,
+): string | undefined {
   if (top !== undefined) return top in netlist.modules ? top : undefined
   const names = Object.keys(netlist.modules)
   return (
@@ -75,17 +61,6 @@ function checkCells(netlist: YosysNetlist): SynthError[] {
   return errors
 }
 
-function decoder(): { push: (bytes: Uint8Array | null) => void; text: () => string } {
-  const dec = new TextDecoder()
-  let out = ''
-  return {
-    push: (bytes) => {
-      out += bytes ? dec.decode(bytes, { stream: true }) : dec.decode()
-    },
-    text: () => out,
-  }
-}
-
 /**
  * Synthesize `source` with the canonical Yosys script. Never throws for user errors (syntax errors,
  * unsupported constructs, disallowed cells): those return ok:false. Throws only if Yosys fails to load.
@@ -95,45 +70,16 @@ export async function synthCore(
   top?: string,
   opts: SynthCoreOptions = {},
 ): Promise<SynthResult> {
-  const stderr = decoder()
-  const stdout = decoder()
-  // `-q -l <file>`: the full log goes to a file. Without -q, ABC's console output crashes the
-  // WASM build (WebAssembly.Exception) on any design with logic. Errors still go to stderr.
-  const args = ['-q', '-l', LOG_FILE, '-p', buildYosysScript(top)]
-  const files = { [YOSYS_INPUT_FILE]: source }
-  const onProgress = opts.onProgress
-  let out: Record<string, unknown>
-  try {
-    out = (await runYosys(args, files, {
-      stdout: stdout.push,
-      stderr: stderr.push,
-      fetchProgress: onProgress ? (e) => onProgress(e.doneLength, e.totalLength) : undefined,
-    })) as Record<string, unknown>
-  } catch (e) {
-    const errText = stripAnsi(stderr.text())
-    if (e instanceof Exit) {
-      const fileLog = e.files?.[LOG_FILE]
-      const log = typeof fileLog === 'string' ? stripAnsi(fileLog) : errText
-      const errors = parseErrors(errText)
-      if (errors.length === 0) errors.push(...parseErrors(log))
-      if (errors.length === 0) errors.push({ message: `Yosys exited with status ${e.code}` })
-      return { ok: false, errors, log }
-    }
-    if (typeof WebAssembly !== 'undefined' && e instanceof WebAssembly.Exception) {
-      return {
-        ok: false,
-        errors: [
-          ...parseErrors(errText),
-          { message: 'Yosys crashed internally while synthesizing this design.' },
-        ],
-        log: errText,
-      }
-    }
-    throw e
-  }
-
-  const fileLog = out[LOG_FILE]
-  const log = stripAnsi((typeof fileLog === 'string' ? fileLog : '') + stdout.text() + stderr.text())
+  const run = await runTool({
+    name: 'Yosys',
+    run: runYosys,
+    args: ['-q', '-l', YOSYS_LOG_FILE, '-p', buildYosysScript(top)],
+    files: { [YOSYS_INPUT_FILE]: source },
+    logFile: YOSYS_LOG_FILE,
+    onProgress: opts.onProgress,
+  })
+  if (!run.ok) return run
+  const { files: out, log } = run
   const json = out[YOSYS_OUTPUT_FILE]
   if (typeof json !== 'string') {
     return { ok: false, errors: [{ message: `Yosys produced no ${YOSYS_OUTPUT_FILE}` }], log }
