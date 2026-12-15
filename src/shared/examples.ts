@@ -1,6 +1,6 @@
 // Example designs bundled with the app. Owned by the lead.
-// Convention: file name == top module name. To add an example: put <name>.sv in examples/, add the name
-// to ORDER, run `npm run fixtures`.
+// Convention: file name == top module name. To add an example: put <name>.sv (and a <name>.tb testbench)
+// in examples/, add the name to ORDER, run `npm run fixtures`.
 import { parseFsms } from './fsm.ts'
 import type { HierarchyNode } from './hierarchy.ts'
 import { parsePlacedDesign } from './placed.ts'
@@ -20,6 +20,8 @@ export interface Example {
   hierarchy: HierarchyNode
   /** Phase 7: frontend + warnings of each flow under default options (tests/fixtures/meta.json). */
   meta: ExampleMeta
+  /** Phase 9: default testbench (examples/<name>.tb, language in SPEC.md § Phase 9). All checks pass. */
+  testbench: string
 }
 
 const META = Object.values(
@@ -40,6 +42,11 @@ const ORDER = [
 ] as const
 
 const sources = import.meta.glob<string>('../../examples/*.sv', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
+const testbenches = import.meta.glob<string>('../../examples/*.tb', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -77,5 +84,6 @@ export const EXAMPLES: readonly Example[] = ORDER.map((name) => {
     analysis: { top: name, netlist: analysisNetlist, fsms: parseFsms(analysisNetlist, name) },
     hierarchy: need(hierarchies, `../../tests/fixtures/hierarchy/${name}.json`) as HierarchyNode,
     meta: need(META, name),
+    testbench: need(testbenches, `../../examples/${name}.tb`),
   }
 })

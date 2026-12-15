@@ -1,0 +1,9 @@
+# All eight input combinations of a full adder: {cout, sum} = a + b + cin.
+set a = 0; set b = 0; set cin = 0; check sum == 0; check cout == 0
+set a = 1;                         check sum == 1; check cout == 0
+set b = 1;                         check sum == 0; check cout == 1 "1 + 1 carries"
+set cin = 1;                       check sum == 1; check cout == 1 "1 + 1 + 1 = 3"
+set a = 0;                         check sum == 0; check cout == 1
+set b = 0;                         check sum == 1; check cout == 0
+set a = 1;                         check sum == 0; check cout == 1
+set a = 0; set b = 1; set cin = 0; check sum == 1; check cout == 0

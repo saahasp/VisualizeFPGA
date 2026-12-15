@@ -144,3 +144,12 @@ describe('frontends (Phase 5)', async () => {
     }
   })
 })
+
+describe('testbenches (Phase 9)', () => {
+  it('every example ships a testbench with checks', () => {
+    for (const ex of EXAMPLES) {
+      expect(ex.testbench.length, ex.name).toBeGreaterThan(0)
+      expect(ex.testbench, ex.name).toMatch(/(^|;)\s*(check|expect)\s/m)
+    }
+  })
+})

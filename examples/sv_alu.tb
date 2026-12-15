@@ -1,0 +1,7 @@
+# 4-bit ALU. op: 0 = ADD, 1 = SUB, 2 = AND, 3 = OR. flags = {zero, carry, negative}.
+set op = 0; set a = 3; set b = 4; check y == 7;  check flags == 3'b000 "3 + 4 = 7"
+set a = 9;  set b = 7;            check y == 0;  check flags == 3'b110 "9 + 7 = 16: zero and carry"
+set op = 1; set a = 3; set b = 5; check y == 14; check flags == 3'b011 "3 - 5 borrows: carry and negative"
+set op = 2; set a = 4'b1100; set b = 4'b1010; check y == 4'b1000 "AND"
+set op = 3;                                   check y == 4'b1110 "OR"
+check flags == 3'b?0? "only the carry flag is checked here"

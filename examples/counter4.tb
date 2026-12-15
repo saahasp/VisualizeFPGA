@@ -1,0 +1,11 @@
+# 4-bit counter: counts up once per clock, wraps after 15, synchronous reset.
+set rst = 1
+step
+check count == 0 "reset clears the counter"
+set rst = 0
+step;   check count == 1
+step 4; check count == 5
+step 10; check count == 15
+step;   check count == 0 "wraps around after 15"
+set rst = 1
+step;   check count == 0 "reset again"

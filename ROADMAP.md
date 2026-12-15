@@ -93,4 +93,5 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 - iCEstick pin constraints (PCF) so ports land on the board's real LEDs/headers in the board view.
 - YoWASP's nextpnr package also downloads its icebram/icemulti/icepack/icepll WASM (~1.2 MB) that we never run.
 - Big designs — done (Phase 8): no freezes or crashes up to 3504 gates. See SPEC.md § Phase 8.
-- Testbenches (script or SV `initial`/`assert`) + time travel in the waveform — planned Phase 9.
+- Testbenches (`.tb` language; SV `initial` blocks need an event-driven simulator we don't have) + time
+  travel in the waveform — Phase 9 (see SPEC.md § Phase 9).

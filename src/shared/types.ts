@@ -472,3 +472,66 @@ export interface WaveformViewProps {
   cursor?: number
   onCursorChange?: (sample: number) => void
 }
+
+// ---------------------------------------------------------------------------
+// Phase 9: testbenches (language in SPEC.md § Phase 9; implemented in src/engine/testbench)
+// ---------------------------------------------------------------------------
+
+/** Expected bit in a check: a Logic value, or '?' = don't care. */
+export type TbBit = Logic | '?'
+
+/** One parsed command. `line` is 1-based in the testbench text. Values are LSB-first, port width. */
+export type TbCommand =
+  | { kind: 'set'; line: number; port: string; value: Logic[] }
+  | { kind: 'step'; line: number; count: number }
+  | { kind: 'reset'; line: number }
+  | { kind: 'check'; line: number; port: string; op: '==' | '!='; expected: TbBit[]; message?: string }
+
+export interface TbError {
+  /** 1-based line (and column, when known) in the testbench text. */
+  line: number
+  col?: number
+  message: string
+}
+
+export type TbParseResult = { ok: true; commands: TbCommand[] } | { ok: false; errors: TbError[] }
+
+/** Parse testbench text against a design's ports. Never throws; reports every error it can find. */
+export type ParseTestbenchFn = (text: string, ports: readonly PortInfo[]) => TbParseResult
+
+export interface TbCheck {
+  line: number
+  port: string
+  op: '==' | '!='
+  expected: TbBit[]
+  actual: Logic[]
+  pass: boolean
+  /** Trace sample index the check looked at (= the latest sample when it ran). */
+  sample: number
+  /** Simulator cycle at that moment. */
+  cycle: number
+  message?: string
+}
+
+export type TestbenchResult =
+  | {
+      ok: true
+      checks: TbCheck[]
+      passed: number
+      failed: number
+      /** Samples recorded by this run (the recorder was cleared first). */
+      samples: number
+      cycles: number
+    }
+  | { ok: false; errors: TbError[] }
+
+/**
+ * Parse and run a testbench on `sim`: clear `recorder`, sim.reset(), sample; then each set/step/reset
+ * runs and is followed by recorder.sample(); checks compare against the current values and do not
+ * sample. Synchronous. Leaves the simulator in its final state (time travel uses recorder.snapshotAt).
+ * Parse errors: nothing runs. Runtime limit: MAX_TB_CYCLES total cycles (then an error at that line).
+ */
+export type RunTestbenchFn = (text: string, sim: Simulator, recorder: TraceRecorder) => TestbenchResult
+
+/** Safety limit for one testbench run. */
+export const MAX_TB_CYCLES = 100_000

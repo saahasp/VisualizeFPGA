@@ -1,0 +1,20 @@
+# GCD by repeated subtraction: pulse start with a_in and b_in, wait for done.
+set rst = 1
+step
+set rst = 0
+check done == 0
+
+# gcd(12, 8) = 4
+set a_in = 12; set b_in = 8; set start = 1
+step 5
+check done == 1 "finished after a few cycles"
+check result == 4 "gcd(12, 8) = 4"
+set start = 0
+step; check done == 0 "done clears when start is released"
+
+# gcd(9, 6) = 3
+set a_in = 9; set b_in = 6; set start = 1
+step 5
+check done == 1
+check result == 3 "gcd(9, 6) = 3"
+set start = 0; step

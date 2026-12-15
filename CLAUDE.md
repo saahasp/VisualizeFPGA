@@ -17,7 +17,7 @@ Read `SPEC.md` and `src/shared/types.ts` before writing code.
 
 | Path                                                                         | Owner                                                 |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `src/engine/{synth,sim,pnr,analysis,trace}/`                                 | Engineer A (branch `engine`, folder `../fpga-engine`) |
+| `src/engine/{synth,sim,pnr,analysis,trace,testbench}/`                       | Engineer A (branch `engine`, folder `../fpga-engine`) |
 | `src/ui/{render,app,chip,fsmd,wave}/`                                        | Engineer B (branch `ui`, folder `../fpga-ui`)         |
 | `src/shared/`, `examples/`, `tests/fixtures/`, `scripts/`, root config, docs | Lead (branch `main`)                                  |
 

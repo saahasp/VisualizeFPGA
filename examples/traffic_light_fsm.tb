@@ -1,0 +1,9 @@
+# Traffic light: GREEN -> YELLOW -> RED -> GREEN, one state per clock.
+set rst = 1
+step
+set rst = 0
+check green == 1;  check yellow == 0; check red == 0 "starts GREEN after reset"
+step; check yellow == 1; check green == 0
+step; check red == 1;    check yellow == 0
+step; check green == 1 "back to GREEN after three clocks"
+step 3; check green == 1 "and again three clocks later"

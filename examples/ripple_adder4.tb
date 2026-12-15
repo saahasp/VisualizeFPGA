@@ -1,0 +1,6 @@
+# 4-bit ripple-carry adder: {cout, sum} = a + b + cin.
+set a = 5; set b = 3;   check sum == 8;  check cout == 0 "5 + 3 = 8"
+set cin = 1;            check sum == 9;  check cout == 0 "5 + 3 + 1 = 9"
+set a = 15; set b = 1;  check sum == 1;  check cout == 1 "15 + 1 + 1 = 17: carry out"
+set cin = 0;            check sum == 0;  check cout == 1 "15 + 1 = 16 wraps to 0"
+set a = 0xA; set b = 0x5; check sum == 4'hF; check cout == 0 "1010 + 0101 = 1111"

@@ -1,0 +1,6 @@
+# Truth table of a 2-input AND gate.
+# Commands: set <input> = <value>, step [n], reset, check <port> == <value> ["message"]
+set a = 0; set b = 0; check y == 0
+set a = 1;            check y == 0 "only a is high"
+set b = 1;            check y == 1 "both inputs high"
+set a = 0;            check y == 0 "only b is high"

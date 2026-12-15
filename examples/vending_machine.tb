@@ -1,0 +1,21 @@
+# Vending machine: an item costs 15 cents; insert one coin per clock.
+set rst = 1
+step
+set rst = 0
+check vend == 0
+
+# 5 + 10 = 15: vend, no change
+set nickel = 1; step; set nickel = 0
+check vend == 0 "5 cents is not enough"
+set dime = 1; step; set dime = 0
+check vend == 1; check change == 0 "15 cents: vend"
+step; check vend == 0 "vend lasts one cycle"
+
+# 10 + 10 = 20: vend with change
+set dime = 1; step 2; set dime = 0
+check vend == 1; check change == 1 "20 cents: vend and give change"
+step; check vend == 0; check change == 0
+
+# three nickels
+set nickel = 1; step 3; set nickel = 0
+check vend == 1; check change == 0 "5 + 5 + 5"

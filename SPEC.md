@@ -511,3 +511,55 @@ editor lines. No change to the iCE40 or FSM-D flows.
   ("no BELs remaining"). Dev mode: the ELK worker loads and mult8 draws fully, no console warnings.
 - Not verified: actual frame rate while panning/zooming mult24 (headless test browser, animation
   frames throttled to 1/s). Main-thread cost per zoom step is 0–5 ms.
+
+## Phase 9 — testbenches and time travel
+
+Why not SystemVerilog testbenches: `initial` blocks with delays need an event-driven simulator, and our
+toolchain (Yosys + our gate-level simulator) has none. A small line-based language runs on the existing
+`Simulator`, so results match what the circuit view shows.
+
+### Testbench language (`.tb`)
+
+```
+# comment (also //), to end of line; ';' separates commands on one line
+set <input> = <value>                    drive an input port and settle
+step [n]                                 n clock cycles (default 1), every clock input (Simulator.step)
+reset                                    power-up state (Simulator.reset): flip-flops 0/init, inputs 0
+check <port> == <value> ["message"]      compare a port's current value ('!=' also allowed)
+expect ...                               same as check
+```
+
+- `<port>`: a top-level port name, exactly as in the design. Unknown name → error listing the ports;
+  `set` on an output → error. `check` works on inputs and outputs.
+- `<value>`: decimal `12`, negative `-3` (two's complement at the port width), `0x0C`, `0b1100`, or sized
+  Verilog `4'b1100` / `4'hC` / `4'd12`; `_` allowed between digits; `x` = all bits x. In checks, binary and
+  hex digits may be `x` (must be x) or `?` (don't care), e.g. `3'b?0?`. Values narrower than the port are
+  zero-extended; a value that does not fit → error. Keywords are lowercase; port names are case-sensitive.
+- Compare: `==` passes when every non-`?` bit equals the actual bit (x only matches x); `!=` is its
+  negation.
+- Run (`RunTestbenchFn`): clear the recorder, `sim.reset()`, sample; after every set/step/reset take a
+  sample; a check reads the latest sample (records `sample` and `cycle`). More than `MAX_TB_CYCLES` total
+  cycles → error at that line. Parse errors: report all of them, run nothing. Never throws for user errors.
+- Every example has `examples/<name>.tb` (`Example.testbench`); all 75 checks pass (lead-verified with a
+  scratch runner before handing off).
+
+### Time travel
+
+- `TraceRecorder.snapshotAt(i)` + `Simulator.restore` (Phase 8) jump to any sample. Clicking the waveform
+  (or a check result) views that moment: circuit, inputs, outputs and FSM-D state show the past; the
+  waveform cursor marks it. "Back to live" returns to the last sample. Changing an input or stepping
+  while viewing the past continues from there: `truncate(i)` drops the later samples (the UI says so).
+- A testbench run replaces the trace; afterwards the circuit shows the final state, and each check is a
+  marker on the waveform (green pass / red fail) that jumps to its sample.
+
+### Share links
+
+`#v1` JSON gains `tb?: string` (the testbench text, only when it differs from the example's default).
+Old links without it keep working.
+
+### Contracts (in `src/shared/`)
+
+- `types.ts`: `TbBit`, `TbCommand`, `TbError`, `TbParseResult`, `ParseTestbenchFn`, `TbCheck`,
+  `TestbenchResult`, `RunTestbenchFn`, `MAX_TB_CYCLES` (first runtime export in types.ts).
+- `examples.ts`: `Example.testbench` (from `examples/<name>.tb`).
+- New engine folder `src/engine/testbench/` (Engineer A): `parseTestbench`, `runTestbench` in `index.ts`.
