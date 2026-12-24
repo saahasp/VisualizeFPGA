@@ -618,9 +618,11 @@ so is part of the lesson.
 
 ### UI (Engineer B)
 
-- A **Timing** strip/panel: FPGA: "Max clock 154 MHz (critical path 6.49 ns: 3.4 logic + 3.1 routing)",
-  or "Input → output delay 6.12 ns" without a clock; the iCEstick runs at 12 MHz, so show the headroom
-  ("12.8× faster than the board's 12 MHz clock"). Gates: "Deepest logic: N gates (from → to)".
+- A **Timing** strip/panel: FPGA: "Est. Fmax 154 MHz (critical path: register → register 6.49 ns,
+  3.4 logic + 3.1 routing)"; without Fmax the headline names the shown path's kind and delay: "Input → output
+  6.12 ns" (combinational, no clock) or "Register → output 1.13 ns · No register-to-register Fmax reported"
+  (registers but no reg-to-reg path; never "no clock"). The iCEstick runs at 12 MHz, so show the ratio
+  ("12.8× the 12 MHz reference clock frequency"; not "faster"). Gates: "Deepest logic: N gates (from → to)".
 - **Show critical path** toggle: FPGA view lights up the path's cells and routed wires
   (`chipPathHighlight`), numbered in order; gate view lights up `GatePath.cells`/`bits` (a collapsed
   submodule box containing path cells lights up as a whole); the editor marks `lines`.
