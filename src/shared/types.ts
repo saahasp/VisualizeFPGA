@@ -589,6 +589,41 @@ export type TestbenchResult =
  */
 export type RunTestbenchFn = (text: string, sim: Simulator, recorder: TraceRecorder) => TestbenchResult
 
+/**
+ * A testbench run that can be advanced in pieces (so the UI can yield between them and cancel).
+ * Same semantics as RunTestbenchFn; runTestbench(text, sim, rec) = startTestbench(...) advanced to the end.
+ */
+export interface TbRunner {
+  /** Finished (all commands ran, or an error stopped it). Parse/limit errors: done before anything ran. */
+  readonly done: boolean
+  /** recorder.sample() calls so far (including samples the recorder has since dropped). */
+  readonly taken: number
+  /** Clock cycles run so far, and in total (step counts are literals, so known up front). */
+  readonly cycles: number
+  readonly totalCycles: number
+  /** Line of the command being run (0 before the first). */
+  readonly line: number
+  /** Run until done or until `maxSamples` more samples were taken (default: to the end). True when done. */
+  advance(maxSamples?: number): boolean
+  /**
+   * The result so far: when done, the full result; otherwise the checks up to now (a stopped run).
+   * Check sample indices are relative to the recorder's trace at the time of the call.
+   */
+  result(): TestbenchResult
+}
+
+export interface TbRunOptions {
+  /** Called right after each check is evaluated (the simulator is still at that moment). */
+  onCheck?: (check: TbCheck) => void
+}
+
+export type StartTestbenchFn = (
+  text: string,
+  sim: Simulator,
+  recorder: TraceRecorder,
+  opts?: TbRunOptions,
+) => TbRunner
+
 /** Safety limit for one testbench run. */
 export const MAX_TB_CYCLES = 100_000
 

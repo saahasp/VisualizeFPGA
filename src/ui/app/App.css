@@ -759,3 +759,18 @@ kbd {
 .app.focus .try-this {
   display: none;
 }
+
+.tb-status.pass {
+  color: #7fd19b;
+}
+.tb-status.fail,
+.tb-status.error {
+  color: #ff8a95;
+}
+.tb-status.pending,
+.tb-status.unavailable {
+  color: #8a9db1;
+}
+.errors li.tb-mismatch {
+  border-bottom: 1px solid #3a2a30;
+}

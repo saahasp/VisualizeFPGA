@@ -38,15 +38,23 @@ import {
   parseTestbench,
   placeAndRoute,
   preload,
-  runTestbench,
+  startTestbench,
   setPnrProgress,
   setSynthProgress,
   synthesize,
 } from './engine.ts'
 import { planFlows, type FlowRequest } from './flows.ts'
 import { bitsToNumber, bitsToString, toggleBit } from './logic.ts'
-import { defaultTestbench, describeCheck, lineStatus, STARTER_TESTBENCH, summarize } from './testbench.ts'
-import { MAX_SAMPLES, Timeline, type Action } from './timeline.ts'
+import {
+  defaultTestbench,
+  describeCheck,
+  describeMismatch,
+  fpgaStatus,
+  gateStatus,
+  lineStatus,
+  STARTER_TESTBENCH,
+} from './testbench.ts'
+import { MAX_SAMPLES, Timeline, type Action, type TbOutcome, type TbProgress } from './timeline.ts'
 import { cellLines, instanceLines, pickHierarchy, validCollapsed } from './sourceLink.ts'
 import { loadExampleLayout } from '../render/exampleLayouts.ts'
 import { findInstance, instanceTitle } from '../render/hierarchy.ts'
@@ -203,11 +211,29 @@ const DEFAULT_SOURCE = EXAMPLES.find((e) => e.name === DEFAULT_EXAMPLE)!.source
 const TB_LANGUAGE = 'fpga-testbench' // registered in monacoSetup.ts
 type EditorTab = 'source' | 'tb'
 
-/** Latest testbench run. `stale`: the trace no longer holds its samples (changed afterwards). */
+/**
+ * Latest testbench run: gate and iCE40 results (src/ui/app/timeline.ts). `stale`: the trace no longer
+ * holds its samples (changed afterwards).
+ */
 interface TbRun {
-  result: TestbenchResult
+  outcome: TbOutcome
   stale: boolean
 }
+/** "12,345 / 100,001 cycles" for the run in progress (plus the iCE40 replay when it lags behind). */
+function tbProgressText(p: TbProgress | null): string {
+  if (!p || !p.totalCycles) return 'running…'
+  const n = (x: number) => x.toLocaleString('en-US')
+  const ice = p.iceCycles !== null && p.iceCycles < p.cycles ? ` (FPGA ${n(p.iceCycles)})` : ''
+  return `${n(p.cycles)} / ${n(p.totalCycles)} cycles${ice}`
+}
+
+/** Trace index of a check's moment, or null when it is gone (trace changed, or pushed out of the history). */
+function checkSampleIndex(c: TbCheck, run: TbRun | null, base: number, trace: Trace | null): number | null {
+  if (!run || run.stale || !trace) return null
+  const i = c.sample + run.outcome.base - base
+  return i >= 0 && i < trace.samples.length ? i : null
+}
+
 const EMPTY: Snapshot = { values: new Map(), iceValues: new Map(), ports: {}, cycle: 0, mismatch: [] }
 
 function outputMismatch(gate: Simulator, ice: Simulator): string[] {
@@ -256,6 +282,8 @@ export function App() {
   const [pnrDownloadPct, setPnrDownloadPct] = useState<number | null>(null)
   const [analysis, setAnalysis] = useState<AnalysisState>({ status: 'idle' })
   const [trace, setTrace] = useState<Trace | null>(null)
+  /** Id of trace sample 0 (Timeline.firstSampleId), to place a run's checks after old samples dropped out. */
+  const [sampleBase, setSampleBase] = useState(0)
   /** Time travel: the sample being viewed; null = live (follow the latest sample). */
   const [viewing, setViewing] = useState<number | null>(null)
   /** "Continued from cycle N…" after acting while viewing the past. */
@@ -266,6 +294,9 @@ export function App() {
   /** Testbench line of the result the user clicked (highlighted in the testbench editor). */
   const [tbActiveLine, setTbActiveLine] = useState<number | null>(null)
   const [tbRunning, setTbRunning] = useState(false)
+  /** Progress of the run in progress, and how to cancel it. */
+  const [tbProgress, setTbProgress] = useState<TbProgress | null>(null)
+  const tbAbort = useRef<AbortController | null>(null)
   const [waveOpen, setWaveOpen] = useState(true)
   const [focusMode, toggleFocusMode] = useFocusMode()
   const [tryThisDismissed, setTryThisDismissed] = useState(isTryThisDismissed)
@@ -313,6 +344,7 @@ export function App() {
     const sim = tl.sim
     const ice = tl.ice
     setTrace(tl.trace)
+    setSampleBase(tl.firstSampleId)
     setViewing(tl.viewing)
     setSnap((s) => ({
       values: new Map(sim.getWireValues()),
@@ -342,7 +374,7 @@ export function App() {
         }
         // Unsimulatable cells (e.g. block RAM): still show the placement and timing, without values.
         const ice = r.design.unsimulated ? null : createIce40Simulator(r.design)
-        if (ice) tlRef.current?.attachIce(ice)
+        if (ice) tlRef.current?.attachIce(ice, { background: true })
         setChip({ design: r.design, sim: ice })
         setPnr({ status: 'ok', ...info(r) })
         refresh()
@@ -407,7 +439,11 @@ export function App() {
         } catch (e) {
           console.error('Trace recorder failed', e)
         }
-        tlRef.current = new Timeline(sim, rec)
+        const tl = new Timeline(sim, rec)
+        // The iCE40 result usually arrives after the gate result (placement, then a time-sliced replay).
+        tl.onOutcome = (o) => setTbRun((r) => (r && r.outcome.id === o.id ? { ...r, outcome: o } : r))
+        tlRef.current?.cancelRun()
+        tlRef.current = tl
         setTravelNote(null)
         setTbRun(null)
         setTbActiveLine(null)
@@ -576,7 +612,10 @@ export function App() {
           )
           // The run's later samples are gone: its markers no longer point anywhere.
           setTbRun((r) =>
-            r && !r.stale && r.result.ok && r.result.checks.some((k) => k.sample > c.sample)
+            r &&
+            !r.stale &&
+            r.outcome.gate.ok &&
+            r.outcome.gate.checks.some((k) => tl.rawIndex(k.sample, r.outcome) > c.sample)
               ? { ...r, stale: true }
               : r,
           )
@@ -608,9 +647,15 @@ export function App() {
     refresh()
   }, [refresh])
 
-  /** Run the testbench on the current design (re-synthesizing first if the source was edited). */
+  /**
+   * Run the testbench on the current design (re-synthesizing first if the source was edited). Runs in time
+   * slices (the page stays responsive) with progress; cancelTests stops it.
+   */
   const runTests = useCallback(async () => {
     const { source: src, runSynth: synth, flow: fl, tbText: text, design: d } = latest.current
+    if (tbAbort.current) return
+    const abort = new AbortController()
+    tbAbort.current = abort
     setTbRunning(true)
     setEditorTab('tb')
     try {
@@ -618,22 +663,46 @@ export function App() {
         if (!(await synth(src, fl))) return
       }
       const tl = tlRef.current
-      if (!tl) return
+      if (!tl || abort.signal.aborted) return
       setRunning(false)
       setTravelNote(null)
       setTbActiveLine(null)
-      let result: TestbenchResult
+      setTbProgress({ cycles: 0, totalCycles: 0, iceCycles: null })
+      setTbRun(null)
+      let outcome: TbOutcome
+      // Re-rendering the app is the costly part of a progress update: at most ~8 per second.
+      let shown = 0
       try {
-        result = tl.runTestbench(text, runTestbench)
+        outcome = await tl.runTestbenchAsync(text, startTestbench, {
+          signal: abort.signal,
+          onProgress: (p) => {
+            const now = performance.now()
+            if (now - shown < 120) return
+            shown = now
+            setTbProgress(p)
+          },
+        })
       } catch (e) {
-        result = { ok: false, errors: [{ line: 1, message: `Testbench crashed: ${errorMessage(e)}` }] }
+        const gate: TestbenchResult = {
+          ok: false,
+          errors: [{ line: 1, message: `Testbench crashed: ${errorMessage(e)}` }],
+        }
+        outcome = { id: -1, gate, ice: { state: 'skipped' }, base: 0 }
       }
-      setTbRun({ result, stale: false })
+      // A newer design replaced this timeline meanwhile: its results don't apply.
+      if (tlRef.current !== tl) return
+      setTbRun({ outcome: tl.outcome?.id === outcome.id ? tl.outcome : outcome, stale: false })
       refresh()
     } finally {
+      if (tbAbort.current === abort) tbAbort.current = null
       setTbRunning(false)
+      setTbProgress(null)
     }
   }, [refresh])
+  const cancelTests = useCallback(() => {
+    tbAbort.current?.abort()
+    tlRef.current?.cancelRun()
+  }, [])
   const runTestsRef = useRef(runTests)
   useEffect(() => {
     runTestsRef.current = runTests
@@ -739,9 +808,13 @@ export function App() {
     })
   }
 
+  /** Trace index of a check's moment, or null when it is gone (trace changed, or pushed out). */
+  const checkIndex = (c: TbCheck): number | null => checkSampleIndex(c, tbRun, sampleBase, trace)
+
   /** A check result (row or waveform marker): jump to its moment and its line. */
   const openCheck = (c: TbCheck) => {
-    if (tbRun && !tbRun.stale) viewSample(c.sample)
+    const i = checkIndex(c)
+    if (i !== null) viewSample(i)
     jumpToTbLine(c.line)
   }
 
@@ -990,9 +1063,13 @@ export function App() {
     const p = parseTestbench(tbText, sim.ports)
     return p.ok ? [] : p.errors
   }, [tbText, sim])
-  const tbResult = tbRun?.result ?? null
+  const tbResult = tbRun?.outcome.gate ?? null
   const tbErrors: TbError[] = tbResult && !tbResult.ok ? tbResult.errors : tbLiveErrors
   const tbChecks = useMemo(() => (tbResult?.ok ? tbResult.checks : []), [tbResult])
+  const tbMismatch = tbRun?.outcome.mismatch ?? null
+  /** For the FPGA status: placed but not simulatable (e.g. block RAM) counts as unavailable. */
+  const placement = pnr.status === 'ok' && chip?.design.unsimulated ? 'unsimulated' : pnr.status
+  const tbMismatchCheck = tbMismatch ? tbChecks[tbMismatch.check] : undefined
 
   // Testbench editor: error underlines (like source errors) and ✓/✗ gutter marks per check line.
   useEffect(() => {
@@ -1046,14 +1123,22 @@ export function App() {
   const waveMarkers = useMemo<WaveMarker[]>(
     () =>
       tbRun && !tbRun.stale
-        ? tbChecks.map((c, i) => ({
-            id: i,
-            sample: c.sample,
-            pass: c.pass,
-            label: `${c.pass ? '✓' : '✗'} line ${c.line}: ${c.message ? `${c.message} — ` : ''}${describeCheck(c)}`,
-          }))
+        ? tbChecks.flatMap((c, i) => {
+            // Samples pushed out of the history (long runs) have no marker.
+            const sample = checkSampleIndex(c, tbRun, sampleBase, trace)
+            if (sample === null) return []
+            return [
+              {
+                id: i,
+                sample,
+                pass: c.pass,
+                label: `${c.pass ? '✓' : '✗'} line ${c.line}: ${c.message ? `${c.message} — ` : ''}${describeCheck(c)}`,
+              },
+            ]
+          })
         : [],
-    [tbRun, tbChecks],
+    // `trace`: a new sample can push old ones out, which moves every index.
+    [tbRun, tbChecks, sampleBase, trace],
   )
 
   const selectedInstInfo = useMemo(() => {
@@ -1343,24 +1428,35 @@ export function App() {
                   {tbResult.failed ? `✗${tbResult.failed}` : `✓${tbResult.passed}`}
                 </span>
               )}
+              {tbMismatch && (
+                <span className="tb-count fail" title="Gate and FPGA simulations disagree">
+                  {' '}
+                  ≠
+                </span>
+              )}
               {tbErrors.length > 0 && <span className="warn">!</span>}
             </button>
             <span className="tab-spacer" />
-            <button
-              type="button"
-              className="btn primary small"
-              disabled={tbRunning || busy || !design}
-              onClick={() => void runTests()}
-              title="Run the testbench on the design (Ctrl/Cmd+Enter in the testbench editor)"
-            >
-              {tbRunning ? (
-                <>
-                  <span className="spinner" /> Running…
-                </>
-              ) : (
-                '▶ Run tests'
-              )}
-            </button>
+            {tbRunning ? (
+              <button
+                type="button"
+                className="btn small"
+                onClick={cancelTests}
+                title="Stop the testbench run (the results cover the checks so far)"
+              >
+                <span className="spinner" /> {tbProgressText(tbProgress)} · Cancel
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn primary small"
+                disabled={busy || !design}
+                onClick={() => void runTests()}
+                title="Run the testbench on the design (Ctrl/Cmd+Enter in the testbench editor)"
+              >
+                ▶ Run tests
+              </button>
+            )}
           </div>
           <div className={`editor${editorTab === 'source' ? '' : ' view-hidden'}`}>
             <Suspense fallback={<div className="placeholder">Loading editor…</div>}>
@@ -1403,15 +1499,28 @@ export function App() {
               className={`errors tb-results${tbErrors.length || (tbResult?.ok && tbResult.failed) ? ' has-errors' : ''}`}
             >
               <div className="errors-head">
-                {tbErrors.length
-                  ? `${tbErrors.length} testbench error${tbErrors.length > 1 ? 's' : ''}`
-                  : tbResult?.ok
-                    ? summarize(tbResult)
-                    : 'Not run yet'}
+                {tbErrors.length ? (
+                  `${tbErrors.length} testbench error${tbErrors.length > 1 ? 's' : ''}`
+                ) : tbRun && tbResult?.ok ? (
+                  <>
+                    <span className={`tb-status ${gateStatus(tbRun.outcome).kind}`}>
+                      Gate: {gateStatus(tbRun.outcome).text}
+                    </span>
+                    {' · '}
+                    <span className={`tb-status ${fpgaStatus(tbRun.outcome, placement).kind}`}>
+                      FPGA: {fpgaStatus(tbRun.outcome, placement).text}
+                    </span>
+                  </>
+                ) : tbRunning ? (
+                  `Running… ${tbProgressText(tbProgress)}`
+                ) : (
+                  'Not run yet'
+                )}
                 {tbResult?.ok && (
                   <span className="muted">
                     {' '}
-                    · {tbResult.cycles} cycle{tbResult.cycles === 1 ? '' : 's'}
+                    · {tbResult.cycles.toLocaleString('en-US')} cycle{tbResult.cycles === 1 ? '' : 's'}
+                    {tbRun?.outcome.cancelled ? ` · stopped at line ${tbRun.outcome.cancelled.line}` : ''}
                     {tbRun?.stale ? ' · trace changed since the run' : ''}
                   </span>
                 )}
@@ -1420,6 +1529,23 @@ export function App() {
                 )}
               </div>
               <ul>
+                {!tbErrors.length && tbMismatch && tbMismatchCheck && (
+                  <li className="tb-row fail tb-mismatch">
+                    <button
+                      type="button"
+                      className="tb-row-btn"
+                      onClick={() => openCheck(tbMismatchCheck)}
+                      title="Jump to the first check where the gate-level and FPGA simulations disagree"
+                    >
+                      <span className="tb-mark">≠</span>
+                      <span className="err-line">line {tbMismatch.line}</span>
+                      <span className="tb-msg">
+                        <b>Gate and FPGA disagree </b>
+                        <span className="muted">{describeMismatch(tbMismatch)}</span>
+                      </span>
+                    </button>
+                  </li>
+                )}
                 {tbErrors.map((e, i) => (
                   <li key={`e${i}`}>
                     <button type="button" className="err-line" onClick={() => jumpToTbLine(e.line)}>
@@ -1436,9 +1562,9 @@ export function App() {
                         className="tb-row-btn"
                         onClick={() => openCheck(c)}
                         title={
-                          tbRun?.stale
+                          checkIndex(c) === null
                             ? 'Show this line (the trace changed since the run, so its moment is gone)'
-                            : `Jump to cycle ${c.cycle} (sample #${c.sample})`
+                            : `Jump to cycle ${c.cycle} (sample #${checkIndex(c)})`
                         }
                       >
                         <span className="tb-mark">{c.pass ? '✓' : '✗'}</span>
