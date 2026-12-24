@@ -1,5 +1,6 @@
 // SVG pieces of the die: the tile grid, the slots inside tiles, routed nets. World units (see geometry.ts).
 import { memo } from 'react'
+import { unsimulatedShortName } from '../../shared/ice40.ts'
 import type { BitId, Logic } from '../../shared/types.ts'
 import { valueColor } from '../render/index.ts'
 import { LC_PARTS, LC_SLOT, slotRect, T, type ChipModel, type SlotInfo } from './geometry.ts'
@@ -22,7 +23,7 @@ export const TileGrid = memo(function TileGrid({ model }: { model: ChipModel }) 
         t.kind === 'empty' ? null : (
           <rect
             key={`${t.x},${t.y}`}
-            className={`ch-tile ch-tile-${t.kind}${t.cells.length ? ' ch-used' : ''}`}
+            className={`ch-tile ch-tile-${t.kind}${t.cells.length ? ' ch-used' : ''}${t.unsimulated.length ? ' ch-unsim' : ''}`}
             x={t.rect.x + 6}
             y={t.rect.y + 6}
             width={T - 12}
@@ -30,7 +31,12 @@ export const TileGrid = memo(function TileGrid({ model }: { model: ChipModel }) 
             rx={10}
             data-tile={`${t.x},${t.y}`}
           >
-            <title>{`${t.kind} tile X${t.x} Y${t.y}${t.cells.length ? ` — ${t.cells.length} cell(s)` : ''}`}</title>
+            <title>
+              {`${t.kind} tile X${t.x} Y${t.y}${t.cells.length ? ` — ${t.cells.length} cell(s)` : ''}` +
+                (t.unsimulated.length
+                  ? ` — used by ${unsimulatedShortName(t.unsimulated)} (not simulated)`
+                  : '')}
+            </title>
           </rect>
         ),
       )}

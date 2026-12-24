@@ -101,6 +101,8 @@ export interface TileInfo {
   kind: TileKind
   rect: Rect
   cells: PlacedCell[]
+  /** Placed cells the simulator can't model (design.unsimulated), by type, e.g. ['ICESTORM_RAM']. */
+  unsimulated: string[]
 }
 
 export interface RoutePath {
@@ -187,7 +189,7 @@ export function buildChipModel(design: PlacedDesign): ChipModel {
   const byKey = new Map<string, TileInfo>()
   for (let y = 0; y < ICE40_GRID.height; y++)
     for (let x = 0; x < ICE40_GRID.width; x++) {
-      const t: TileInfo = { x, y, kind: tileKind(x, y), rect: tileRect(x, y), cells: [] }
+      const t: TileInfo = { x, y, kind: tileKind(x, y), rect: tileRect(x, y), cells: [], unsimulated: [] }
       tiles.push(t)
       byKey.set(tileKey(x, y), t)
     }
@@ -200,6 +202,14 @@ export function buildChipModel(design: PlacedDesign): ChipModel {
     if (!t) throw new Error(`cell ${cell.name} placed off-grid at ${x},${y}`)
     t.cells.push(cell)
     slots.push({ cell, tileKind: t.kind, rect: slotRect(x, y, slot), io: io.get(cell.name) })
+  }
+
+  // A block RAM spans two RAM tiles: its BEL's tile and the one above.
+  for (const c of design.unsimulated?.cells ?? []) {
+    const { x, y } = c.bel
+    for (const t of [byKey.get(tileKey(x, y)), byKey.get(tileKey(x, y + 1))]) {
+      if (t && (t.kind === 'ram' || (t.x === x && t.y === y))) t.unsimulated.push(c.type)
+    }
   }
 
   const routes: RoutePath[] = []

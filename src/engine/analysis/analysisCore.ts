@@ -4,6 +4,7 @@ import { runYosys } from '@yowasp/yosys'
 import { ANALYSIS_FILE, buildAnalysisScript, parseFsms } from '../../shared/fsm.ts'
 import type { AnalysisResult, FlowOptions, YosysNetlist } from '../../shared/types.ts'
 import { sortPortsBySource, type SvFrontend, YOSYS_INPUT_FILE } from '../../shared/yosys.ts'
+import { classifyErrors } from '../synth/classify.ts'
 import { type Attempt, frontendOrder, withFrontends } from '../synth/frontend.ts'
 import { runTool } from '../synth/runTool.ts'
 import { findTop, YOSYS_LOG_FILE } from '../synth/synthCore.ts'
@@ -29,7 +30,7 @@ export async function analysisCore(
   // SystemVerilog and slang succeeds, that failure is expected, not the user's problem, so it is not
   // shown as a warning (the log still has it). Gates/iCE40 keep their warnings: there slang itself failed.
   if (result.ok && (opts?.frontend ?? 'auto') === 'auto') return { ...result, warnings: [] }
-  return result
+  return result.ok ? result : { ...result, errors: classifyErrors(result.errors, 'yosys', result.log) }
 }
 
 async function analyzeOnce(

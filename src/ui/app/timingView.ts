@@ -8,6 +8,7 @@ import type {
   GatePath,
   PathKind,
   PlacedDesign,
+  SynthError,
   TimingPath,
   TimingReport,
   TimingStep,
@@ -200,8 +201,14 @@ const SITE_LABEL: Record<string, string> = {
   SB_GB: 'global (clock) buffers than the chip has',
 }
 
-/** Why place & route failed, in plain words (nextpnr's messages name long internal cells). */
-export function pnrFailureReason(messages: readonly string[]): string {
+/**
+ * Why place & route failed, in plain words. Classified errors (`kind`) already are; for others, nextpnr's
+ * messages name long internal cells, so known ones are rephrased and the rest shortened.
+ */
+export function pnrFailureReason(errors: readonly SynthError[]): string {
+  const classified = errors.find((e) => e.kind)
+  if (classified) return classified.message
+  const messages = errors.map((e) => e.message)
   for (const m of messages) {
     const full = /no BELs remaining to implement cell type '([^']+)'/.exec(m)
     if (full)

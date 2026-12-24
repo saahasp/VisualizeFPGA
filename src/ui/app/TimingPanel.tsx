@@ -56,7 +56,7 @@ function FpgaSummaryText({ fpga, path }: { fpga: TimingFpgaState; path: TimingPa
   if (fpga.status === 'failed') {
     return (
       <span className="tm-failed" title={fpga.errors.map((e) => e.message).join('\n')}>
-        <b>No FPGA timing.</b> {pnrFailureReason(fpga.errors.map((e) => e.message))}
+        <b>No FPGA timing.</b> {pnrFailureReason(fpga.errors)}
       </span>
     )
   }

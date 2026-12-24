@@ -177,3 +177,21 @@ function gate(type: YosysModule['cells'][string]['type'], conn: Record<string, n
     connections: Object.fromEntries(Object.entries(conn).map(([p, b]) => [p, [b]])),
   }
 }
+
+describe('unsimulated cells (block RAM)', () => {
+  it('marks both RAM tiles of an unsimulated ICESTORM_RAM; logic tiles are unaffected', () => {
+    const base = EXAMPLES[0].placed
+    const ram = { name: 'm_RAM', type: 'ICESTORM_RAM', bel: { x: 3, y: 1, slot: 'ram' } }
+    const model = buildChipModel({
+      ...base,
+      unsimulated: {
+        error: { message: 'Simulation unavailable', kind: 'unsupported-primitive' },
+        cells: [ram],
+      },
+    })
+    const marked = model.tiles.filter((t) => t.unsimulated.length).map((t) => `${t.x},${t.y}`)
+    expect(marked).toEqual(['3,1', '3,2'])
+    expect(model.slots).toHaveLength(base.cells.length)
+    expect(buildChipModel(base).tiles.every((t) => t.unsimulated.length === 0)).toBe(true)
+  })
+})

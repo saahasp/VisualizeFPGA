@@ -58,6 +58,7 @@ describe('synthCore (Yosys in Node)', () => {
     if (r.ok) return
     // slang (default frontend) points at the end of the statement missing its ';'
     expect(r.errors[0].line).toBe(2)
+    expect(r.errors[0].kind).toBe('invalid-hdl')
     expect(r.errors[0].message).toMatch(/expected ';'/)
     expect(r.errors[0].message).not.toMatch(/ERROR/)
     expect(r.errors[0].message).not.toContain('\u001b')
@@ -67,14 +68,28 @@ describe('synthCore (Yosys in Node)', () => {
   it('unknown top -> ok:false', async () => {
     const r = await synthCore(EXAMPLES[0].source, 'nope')
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.errors[0].message).toMatch(/nope/)
+    if (!r.ok)
+      expect(r.errors[0]).toMatchObject({ kind: 'invalid-hdl', message: expect.stringMatching(/nope/) })
   })
 
   it('latch -> ok:false naming the latch', async () => {
     const src = 'module l(input logic en, d, output logic q);\n  always_latch if (en) q = d;\nendmodule\n'
     const r = await synthCore(src)
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.errors.map((e) => e.message).join('\n')).toMatch(/DLATCH/)
+    if (r.ok) return
+    expect(r.errors.map((e) => e.message).join('\n')).toMatch(/DLATCH/)
+    expect(r.errors).toHaveLength(1)
+    expect(r.errors[0].kind).toBe('unsupported-construct')
+    expect(r.errors[0].message).toMatch(/^Latches aren't supported/)
+  })
+
+  it('256x8 memory: the gate flow maps it to flip-flops (no error)', async () => {
+    const src =
+      'module top(input clk,we,input [7:0] a,d,output reg [7:0] q); reg [7:0] m[0:255]; ' +
+      'always @(posedge clk) begin if(we)m[a]<=d; q<=m[a];end endmodule'
+    const r = await synthCore(src)
+    if (!r.ok) throw new Error(JSON.stringify(r.errors))
+    expect(Object.keys(r.netlist.modules[r.top].cells).length).toBeGreaterThan(2048)
   })
 
   it('keeps working after a failed run', async () => {

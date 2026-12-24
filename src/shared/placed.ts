@@ -1,6 +1,6 @@
 // Parse nextpnr-ice40 `--write` JSON into a PlacedDesign. Owned by the lead; pure (no runtime imports
 // besides ./ice40.ts) so the engine worker, tests and fixture script share one implementation.
-import { ICE40_DEVICE, isIce40Cell } from './ice40.ts'
+import { ICE40_DEVICE, isIce40Cell, unsimulatedMessage } from './ice40.ts'
 import { parseTimingReport } from './timing.ts'
 import type {
   Bel,
@@ -9,6 +9,7 @@ import type {
   PlacedDesign,
   PlacedNet,
   RouteSegment,
+  UnsimulatedCells,
   YosysNetlist,
 } from './types.ts'
 
@@ -34,7 +35,8 @@ export function parseRouting(routing: string | undefined): RouteSegment[] {
 }
 
 /**
- * Throws on unknown cell types or missing placement (i.e. the input is not a placed HX1K netlist).
+ * Throws on missing placement (i.e. the input is not a placed HX1K netlist). Placed cells outside
+ * ICE40_CELLS (e.g. block RAM) go to `unsimulated` instead of `cells`.
  * `portOrder`: declaration order, e.g. Object.keys(synthIce40Netlist.modules[top].ports). Without it, the
  * placed netlist's (arbitrary) order is used.
  * `report` (Phase 10): nextpnr's `--report` JSON (ICE40_REPORT_FILE), parsed into `timing`.
@@ -48,11 +50,12 @@ export function parsePlacedDesign(
   const mod = raw.modules.top
   if (!mod) throw new Error('placed netlist has no module "top"')
   const cells: PlacedCell[] = []
+  const unsimulated: UnsimulatedCells['cells'] = []
   for (const [name, cell] of Object.entries(mod.cells)) {
-    if (!isIce40Cell(cell.type)) throw new Error(`unsupported placed cell type ${cell.type} ("${name}")`)
     const bel = cell.attributes.NEXTPNR_BEL
     if (!bel) throw new Error(`cell "${name}" is not placed`)
-    cells.push({ name, type: cell.type, bel: parseBel(bel), cell: { ...cell, type: cell.type } })
+    if (!isIce40Cell(cell.type)) unsimulated.push({ name, type: cell.type, bel: parseBel(bel) })
+    else cells.push({ name, type: cell.type, bel: parseBel(bel), cell: { ...cell, type: cell.type } })
   }
   const nets: PlacedNet[] = []
   for (const [name, n] of Object.entries(mod.netnames)) {
@@ -75,6 +78,10 @@ export function parsePlacedDesign(
       ...(portOrder ?? []).filter((p) => p in mod.ports),
       ...Object.keys(mod.ports).filter((p) => !portOrder?.includes(p)),
     ],
+  }
+  if (unsimulated.length) {
+    const message = unsimulatedMessage(unsimulated.map((c) => c.type))
+    design.unsimulated = { error: { message, kind: 'unsupported-primitive' }, cells: unsimulated }
   }
   if (report !== undefined) design.timing = parseTimingReport(report, design.portOrder)
   return design

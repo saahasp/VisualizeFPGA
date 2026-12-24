@@ -75,11 +75,22 @@ export type Logic = 0 | 1 | 'x'
 // Synthesis API (implemented in src/engine/synth)
 // ---------------------------------------------------------------------------
 
+/**
+ * Why a flow failed, for messages and UI (optional: unclassified errors have none).
+ * - 'invalid-hdl': the source doesn't parse/elaborate (syntax errors, unknown names, missing top module).
+ * - 'too-large': doesn't fit on the iCE40-HX1K (logic cells, I/O pins, global buffers, routing).
+ * - 'unsupported-primitive': a hard block the simulator can't model yet (e.g. block RAM).
+ * - 'unsupported-construct': valid HDL outside the supported subset (latches, negative-edge flip-flops…).
+ */
+export type ErrorKind = 'invalid-hdl' | 'too-large' | 'unsupported-primitive' | 'unsupported-construct'
+
 export interface SynthError {
   /** Human-readable message, ANSI color codes stripped, no "ERROR:" prefix. */
   message: string
   /** 1-based line in the user's source, when Yosys reports one. */
   line?: number
+  /** Classification (src/engine/synth/classify.ts). Absent = unclassified. */
+  kind?: ErrorKind
 }
 
 /**
@@ -309,6 +320,17 @@ export interface PlacedDesign {
   portOrder: string[]
   /** Phase 10: nextpnr's timing report (src/shared/timing.ts). Absent on old fixtures only. */
   timing?: TimingReport
+  /**
+   * Placed cells the iCE40 simulator can't model (e.g. ICESTORM_RAM). They are NOT in `cells` (but are
+   * in `netlist`). Present => the chip can't be simulated; placement, routing and timing are still valid.
+   */
+  unsimulated?: UnsimulatedCells
+}
+
+export interface UnsimulatedCells {
+  /** kind 'unsupported-primitive'; message starts with "Simulation unavailable:". */
+  error: SynthError
+  cells: { name: string; type: string; bel: Bel }[]
 }
 
 export type PnrResult =
@@ -322,7 +344,8 @@ export type PnrResult =
 export type PlaceAndRouteFn = (source: string, top?: string, opts?: FlowOptions) => Promise<PnrResult>
 
 /**
- * Simulator over a placed netlist (ICESTORM_LC / SB_IO / SB_GB). Same Simulator interface:
+ * Simulator over a placed netlist (ICESTORM_LC / SB_IO / SB_GB). Throws if `design.unsimulated` is set.
+ * Same Simulator interface:
  * ports are the user's top-level ports; getWireValues() is keyed by the placed netlist's BitIds.
  * Must agree with the gate-level simulator on every output, every cycle, for the same inputs.
  */
