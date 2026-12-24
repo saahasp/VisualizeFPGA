@@ -10,6 +10,8 @@ import type {
   TraceSample,
   TraceSignal,
 } from '../../shared/types.ts'
+import { isStepSample } from '../../shared/types.ts'
+import { analyzeClocks } from './clocks.ts'
 
 const DEFAULT_MAX_SAMPLES = 10_000
 
@@ -41,17 +43,31 @@ export const createTraceRecorder: CreateTraceRecorderFn = (sim, netlist, top, op
   const maxSamples = Math.max(1, opts.maxSamples ?? DEFAULT_MAX_SAMPLES)
 
   // Ports in the simulator's (declaration) order, then user-named wires that are not ports.
+  // Clock inputs get `clock` (their active edge); signals that settle at the falling edge `stepPhase`.
+  const clocks = analyzeClocks(mod, sim.ports)
   const signals: TraceSignal[] = []
+  const add = (s: TraceSignal) => {
+    const clock = clocks.clockOf.get(s.name)
+    if (s.kind === 'input' && clock) s.clock = clock
+    else if (clocks.fallsOn(s.bits)) s.stepPhase = 'fall'
+    signals.push(s)
+  }
   for (const p of sim.ports) {
     const port = mod.ports[p.name]
     if (!port) continue
     const kind = port.direction === 'output' ? 'output' : 'input'
-    signals.push({ name: p.name, width: port.bits.length, kind, bits: port.bits })
+    add({ name: p.name, width: port.bits.length, kind, bits: port.bits })
   }
   for (const [name, n] of Object.entries(mod.netnames)) {
     if (n.hide_name || name in mod.ports) continue
-    signals.push({ name, width: n.bits.length, kind: 'internal', bits: n.bits })
+    add({ name, width: n.bits.length, kind: 'internal', bits: n.bits })
   }
+  /** Per clock signal: which bits Step toggles (PortInfo.clockBits when present, else all). */
+  const clockMask = signals.map((s) => {
+    if (!s.clock) return null
+    const only = (sim.ports.find((p) => p.name === s.name) as { clockBits?: number[] } | undefined)?.clockBits
+    return s.bits.map((_, i) => !only || only.includes(i))
+  })
 
   let samples: TraceSample[] = []
   /** Phase 8: simulator state at each sample (same indices as `samples`). */
@@ -99,10 +115,16 @@ export const createTraceRecorder: CreateTraceRecorderFn = (sim, netlist, top, op
     },
 
     toVcd() {
+      // Time: each sample spans 2 units. A Step sample (sim.cycle advanced) shows its clock period as
+      // real edges: clocks go high at 2t (posedge; posedge registers change here) and back to their sampled
+      // value at 2t+1 (negedge; negedge registers and logic reading the clock change here).
       const ids = signals.map((_, i) => vcdId(i))
       const lines = [
         '$version FPGA Visualizer $end',
-        '$comment time = sample index (one sample per simulator action) $end',
+        '$comment Synthetic time: the simulator is cycle-based, not timed. Each sample (one per Step or ' +
+          'input change) spans 2 time units starting at 2 * sample index. In a Step sample the clock is ' +
+          'driven high at 2t and low at 2t+1, as Step does; values that settle on the falling edge change ' +
+          'at 2t+1, all others at 2t. $end',
         '$timescale 1ns $end',
         `$scope module ${vcdName(top)} $end`,
         ...signals.map(
@@ -113,15 +135,35 @@ export const createTraceRecorder: CreateTraceRecorderFn = (sim, netlist, top, op
         '$enddefinitions $end',
       ]
       let prev: string[] | undefined
+      /** Emit the signals whose value differs from `prev` at time `t` (and update `prev`). */
+      const emit = (t: number, now: (string | undefined)[]) => {
+        const changed: string[] = []
+        now.forEach((v, i) => {
+          if (v !== undefined && v !== prev![i]) {
+            changed.push(v)
+            prev![i] = v
+          }
+        })
+        if (changed.length > 0) lines.push(`#${t}`, ...changed)
+      }
       samples.forEach((sample, t) => {
         const now = sample.values.map((v, i) => vcdValue(v, ids[i]))
         if (!prev) {
-          lines.push(`#${t}`, '$dumpvars', ...now, '$end')
-        } else {
-          const changed = now.filter((v, i) => v !== prev![i])
-          if (changed.length > 0) lines.push(`#${t}`, ...changed)
-        }
-        prev = now
+          lines.push(`#${2 * t}`, '$dumpvars', ...now, '$end')
+          prev = now
+        } else if (isStepSample(samples, t)) {
+          const high = sample.values.map((v, i) => {
+            const mask = clockMask[i]
+            if (mask)
+              return vcdValue(
+                v.map((b, k) => (mask[k] ? 1 : b)),
+                ids[i],
+              )
+            return signals[i].stepPhase === 'fall' ? undefined : now[i]
+          })
+          emit(2 * t, high)
+          emit(2 * t + 1, now)
+        } else emit(2 * t, now)
       })
       return lines.join('\n') + '\n'
     },

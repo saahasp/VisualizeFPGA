@@ -408,6 +408,25 @@ export interface TraceSignal {
   kind: 'input' | 'output' | 'internal'
   /** Bits in the gate-level netlist, LSB-first. */
   bits: Bit[]
+  /**
+   * Clock inputs only (PortInfo.isClock): the edge the flip-flops it drives react to, after following
+   * buffers/inverters ('unknown' = none could be traced). The waveform and VCD draw a synthetic pulse
+   * (high, then low) for it within every Step sample.
+   */
+  clock?: 'posedge' | 'negedge' | 'both' | 'unknown'
+  /**
+   * When this signal takes its new value within a Step sample: absent = at the rising clock edge
+   * (posedge registers); 'fall' = at the falling edge (negedge registers, logic that reads the clock).
+   */
+  stepPhase?: 'fall'
+}
+
+/**
+ * A Step sample: sim.cycle advanced since the previous sample (a full clock period ran in between).
+ * Other samples are input changes or resets. The first sample has nothing to compare with: false.
+ */
+export function isStepSample(samples: readonly TraceSample[], i: number): boolean {
+  return i > 0 && i < samples.length && samples[i].cycle > samples[i - 1].cycle
 }
 
 export interface TraceSample {
