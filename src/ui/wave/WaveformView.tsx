@@ -8,6 +8,7 @@ import {
   bitSegments,
   busSegments,
   busShape,
+  clockEdges,
   formatValue,
   rulerTicks,
   sampleAt,
@@ -59,6 +60,7 @@ export function WaveformView({
   onMarkerClick,
 }: WaveformViewProps & WaveformViewExtraProps) {
   const n = trace.samples.length
+  const hasClock = trace.signals.some((s) => s.clock)
   const [px, setPx] = useState(16)
   const [radix, setRadix] = useState<Radix>('hex')
   const [scrollLeft, setScrollLeft] = useState(0)
@@ -193,6 +195,18 @@ export function WaveformView({
           {n} sample{n === 1 ? '' : 's'}
           {sample ? ` · cursor #${cur} (cycle ${sample.cycle})` : ''}
         </span>
+        <span
+          className="wv-dim wv-caption"
+          title={
+            'One column per simulator action (Step, input change or reset), not real time. Step runs a ' +
+            'whole clock period before it is sampled, so the clock is drawn synthetically: it rises at the ' +
+            'left of each Step column (posedge registers change there) and falls in the middle (negedge ' +
+            'registers change there). Arrows mark the edge the flip-flops react to.'
+          }
+        >
+          Action samples · one column per Step or input change
+          {hasClock ? '; clock edges drawn synthetically' : ''}
+        </span>
         <span className="wv-spacer" />
         <button type="button" onClick={() => zoomTo(px / 1.5)} title="Zoom out (Ctrl+wheel)">
           −
@@ -311,7 +325,7 @@ export function WaveformView({
                 onDragStart={() => (dragFrom.current = si)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => onDrop(si)}
-                title={`${s.name} (${s.kind}, ${s.width} bit${s.width > 1 ? 's' : ''}) — drag to reorder`}
+                title={`${s.name} (${s.kind}, ${s.width} bit${s.width > 1 ? 's' : ''}${s.clock ? `, clock: ${s.clock === 'unknown' ? 'edge not traced' : s.clock === 'both' ? 'posedge + negedge' : s.clock}` : ''}) — drag to reorder`}
               >
                 <span className="wv-grip">⋮⋮</span>
                 <span className="wv-label">
@@ -455,6 +469,23 @@ function Row({
             />
           ))}
         <path d={bitPath(segs, top, ROW_H)} className="wv-bit" />
+        {sig.clock &&
+          px >= 6 &&
+          clockEdges(segs, sig.clock)
+            .filter((e) => e.active)
+            .map((e) => {
+              const m = top + ROW_H / 2
+              const d = e.rise ? -1 : 1
+              return (
+                <path
+                  key={`e${e.x}`}
+                  d={`M${e.x - 3.5},${m - 2.5 * d}L${e.x + 3.5},${m - 2.5 * d}L${e.x},${m + 3.5 * d}Z`}
+                  className="wv-edge"
+                >
+                  <title>{e.rise ? 'rising edge (posedge)' : 'falling edge (negedge)'}</title>
+                </path>
+              )
+            })}
       </g>
     )
   }

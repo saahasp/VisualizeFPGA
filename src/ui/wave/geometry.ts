@@ -1,6 +1,12 @@
 // Waveform geometry: per-signal segments for a window of samples, value formatting (hex/dec/state names),
 // ruler ticks. Pure; x is in content pixels (sample i spans [i*px, (i+1)*px]).
+//
+// Step runs a whole clock period before a sample is taken, so a clock is always sampled low. In a Step
+// sample (isStepSample) the clock is drawn synthetically: high for the first half of the column (rising
+// edge at its left side), low for the second half. Signals with stepPhase 'fall' (negedge registers) change
+// at the middle of the column, everything else at its left side.
 import type { FsmInfo, Logic, Trace, TraceSignal } from '../../shared/types.ts'
+import { isStepSample } from '../../shared/types.ts'
 
 export type Radix = 'hex' | 'dec' | 'bin'
 
@@ -44,14 +50,54 @@ export function formatValue(v: readonly Logic[], radix: Radix, names?: Map<strin
 const same = (a: readonly Logic[], b: readonly Logic[]) =>
   a.length === b.length && a.every((x, i) => x === b[i])
 
-/** Merged segments of signal `si` over samples [first, last). */
+/** x where sample i's value starts for `sig`: mid-column for falling-edge signals in a Step sample. */
+function startX(trace: Trace, sig: TraceSignal, i: number, px: number): number {
+  return sig.stepPhase === 'fall' && isStepSample(trace.samples, i) ? (i + 0.5) * px : i * px
+}
+
+/**
+ * Merged segments of signal `si` over samples [first, last). A clock signal (`clock` set) gets a
+ * synthetic pulse in every Step sample: 1 over the first half of the column, its sampled value after.
+ */
 export function bitSegments(trace: Trace, si: number, first: number, last: number, px: number): BitSeg[] {
   const out: BitSeg[] = []
-  for (let i = Math.max(0, first); i < Math.min(last, trace.samples.length); i++) {
-    const v = trace.samples[i].values[si][0] ?? 'x'
+  const sig = trace.signals[si]
+  const add = (x0: number, x1: number, v: Logic) => {
     const prev = out[out.length - 1]
-    if (prev && prev.v === v) prev.x1 = (i + 1) * px
-    else out.push({ x0: i * px, x1: (i + 1) * px, v })
+    if (prev && prev.v === v) prev.x1 = x1
+    else {
+      if (prev) prev.x1 = x0
+      out.push({ x0, x1, v })
+    }
+  }
+  const start = Math.max(0, first)
+  for (let i = start; i < Math.min(last, trace.samples.length); i++) {
+    const v = trace.samples[i].values[si][0] ?? 'x'
+    if (sig.clock && sig.width === 1 && isStepSample(trace.samples, i)) {
+      add(i * px, (i + 0.5) * px, 1)
+      add((i + 0.5) * px, (i + 1) * px, v)
+    } else add(i === start ? i * px : startX(trace, sig, i, px), (i + 1) * px, v)
+  }
+  return out
+}
+
+export interface ClockEdge {
+  x: number
+  rise: boolean
+  /** The edge the clock's flip-flops react to (TraceSignal.clock); false for 'unknown'. */
+  active: boolean
+}
+
+/** Edges of a clock's drawn wave (from bitSegments), each marked active or not. */
+export function clockEdges(segs: readonly BitSeg[], clock: TraceSignal['clock']): ClockEdge[] {
+  const out: ClockEdge[] = []
+  for (let k = 1; k < segs.length; k++) {
+    const a = segs[k - 1].v
+    const b = segs[k].v
+    if (a === 'x' || b === 'x' || a === b) continue
+    const rise = b === 1
+    const active = clock === 'both' || (rise ? clock === 'posedge' : clock === 'negedge')
+    out.push({ x: segs[k].x0, rise, active })
   }
   return out
 }
@@ -66,12 +112,16 @@ export function busSegments(
   names?: Map<string, string> | null,
 ): BusSeg[] {
   const out: BusSeg[] = []
+  const sig = trace.signals[si]
   let prevV: readonly Logic[] | null = null
   for (let i = Math.max(0, first); i < Math.min(last, trace.samples.length); i++) {
     const v = trace.samples[i].values[si]
     if (prevV && same(prevV, v)) out[out.length - 1].x1 = (i + 1) * px
-    else
-      out.push({ x0: i * px, x1: (i + 1) * px, text: formatValue(v, radix, names), unknown: v.includes('x') })
+    else {
+      const x0 = prevV ? startX(trace, sig, i, px) : i * px
+      if (prevV) out[out.length - 1].x1 = x0
+      out.push({ x0, x1: (i + 1) * px, text: formatValue(v, radix, names), unknown: v.includes('x') })
+    }
     prevV = v
   }
   return out
