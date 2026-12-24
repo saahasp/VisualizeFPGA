@@ -916,6 +916,12 @@ export function App() {
     })
   const fsms = analysis.status === 'ok' ? analysis.analysis.fsms : undefined
   const hasClock = !!sim?.ports.some((p) => p.isClock)
+  // Exactly the bits Step pulses: "clk", or "p[0]" when only part of a port is a clock.
+  const clockBitNames = (sim?.ports ?? []).flatMap((p) => {
+    const bits = p.clockBits ?? (p.isClock ? [...Array(p.width).keys()] : [])
+    return bits.length === p.width && bits.length > 0 ? [p.name] : bits.map((i) => `${p.name}[${i}]`)
+  })
+  const unclockedFlops = sim?.unclockedFlops ?? 0
   const inputs = sim?.ports.filter((p) => p.direction !== 'output') ?? []
   const outputs = sim?.ports.filter((p) => p.direction === 'output') ?? []
 
@@ -1211,6 +1217,11 @@ export function App() {
           className="btn"
           disabled={!sim || running}
           onClick={() => perform({ t: 'step' })}
+          title={
+            clockBitNames.length > 0
+              ? `Step pulses ${clockBitNames.join(', ')} (1 then 0)`
+              : 'No clock input: Step only advances the cycle counter'
+          }
         >
           Step
         </button>
@@ -1262,6 +1273,13 @@ export function App() {
           <button type="button" className="link" onClick={() => setNotice(null)} aria-label="Dismiss">
             ×
           </button>
+        </div>
+      )}
+      {sim && unclockedFlops > 0 && (
+        <div className="notice" role="status">
+          {hasClock
+            ? `${unclockedFlops} flip-flop${unclockedFlops > 1 ? 's have a clock' : ' has a clock'} that is not an input (e.g. a gated clock): Step pulses only ${clockBitNames.join(', ')}; drive the other clock manually.`
+            : 'No clock input recognized (e.g. a gated clock) — Step only advances the cycle counter; drive the clock input manually.'}
         </div>
       )}
       <div className="main">

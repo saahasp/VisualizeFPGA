@@ -89,11 +89,13 @@ synth returns `ok:false` with a message naming the cell, and `createSimulator` t
 - x-propagation is pessimistic but exact for controlling values: `0 & x = 0`, `1 | x = 1`, `x ^ _ = x`,
   `MUX` with `S = x` gives `A` if `A == B` else `x`.
 - Power-up / `reset()`: FFs = `init` if present else **0** (iCE40 behaviour); inputs = 0.
-- `step()`: every clock input → 1 (settle), → 0 (settle). FFs sample D on rising C, all at once
+- `step()`: every clock bit (`PortInfo.clockBits`; other bits of the port are left alone) → 1 (settle), → 0 (settle). FFs sample D on rising C, all at once
   (non-blocking semantics). Async R is level-sensitive.
 - Combinational loops: settle with an iteration cap; nets still changing get `'x'`.
 - A clock is any top-level input that (directly) drives a FF `C` pin. With `dfflegalize`, a negedge
   clock reaches `C` through a `$_NOT_`; treat inputs reaching `C` through `$_NOT_`/`$_BUF_` as clocks too.
+  Clocks are tracked per bit. FFs whose clock comes from logic (gated clock `posedge (clk & en)`) are not
+  clocked by `step()`; `Simulator.unclockedFlops` counts them so the UI can say so.
 
 ## Errors
 

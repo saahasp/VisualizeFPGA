@@ -177,7 +177,9 @@ export class KernelSimulator implements Simulator {
   private readonly ffFanout: number[][]
   private readonly portSpecs: PortSpec[]
   private readonly inputSlots = new Map<string, number[]>()
-  private readonly clockPorts: string[] = []
+  /** Input slots that reach a flip-flop clock; step() pulses exactly these. */
+  private readonly clockSlots: number[]
+  readonly unclockedFlops: number
   private readonly wires: [BitId, number][]
 
   // Work state.
@@ -220,30 +222,46 @@ export class KernelSimulator implements Simulator {
     for (const ff of this.ffs) stateSlots.add(ff.q)
     this.stateSlots = Uint32Array.from([...stateSlots].filter((sl) => sl >= FIRST_NET))
 
-    const clockSlots = this.findClockSlots()
+    const inputSlotSet = new Set<number>()
+    for (const p of ports) if (p.direction === 'input') for (const sl of p.slots) inputSlotSet.add(sl)
+    const { clockSlots, unclocked } = this.findClockSlots(inputSlotSet)
+    this.unclockedFlops = unclocked
+    this.clockSlots = [...clockSlots]
     this.ports = ports.map(({ name, direction, slots }) => {
       const isInput = direction === 'input'
       if (isInput) this.inputSlots.set(name, slots)
-      const isClock = isInput && slots.some((s) => clockSlots.has(s))
-      if (isClock) this.clockPorts.push(name)
-      return { name, direction, width: slots.length, isClock }
+      const clockBits = isInput ? slots.flatMap((s, i) => (clockSlots.has(s) ? [i] : [])) : []
+      return { name, direction, width: slots.length, isClock: clockBits.length > 0, clockBits }
     })
     this.reset()
   }
 
-  /** Slots that reach a FF clock directly or through pass-through nodes (buffers, inverters). */
-  private findClockSlots(): Set<number> {
+  /**
+   * Input slots that reach a FF clock directly or through pass-through nodes (buffers, inverters), and
+   * the number of FFs whose clock reaches neither an input nor a constant (e.g. a gated clock).
+   */
+  private findClockSlots(inputs: ReadonlySet<number>): { clockSlots: Set<number>; unclocked: number } {
     const driverOf = new Map<number, CombNode>()
     for (const c of this.comb) driverOf.set(c.out, c)
-    const result = new Set<number>()
+    /** Root of a slot's pass-through chain (memoized). */
+    const rootOf = new Map<number, number>()
+    const clockSlots = new Set<number>()
+    let unclocked = 0
     for (const ff of this.ffs) {
-      let s: number | undefined = ff.c
-      while (s !== undefined && !result.has(s)) {
-        result.add(s)
-        s = driverOf.get(s)?.through
+      const chain: number[] = []
+      let s = ff.c
+      let root = rootOf.get(s)
+      while (root === undefined) {
+        chain.push(s)
+        const next = inputs.has(s) ? undefined : driverOf.get(s)?.through
+        if (next === undefined || chain.includes(next)) root = s
+        else root = rootOf.get((s = next))
       }
+      for (const c of chain) rootOf.set(c, root)
+      if (inputs.has(root)) clockSlots.add(root)
+      else if (root >= FIRST_NET) unclocked++
     }
-    return result
+    return { clockSlots, unclocked }
   }
 
   // ---------------------------------------------------------------- evaluation
@@ -343,7 +361,7 @@ export class KernelSimulator implements Simulator {
 
   step(): void {
     for (const level of [V1, V0] as const) {
-      for (const name of this.clockPorts) for (const s of this.inputSlots.get(name)!) this.write(s, level)
+      for (const s of this.clockSlots) this.write(s, level)
       this.settle()
     }
     this.cycle++

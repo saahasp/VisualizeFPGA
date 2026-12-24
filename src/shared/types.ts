@@ -162,6 +162,11 @@ export interface PortInfo {
   width: number
   /** True for inputs that drive the C pin of at least one flip-flop. */
   isClock: boolean
+  /**
+   * Indices (LSB-first) of the bits of this input that drive a flip-flop clock; step() pulses exactly
+   * these bits. Empty for non-clock ports. Optional so older mocks compile; both simulators set it.
+   */
+  clockBits?: readonly number[]
 }
 
 export interface Simulator {
@@ -170,6 +175,12 @@ export interface Simulator {
   readonly ports: readonly PortInfo[]
   /** Number of completed step() calls since creation/reset. */
   readonly cycle: number
+  /**
+   * Flip-flops whose clock is not driven (directly or through buffers/inverters) by any input bit, e.g. a
+   * gated clock `posedge (clk & en)`: step() does not clock them; only driving inputs does. Flip-flops
+   * with a constant clock are not counted. Optional so older mocks compile; both simulators set it.
+   */
+  readonly unclockedFlops?: number
 
   /**
    * Drive a top-level input and immediately settle combinational logic.
@@ -180,7 +191,8 @@ export interface Simulator {
   setInput(name: string, value: number | Logic[]): void
 
   /**
-   * One full clock period on every clock input: drive 1 (posedge, settle), then 0 (settle).
+   * One full clock period on every clock bit (PortInfo.clockBits): drive 1 (posedge, settle), then 0
+   * (settle). Other bits of the same port are left unchanged.
    * Increments `cycle`.
    */
   step(): void
