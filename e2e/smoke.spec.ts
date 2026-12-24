@@ -17,7 +17,7 @@ test.describe('counter4 example', () => {
     await page.goto('./#example=counter4')
     await expect(page.getByRole('combobox', { name: 'Example design' })).toHaveValue('counter4')
     await expectDiagram(page)
-    await expect(parserBadge(page)).toHaveAttribute('title', /precomputed/i)
+    await expect(await parserBadge(page)).toHaveAttribute('title', /precomputed/i)
     expect(errors).toEqual([])
   })
 
@@ -53,7 +53,7 @@ test('an edited design from a share link runs real Yosys and renders', async ({ 
   const errors = collectErrors(page)
   const src = `${example('counter4.sv')}\n// edited by the e2e smoke test\n`
   await page.goto(`./${shareHash({ src, tb: example('counter4.tb') })}`)
-  const badge = parserBadge(page)
+  const badge = await parserBadge(page)
   await expect(badge).toHaveText('slang', { timeout: 180_000 })
   await expect(badge).not.toHaveAttribute('title', /precomputed/i)
   await expectDiagram(page)

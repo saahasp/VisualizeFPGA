@@ -32,16 +32,27 @@ export function outputValue(page: Page, port: string) {
     .locator('code')
 }
 
-/** The "Parsed by" badge in the toolbar (text = parser used; tooltip says if results were precomputed). */
-export function parserBadge(page: Page) {
-  return page.getByTitle(/^Parsed by/)
+/**
+ * The "Parsed by" badge (text = parser used; tooltip says if results were precomputed). It lives in the
+ * Advanced popover, so this opens the popover first.
+ */
+export async function parserBadge(page: Page) {
+  const button = page.getByRole('button', { name: 'Advanced settings' })
+  if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click()
+  return page.getByRole('dialog', { name: 'Advanced settings' }).getByTitle(/^Parsed by/)
 }
 
-/** Clicks "Run tests" and waits for a summary like "6 passed · 18 cycles" with no failing check. */
+/**
+ * Clicks "Run tests" and waits for "Gate: 6 passed · FPGA: 6 passed" (the FPGA side may still be pending
+ * while placement runs) with no failing check.
+ */
 export async function runTestsAndExpectPass(page: Page, timeout = 60_000): Promise<void> {
   await page.getByRole('button', { name: /Run tests/ }).click()
-  const summary = page.getByText(/^\d+ passed\b/)
-  await expect(summary).toBeVisible({ timeout })
-  await expect(summary).not.toContainText(/fail/i)
+  const gate = page.getByText(/^Gate: \d+ passed\b/)
+  await expect(gate).toBeVisible({ timeout })
+  await expect(gate).not.toContainText(/fail/i)
+  const fpga = page.getByText(/^FPGA: \d+ passed\b/)
+  await expect(fpga).toBeVisible({ timeout })
+  await expect(fpga).not.toContainText(/fail/i)
   await expect(page.getByRole('button', { name: /^✗/ })).toHaveCount(0)
 }
