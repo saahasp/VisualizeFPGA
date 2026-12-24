@@ -55,6 +55,8 @@ export const DESIGNS: DiffDesign[] = [
     ...(ex.name === 'sv_alu'
       ? { noIcarus: 'Icarus 13 rejects the interface/modport and the named assignment pattern' }
       : {}),
+    // Pipelines with no reset: Icarus outputs stay X until data has filled every stage (latency cycles).
+    ...(ex.name === 'mult_comb' ? { warmup: 3 } : ex.name === 'mult_pipe' ? { warmup: 4 } : {}),
   })),
   { name: 'pipe (ready/valid)', top: 'pipe', source: PIPE_SOURCE },
   { name: 'negedge flop', top: 'negedge_flop', source: NEGEDGE_SOURCE, reset: null },
