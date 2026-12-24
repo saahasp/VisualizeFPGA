@@ -1,0 +1,36 @@
+.about-pop {
+  max-width: min(520px, calc(100vw - 32px));
+  margin: 56px auto auto;
+  padding: 14px 18px;
+  border: 1px solid #34475c;
+  border-radius: 8px;
+  background: #111821;
+  color: #dbe4ee;
+  font:
+    13px/1.45 system-ui,
+    -apple-system,
+    sans-serif;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.5);
+}
+.about-pop::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+.about-pop h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.about-pop p {
+  margin: 0 0 8px;
+  color: #a9b8c9;
+}
+.about-pop ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+.about-pop li {
+  margin-bottom: 6px;
+}
+.about-pop code {
+  font-size: 12px;
+  color: #f2c97d;
+}

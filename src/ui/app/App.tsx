@@ -26,6 +26,7 @@ import { ChipView } from '../chip/index.ts'
 import { FsmdView } from '../fsmd/index.ts'
 import { CircuitView } from '../render/index.ts'
 import { WaveformView, type WaveMarker } from '../wave/index.ts'
+import { AboutSimulator } from './AboutSimulator.tsx'
 import {
   analyzeDesign,
   analyzeGateDepth,
@@ -1099,6 +1100,7 @@ export function App() {
     <div className="app">
       <header className="toolbar">
         <span className="brand">FPGA Visualizer</span>
+        <AboutSimulator />
         <select
           value={exampleName}
           onChange={(e) => onPickExample(e.target.value)}
