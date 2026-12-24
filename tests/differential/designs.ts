@@ -64,14 +64,6 @@ export const DESIGNS: DiffDesign[] = [
     source: PACKED_CLOCK_SOURCE,
     clock: { port: 'p', bit: 0 },
     reset: null,
-    knownFail: [
-      {
-        mode: 'step',
-        // TODO(packed clock): remove once the kernel fix lands (audit: bit-specific stepping). Today step()
-        // drives the whole port p high, not just p[0], so q captures 1 every cycle instead of p[1].
-        reason: 'step() pulses all of p, not p[0]',
-      },
-    ],
   },
   { name: 'signed 4x4 multiply', top: 'smul4', source: SIGNED_MULT_SOURCE },
   { name: 'mult8 (stress)', top: 'mult8', source: mult8Source },
