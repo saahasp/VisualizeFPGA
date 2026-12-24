@@ -257,8 +257,16 @@ export class Timeline {
    * out; null when it is no longer in the trace.
    */
   sampleIndex(sample: number, outcome: TbOutcome | null = this.outcome): number | null {
-    const i = sample + (outcome?.base ?? 0) - this.firstId
+    const i = this.rawIndex(sample, outcome)
     return i >= 0 && i < this.length ? i : null
+  }
+  /** Id of trace sample 0 (ids = TbCheck.sample + TbOutcome.base); grows as old samples are pushed out. */
+  get firstSampleId(): number {
+    return this.firstId
+  }
+  /** Like sampleIndex, without the range check (negative = pushed out of the trace). */
+  rawIndex(sample: number, outcome: TbOutcome | null = this.outcome): number {
+    return sample + (outcome?.base ?? 0) - this.firstId
   }
 
   /**

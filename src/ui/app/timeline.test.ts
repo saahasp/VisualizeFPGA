@@ -12,6 +12,9 @@ import {
 import {
   defaultTestbench,
   describeCheck,
+  describeMismatch,
+  fpgaStatus,
+  gateStatus,
   formatBits,
   lineStatus,
   STARTER_TESTBENCH,
@@ -253,6 +256,9 @@ describe('gate and FPGA verdicts', () => {
       expect(tl.view(i)).toBe(true)
       expect(tl.sim.cycle).toBe(6)
       expect(ice.cycle).toBe(6)
+      expect(gateStatus(o)).toEqual({ kind: 'pass', text: '6 passed' })
+      expect(fpgaStatus(o, 'ok').kind).toBe('fail')
+      expect(describeMismatch(o.mismatch!)).toBe("count: gate 4'b0101, FPGA 4'b0100 at cycle 6 (line 7)")
     }
   })
 
@@ -262,6 +268,11 @@ describe('gate and FPGA verdicts', () => {
     tl.runTestbench(ex.testbench, runTestbench)
     expect(tl.outcome!.ice).toEqual({ state: 'pending' })
     expect(tl.outcome!.mismatch).toBeUndefined()
+    expect(fpgaStatus(tl.outcome!, 'running')).toEqual({
+      kind: 'pending',
+      text: 'pending (placing on the iCE40…)',
+    })
+    expect(fpgaStatus(tl.outcome!, 'failed').kind).toBe('unavailable')
     const bad = tl.runTestbench('frobnicate', runTestbench)
     expect(bad.ok).toBe(false)
   })
