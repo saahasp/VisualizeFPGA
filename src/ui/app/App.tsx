@@ -85,7 +85,8 @@ interface Design {
 
 interface Chip {
   design: PlacedDesign
-  sim: Simulator
+  /** null when the design has cells the iCE40 simulator can't model (design.unsimulated). */
+  sim: Simulator | null
 }
 
 /** Which frontend a successful flow used, and the preferred frontend's errors if it fell back. */
@@ -332,8 +333,9 @@ export function App() {
           })
           return
         }
-        const ice = createIce40Simulator(r.design)
-        tlRef.current?.attachIce(ice)
+        // Unsimulatable cells (e.g. block RAM): still show the placement and timing, without values.
+        const ice = r.design.unsimulated ? null : createIce40Simulator(r.design)
+        if (ice) tlRef.current?.attachIce(ice)
         setChip({ design: r.design, sim: ice })
         setPnr({ status: 'ok', ...info(r) })
         refresh()
@@ -1182,11 +1184,19 @@ export function App() {
             aria-selected={view === 'fpga'}
             className={view === 'fpga' ? 'on' : ''}
             onClick={openFpga}
-            title={pnr.status === 'failed' ? 'Place & route failed' : 'Design placed on an iCE40-HX1K'}
+            title={
+              pnr.status === 'failed'
+                ? 'Place & route failed'
+                : chip?.design.unsimulated
+                  ? `Placed on an iCE40-HX1K. ${chip.design.unsimulated.error.message}`
+                  : 'Design placed on an iCE40-HX1K'
+            }
           >
             FPGA
             {pnr.status === 'running' && <span className="spinner" />}
-            {pnr.status === 'failed' && <span className="warn">!</span>}
+            {(pnr.status === 'failed' || (pnr.status === 'ok' && chip?.design.unsimulated)) && (
+              <span className="warn">!</span>
+            )}
           </button>
           <button
             type="button"
@@ -1516,8 +1526,12 @@ export function App() {
                   )
                 ) : pnr.status === 'failed' ? (
                   <div className="pnr-failed">
-                    <b>Place &amp; route failed.</b>
-                    <div>{pnrFailureReason(pnr.errors.map((e) => e.message))}</div>
+                    <b>
+                      {pnr.errors.some((e) => e.kind === 'too-large')
+                        ? "Doesn't fit on the iCE40-HX1K."
+                        : 'Place & route failed.'}
+                    </b>
+                    <div>{pnrFailureReason(pnr.errors)}</div>
                     <div>
                       The gate view and gate depth still work. Details are in the error panel ([P&amp;R]).
                     </div>

@@ -89,11 +89,18 @@ describe('timing summaries', () => {
 describe('pnrFailureReason', () => {
   it('explains a design that does not fit', () => {
     const m = "Unable to place cell 'p_SB_LUT4_O_LC', no BELs remaining to implement cell type 'ICESTORM_LC'"
-    expect(pnrFailureReason([m])).toBe("Doesn't fit: the design needs more logic cells than the chip's 1280.")
-    expect(pnrFailureReason(["no BELs remaining to implement cell type 'SB_IO'"])).toMatch(/I\/O pins/)
+    const msg = (message: string) => ({ message })
+    expect(pnrFailureReason([msg(m)])).toBe(
+      "Doesn't fit: the design needs more logic cells than the chip's 1280.",
+    )
+    expect(pnrFailureReason([msg("no BELs remaining to implement cell type 'SB_IO'")])).toMatch(/I\/O pins/)
   })
   it('keeps other messages, shortened', () => {
-    expect(pnrFailureReason(['boom'])).toBe('boom')
-    expect(pnrFailureReason(['x'.repeat(300)])).toHaveLength(158)
+    expect(pnrFailureReason([{ message: 'boom' }])).toBe('boom')
+    expect(pnrFailureReason([{ message: 'x'.repeat(300) }])).toHaveLength(158)
+  })
+  it('uses a classified message as-is (engine already wrote it in plain words)', () => {
+    const long = `Design too large for the iCE40-HX1K: ${'x'.repeat(200)}`
+    expect(pnrFailureReason([{ message: 'raw' }, { message: long, kind: 'too-large' }])).toBe(long)
   })
 })

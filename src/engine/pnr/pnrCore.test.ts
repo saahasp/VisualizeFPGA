@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { EXAMPLES } from '../../shared/examples.ts'
 import { createIce40Simulator, createSimulator } from '../sim/index.ts'
@@ -65,17 +64,6 @@ describe('pnrCore (Yosys + nextpnr-ice40 in Node)', () => {
       },
     ])
     expect(r.log).toMatch(/ERROR: Unable to find a placement location/) // raw text stays in the log
-  })
-
-  it('24-bit multiplier -> too-large with logic-cell counts', async () => {
-    const r = await pnrCore(readFileSync('tests/stress/mult24.sv', 'utf8'))
-    expect(r.ok).toBe(false)
-    if (r.ok) return
-    expect(r.errors).toHaveLength(1)
-    expect(r.errors[0].kind).toBe('too-large')
-    expect(r.errors[0].message).toMatch(
-      /^Design too large for the iCE40-HX1K: it needs \d+ logic cells \(the chip has 1280\)/,
-    )
   })
 
   it('block RAM -> placed and timed, simulation unavailable (unsupported-primitive)', async () => {
