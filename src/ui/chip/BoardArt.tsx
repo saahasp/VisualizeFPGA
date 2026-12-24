@@ -189,10 +189,23 @@ export const PackageLid = memo(function PackageLid() {
   )
 })
 
-/** LEDs lit by the first output bits of the design. */
+/** Tooltip for the LED cluster: no pin constraints are used, so these are virtual probes. */
+export const VIRTUAL_LEDS_TITLE =
+  'These LEDs show the first five output bits of the design. No pin constraint file is used: nextpnr ' +
+  'placed the I/O pins automatically, so the real iCEstick LEDs are not necessarily connected to these outputs.'
+
+/** LEDs lit by the first output bits of the design (virtual probes, not the board's wired LEDs). */
 export function Leds({ leds }: { leds: { label: string; value: Logic }[] }) {
   return (
     <g className="ch-leds">
+      <title>{VIRTUAL_LEDS_TITLE}</title>
+      <rect className="ch-leds-frame" x={18700} y={2050} width={3600} height={3700} rx={260} />
+      <text className="ch-leds-caption" x={20500} y={6130} textAnchor="middle">
+        Virtual LEDs
+      </text>
+      <text className="ch-leds-caption" x={20500} y={6430} textAnchor="middle">
+        automatic pin placement
+      </text>
       {LED_POSITIONS.map((p, i) => {
         const led = leds[i]
         const green = i === 4
