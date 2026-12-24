@@ -14,6 +14,8 @@
     "format:check": "prettier --check .",
     "fixtures": "node scripts/gen-fixtures.ts",
     "chipdb": "node scripts/make-ice40-chipdb.ts",
+    "e2e": "BASE_PATH=/VisualizeFPGA/ npm run build && playwright test",
+    "e2e:dev": "npm run -s chipdb && E2E_DEV=1 playwright test",
     "predev": "npm run -s chipdb",
     "prebuild": "npm run -s chipdb",
     "pretest": "npm run -s chipdb"
@@ -28,6 +30,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
