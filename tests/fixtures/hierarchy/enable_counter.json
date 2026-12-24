@@ -1,0 +1,30 @@
+{
+  "path": "",
+  "label": "enable_counter",
+  "module": "enable_counter",
+  "moduleSrc": {
+    "line": 14,
+    "col": 8
+  },
+  "cells": [
+    "$auto$ff.cc:337:slice$75",
+    "$auto$ff.cc:337:slice$76",
+    "$auto$ff.cc:337:slice$77",
+    "$auto$ff.cc:337:slice$78",
+    "$auto$ff.cc:597:unmap_ce$145",
+    "$auto$ff.cc:597:unmap_ce$149",
+    "$auto$ff.cc:597:unmap_ce$153",
+    "$auto$ff.cc:597:unmap_ce$157",
+    "$auto$ff.cc:617:unmap_srst$147",
+    "$auto$ff.cc:617:unmap_srst$151",
+    "$auto$ff.cc:617:unmap_srst$155",
+    "$auto$ff.cc:617:unmap_srst$159",
+    "$auto$simplemap.cc:106:simplemap_bitop$135",
+    "$auto$simplemap.cc:106:simplemap_bitop$138",
+    "$auto$simplemap.cc:106:simplemap_bitop$80",
+    "$auto$simplemap.cc:106:simplemap_bitop$81",
+    "$auto$simplemap.cc:106:simplemap_bitop$82",
+    "$auto$simplemap.cc:46:simplemap_not$84"
+  ],
+  "children": []
+}

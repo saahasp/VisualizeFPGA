@@ -73,7 +73,7 @@ describe('testbench runs through the timeline (every example)', () => {
           if (when === 'now') total += r.checks.length
         }
       }
-      expect(total).toBe(75)
+      expect(total).toBe(96)
     })
 })
 

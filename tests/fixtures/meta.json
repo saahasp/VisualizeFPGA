@@ -27,6 +27,20 @@
       "warnings": []
     }
   },
+  "enable_counter": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
   "full_adder": {
     "synth": {
       "frontend": "slang",
@@ -42,6 +56,34 @@
     }
   },
   "gcd": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
+  "mult_comb": {
+    "synth": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "pnr": {
+      "frontend": "slang",
+      "warnings": []
+    },
+    "analysis": {
+      "frontend": "verilog",
+      "warnings": []
+    }
+  },
+  "mult_pipe": {
     "synth": {
       "frontend": "slang",
       "warnings": []

@@ -1,0 +1,626 @@
+{
+  "creator": "Yosys 0.71 (git sha1 b4c586fd3, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)",
+  "modules": {
+    "enable_counter": {
+      "attributes": {
+        "top": "00000000000000000000000000000001",
+        "src": "design.sv:14.8"
+      },
+      "ports": {
+        "clk": {
+          "direction": "input",
+          "bits": [
+            2
+          ]
+        },
+        "rst": {
+          "direction": "input",
+          "bits": [
+            3
+          ]
+        },
+        "en": {
+          "direction": "input",
+          "bits": [
+            4
+          ]
+        },
+        "count": {
+          "direction": "output",
+          "bits": [
+            5,
+            6,
+            7,
+            8
+          ]
+        }
+      },
+      "cells": {
+        "$auto$ff.cc:337:slice$75": {
+          "hide_name": 1,
+          "type": "$_DFF_P_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:20.5"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [
+              2
+            ],
+            "D": [
+              9
+            ],
+            "Q": [
+              5
+            ]
+          }
+        },
+        "$auto$ff.cc:337:slice$76": {
+          "hide_name": 1,
+          "type": "$_DFF_P_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:20.5"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [
+              2
+            ],
+            "D": [
+              10
+            ],
+            "Q": [
+              6
+            ]
+          }
+        },
+        "$auto$ff.cc:337:slice$77": {
+          "hide_name": 1,
+          "type": "$_DFF_P_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:20.5"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [
+              2
+            ],
+            "D": [
+              11
+            ],
+            "Q": [
+              7
+            ]
+          }
+        },
+        "$auto$ff.cc:337:slice$78": {
+          "hide_name": 1,
+          "type": "$_DFF_P_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:20.5"
+          },
+          "port_directions": {
+            "C": "input",
+            "D": "input",
+            "Q": "output"
+          },
+          "connections": {
+            "C": [
+              2
+            ],
+            "D": [
+              12
+            ],
+            "Q": [
+              8
+            ]
+          }
+        },
+        "$auto$ff.cc:597:unmap_ce$145": {
+          "hide_name": 1,
+          "type": "$_MUX_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              6
+            ],
+            "B": [
+              13
+            ],
+            "S": [
+              4
+            ],
+            "Y": [
+              14
+            ]
+          }
+        },
+        "$auto$ff.cc:597:unmap_ce$149": {
+          "hide_name": 1,
+          "type": "$_MUX_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              5
+            ],
+            "B": [
+              15
+            ],
+            "S": [
+              4
+            ],
+            "Y": [
+              16
+            ]
+          }
+        },
+        "$auto$ff.cc:597:unmap_ce$153": {
+          "hide_name": 1,
+          "type": "$_MUX_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              7
+            ],
+            "B": [
+              17
+            ],
+            "S": [
+              4
+            ],
+            "Y": [
+              18
+            ]
+          }
+        },
+        "$auto$ff.cc:597:unmap_ce$157": {
+          "hide_name": 1,
+          "type": "$_MUX_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              8
+            ],
+            "B": [
+              19
+            ],
+            "S": [
+              4
+            ],
+            "Y": [
+              20
+            ]
+          }
+        },
+        "$auto$ff.cc:617:unmap_srst$147": {
+          "hide_name": 1,
+          "type": "$_MUX_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              14
+            ],
+            "B": [
+              "0"
+            ],
+            "S": [
+              3
+            ],
+            "Y": [
+              10
+            ]
+          }
+        },
+        "$auto$ff.cc:617:unmap_srst$151": {
+          "hide_name": 1,
+          "type": "$_MUX_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              16
+            ],
+            "B": [
+              "0"
+            ],
+            "S": [
+              3
+            ],
+            "Y": [
+              9
+            ]
+          }
+        },
+        "$auto$ff.cc:617:unmap_srst$155": {
+          "hide_name": 1,
+          "type": "$_MUX_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              18
+            ],
+            "B": [
+              "0"
+            ],
+            "S": [
+              3
+            ],
+            "Y": [
+              11
+            ]
+          }
+        },
+        "$auto$ff.cc:617:unmap_srst$159": {
+          "hide_name": 1,
+          "type": "$_MUX_",
+          "parameters": {},
+          "attributes": {},
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "S": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              20
+            ],
+            "B": [
+              "0"
+            ],
+            "S": [
+              3
+            ],
+            "Y": [
+              12
+            ]
+          }
+        },
+        "$auto$simplemap.cc:106:simplemap_bitop$135": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:22.31-22.43|/share/techmap.v:293.27-293.63|/share/techmap.v:248.19-248.41"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              7
+            ],
+            "B": [
+              21
+            ],
+            "Y": [
+              22
+            ]
+          }
+        },
+        "$auto$simplemap.cc:106:simplemap_bitop$138": {
+          "hide_name": 1,
+          "type": "$_AND_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:22.31-22.43|/share/techmap.v:293.27-293.63|/share/techmap.v:240.19-240.41"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              6
+            ],
+            "B": [
+              5
+            ],
+            "Y": [
+              21
+            ]
+          }
+        },
+        "$auto$simplemap.cc:106:simplemap_bitop$80": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:22.31-22.43|/share/techmap.v:296.13-296.25"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              6
+            ],
+            "B": [
+              5
+            ],
+            "Y": [
+              13
+            ]
+          }
+        },
+        "$auto$simplemap.cc:106:simplemap_bitop$81": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:22.31-22.43|/share/techmap.v:296.13-296.25"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              7
+            ],
+            "B": [
+              21
+            ],
+            "Y": [
+              17
+            ]
+          }
+        },
+        "$auto$simplemap.cc:106:simplemap_bitop$82": {
+          "hide_name": 1,
+          "type": "$_XOR_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:22.31-22.43|/share/techmap.v:296.13-296.25"
+          },
+          "port_directions": {
+            "A": "input",
+            "B": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              8
+            ],
+            "B": [
+              22
+            ],
+            "Y": [
+              19
+            ]
+          }
+        },
+        "$auto$simplemap.cc:46:simplemap_not$84": {
+          "hide_name": 1,
+          "type": "$_NOT_",
+          "parameters": {},
+          "attributes": {
+            "src": "design.sv:22.31-22.43|/share/techmap.v:279.31-279.37"
+          },
+          "port_directions": {
+            "A": "input",
+            "Y": "output"
+          },
+          "connections": {
+            "A": [
+              5
+            ],
+            "Y": [
+              15
+            ]
+          }
+        }
+      },
+      "netnames": {
+        "$auto$alumacc.cc:578:replace_alu$12.CO": {
+          "hide_name": 1,
+          "bits": [
+            5,
+            21,
+            22,
+            23
+          ],
+          "attributes": {
+            "force_downto": "00000000000000000000000000000001",
+            "src": "design.sv:22.31-22.43|/share/techmap.v:274.23-274.25"
+          }
+        },
+        "$auto$alumacc.cc:578:replace_alu$12.P": {
+          "hide_name": 1,
+          "bits": [
+            15,
+            6,
+            7,
+            8
+          ],
+          "attributes": {
+            "force_downto": "00000000000000000000000000000001",
+            "src": "design.sv:22.31-22.43|/share/techmap.v:287.21-287.22"
+          }
+        },
+        "$auto$alumacc.cc:578:replace_alu$12.Y": {
+          "hide_name": 1,
+          "bits": [
+            15,
+            13,
+            17,
+            19
+          ],
+          "attributes": {
+            "force_downto": "00000000000000000000000000000001",
+            "src": "design.sv:22.31-22.43|/share/techmap.v:270.26-270.27"
+          }
+        },
+        "$auto$rtlil.cc:3444:MuxGate$146": {
+          "hide_name": 1,
+          "bits": [
+            14
+          ],
+          "attributes": {}
+        },
+        "$auto$rtlil.cc:3444:MuxGate$148": {
+          "hide_name": 1,
+          "bits": [
+            10
+          ],
+          "attributes": {}
+        },
+        "$auto$rtlil.cc:3444:MuxGate$150": {
+          "hide_name": 1,
+          "bits": [
+            16
+          ],
+          "attributes": {}
+        },
+        "$auto$rtlil.cc:3444:MuxGate$152": {
+          "hide_name": 1,
+          "bits": [
+            9
+          ],
+          "attributes": {}
+        },
+        "$auto$rtlil.cc:3444:MuxGate$154": {
+          "hide_name": 1,
+          "bits": [
+            18
+          ],
+          "attributes": {}
+        },
+        "$auto$rtlil.cc:3444:MuxGate$156": {
+          "hide_name": 1,
+          "bits": [
+            11
+          ],
+          "attributes": {}
+        },
+        "$auto$rtlil.cc:3444:MuxGate$158": {
+          "hide_name": 1,
+          "bits": [
+            20
+          ],
+          "attributes": {}
+        },
+        "$auto$rtlil.cc:3444:MuxGate$160": {
+          "hide_name": 1,
+          "bits": [
+            12
+          ],
+          "attributes": {}
+        },
+        "clk": {
+          "hide_name": 0,
+          "bits": [
+            2
+          ],
+          "attributes": {
+            "hdlname": "clk",
+            "src": "design.sv:15.24"
+          }
+        },
+        "count": {
+          "hide_name": 0,
+          "bits": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "attributes": {
+            "hdlname": "count",
+            "src": "design.sv:18.24"
+          }
+        },
+        "en": {
+          "hide_name": 0,
+          "bits": [
+            4
+          ],
+          "attributes": {
+            "hdlname": "en",
+            "src": "design.sv:17.24"
+          }
+        },
+        "rst": {
+          "hide_name": 0,
+          "bits": [
+            3
+          ],
+          "attributes": {
+            "hdlname": "rst",
+            "src": "design.sv:16.24"
+          }
+        }
+      }
+    }
+  }
+}

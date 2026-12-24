@@ -542,7 +542,7 @@ expect ...                               same as check
 - Run (`RunTestbenchFn`): clear the recorder, `sim.reset()`, sample; after every set/step/reset take a
   sample; a check reads the latest sample (records `sample` and `cycle`). More than `MAX_TB_CYCLES` total
   cycles → error at that line. Parse errors: report all of them, run nothing. Never throws for user errors.
-- Every example has `examples/<name>.tb` (`Example.testbench`); all 75 checks pass (lead-verified with a
+- Every example has `examples/<name>.tb` (`Example.testbench`); all checks pass (75 at Phase 9, 96 now; lead-verified with a
   scratch runner before handing off).
 
 ### Time travel
@@ -653,3 +653,18 @@ so is part of the lesson.
   OP_CAST". In 'auto' the analysis tries read_verilog first only to keep enum names, so its failure on
   SystemVerilog is expected: no warning now (the log still says "verilog failed; retried with slang").
   Gates/iCE40 keep fallback warnings (there slang itself failed).
+
+## Post-Phase 10: more examples, simulation-model disclosure
+
+- New examples (12 total, 96 testbench checks): `enable_counter` (clock enable inside
+  `always_ff @(posedge clk) if (en)`; the source explains why `posedge (clk & en)` is bad on FPGAs and isn't
+  driven by Step), `mult_comb` (8×8 multiply between an input and an output register; latency 2) and
+  `mult_pipe` (four 4×4 partial products registered, then added; latency 3). Both fit the HX1K
+  (160 / 169 LCs in the fixture run); estimated Fmax about 102 vs. 138 MHz on the fixture placement.
+  Their testbenches stream new inputs every cycle and check each product after its latency.
+- Tests with per-example expectations updated: example count, total checks (96), `SEQUENTIAL` in
+  `timing.test.ts`, and the gate→source link ratio lowered from 0.6 to 0.55 (enable_counter: 8 of 18 gates
+  are enable/reset muxes from Yosys's FF lowering, with no `src`).
+- UI: `src/ui/app/AboutSimulator.tsx` (native `popover`, toolbar "About" button) states the simulation model:
+  flip-flops start at 0, Z folded into x, FSM recoding suppressed in the analysis, Fmax = nextpnr's estimate
+  for one HX1K placement with automatic pins. Same list in README § Limitations / simulation model.
