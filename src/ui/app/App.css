@@ -13,7 +13,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 8px 12px;
   border-bottom: 1px solid #1f2a36;
   background: #111821;
@@ -55,7 +55,7 @@
   width: 1px;
   height: 20px;
   background: #2a3746;
-  margin: 0 4px;
+  margin: 0 3px;
 }
 .speed {
   display: inline-flex;
@@ -65,7 +65,7 @@
   font-variant-numeric: tabular-nums;
 }
 .speed input {
-  width: 90px;
+  width: 72px;
 }
 .cycle {
   color: #9fb3c8;
@@ -537,4 +537,225 @@
 .cycle.past,
 .cycle.past b {
   color: #6fb7ff;
+}
+
+/* Readability: one-row toolbar, Advanced popover, diagram Focus mode, first-minute guide */
+.toolbar-spacer {
+  flex: 1;
+}
+.toolbar .tool-status {
+  margin-left: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.btn.on {
+  background: #1d4572;
+  border-color: #3d7fc9;
+  color: #fff;
+}
+.btn .warn {
+  color: #ff8a95;
+  font-weight: 700;
+}
+.caret {
+  font-size: 10px;
+  color: #8fa3b8;
+}
+.adv {
+  position: relative;
+}
+.adv-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px;
+  border: 1px solid #34475c;
+  border-radius: 8px;
+  background: #111821;
+  box-shadow: 0 8px 24px #0008;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.adv-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.adv-label {
+  min-width: 100%;
+  color: #6b7c8e;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.adv-pop select {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #34475c;
+  border-radius: 6px;
+  background: #18212c;
+  color: #dbe4ee;
+  font: inherit;
+  width: 100%;
+}
+.adv-hint {
+  margin: 0;
+  color: #8fa3b8;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.adv-tools .tool {
+  font-size: 12px;
+}
+.adv-tools .tool-ready {
+  color: #7fd19b;
+}
+.adv-tools .tool-downloading {
+  color: #9cc7f5;
+}
+.adv-tools .tool-failed {
+  color: #ffb86b;
+}
+.adv-keys {
+  font-size: 12px;
+  color: #9fb3c8;
+}
+kbd {
+  padding: 0 4px;
+  border: 1px solid #34475c;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #18212c;
+  font:
+    11px ui-monospace,
+    Menlo,
+    monospace;
+}
+
+/* Focus mode: the diagram gets the window; the inputs/outputs bar stays so the design is still drivable. */
+.app.focus .left,
+.app.focus .timing-panel,
+.app.focus .wave-panel {
+  display: none;
+}
+
+.try-this {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 5px 34px 5px 12px;
+  border-bottom: 1px solid #2e5a8a;
+  background: #13263d;
+  color: #cfe4ff;
+  font-size: 12px;
+}
+.try-title {
+  color: #fff;
+}
+.try-this ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.try-this li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #9fb3c8;
+  cursor: help;
+}
+.try-this li + li::before {
+  content: '→';
+  margin-right: 8px;
+  color: #4d6a8a;
+}
+.try-this li.current {
+  color: #fff;
+  font-weight: 600;
+}
+.try-this li.done {
+  color: #6b8aa8;
+}
+.try-num {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #223247;
+  color: #cfe4ff;
+  font-weight: 700;
+  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.try-this li.current .try-num {
+  background: #1f5fae;
+  color: #fff;
+}
+.try-this li.done .try-num {
+  background: #1d3b2a;
+  color: #7fd19b;
+}
+.try-foot {
+  color: #7fd19b;
+}
+.try-this .link {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Narrower windows: icon-only Advanced, then drop the brand and shrink the slider; below ~1000 px the
+   toolbar wraps onto a second row. */
+@media (max-width: 1439px) {
+  .adv-text {
+    display: none;
+  }
+}
+@media (max-width: 1279px) {
+  .brand {
+    display: none;
+  }
+  .speed input {
+    width: 48px;
+  }
+  .toolbar select {
+    max-width: 130px;
+  }
+  .toolbar .btn {
+    padding: 0 8px;
+  }
+  .toolbar .seg button {
+    padding: 0 9px;
+  }
+}
+@media (max-width: 900px) {
+  .toolbar {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .toolbar .sep {
+    display: none;
+  }
+  .left {
+    width: 42%;
+    min-width: 280px;
+  }
+}
+.app.focus .try-this {
+  display: none;
 }
