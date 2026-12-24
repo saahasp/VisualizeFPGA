@@ -46,6 +46,11 @@ contracts, integration notes) → `ROADMAP.md` → `src/shared/types.ts`. The or
 
 ## Browser verification (Claude Browser preview tools)
 
+- **Automated first:** `npm run e2e` (production build under `/VisualizeFPGA/` via `vite preview`) and
+  `npm run e2e:dev` (dev server) run the Playwright smoke tests in `e2e/`: counter loads with no console
+  errors, Run tests passes, Step changes `count`, the FPGA view shows placement, and a share-link edited
+  design runs real Yosys (slang badge, not precomputed). CI (`.github/workflows/ci.yml`) runs them on every
+  push and PR. They replace neither the manual checks below nor the 1440/1024/800 width checks.
 - `.claude/launch.json` (local, not committed) has: `fpga-dev` (5175), `fpga-preview` (5176),
   `fpga-ui-dev` (5174), `fpga-ui-preview` (5177), and `fpga-pages-preview`
   (`vite preview --base /VisualizeFPGA/`, 5178). For the last one, build with
