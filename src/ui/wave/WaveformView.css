@@ -249,3 +249,12 @@
   stroke-dasharray: 3 3;
   pointer-events: none;
 }
+.wv-toolbar > .wv-caption {
+  font-size: 11px;
+  font-style: italic;
+}
+.wv-edge {
+  fill: #ffd166;
+  stroke: #0d1218;
+  stroke-width: 0.75;
+}

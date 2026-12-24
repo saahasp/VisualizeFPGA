@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXAMPLES } from '../../shared/examples.ts'
-import type { Logic, Simulator, YosysNetlist } from '../../shared/types.ts'
+import type { Bit, Logic, Simulator, YosysCell, YosysNetlist } from '../../shared/types.ts'
 import { rng } from '../sim/lockstep.testutil.ts'
 import { createSimulator } from '../sim/index.ts'
 import { createTraceRecorder } from './index.ts'
@@ -162,7 +162,7 @@ describe('trace recorder', () => {
     const vcd = rec.toVcd()
     expect(vcd).toMatchInlineSnapshot(`
       "$version FPGA Visualizer $end
-      $comment time = sample index (one sample per simulator action) $end
+      $comment Synthetic time: the simulator is cycle-based, not timed. Each sample (one per Step or input change) spans 2 time units starting at 2 * sample index. In a Step sample the clock is driven high at 2t and low at 2t+1, as Step does; values that settle on the falling edge change at 2t+1, all others at 2t. $end
       $timescale 1ns $end
       $scope module counter4 $end
       $var wire 1 ! clk $end
@@ -176,21 +176,42 @@ describe('trace recorder', () => {
       0"
       b0000 #
       $end
-      #1
-      b0001 #
       #2
-      b0010 #
+      1!
+      b0001 #
       #3
-      1"
+      0!
+      #4
+      1!
+      b0010 #
       #5
+      0!
+      #6
+      1"
+      #10
+      1!
       b0000 #
+      #11
+      0!
       "
     `)
     const { vars, steps } = parseVcd(vcd)
     expect([...vars.values()].map((v) => v.name)).toEqual(['clk', 'rst', 'count'])
-    expect(steps.map((s) => s.t)).toEqual([0, 1, 2, 3, 5])
+    // Sample t spans [2t, 2t+2): each Step rises at 2t (count changes there) and falls at 2t+1.
+    expect(steps.map((s) => s.t)).toEqual([0, 2, 3, 4, 5, 6, 10, 11])
     expect(steps[0].changes.size).toBe(3) // full dump first
-    expect(steps.map((s) => s.changes.get('count'))).toEqual(['0000', '0001', '0010', undefined, '0000'])
+    expect(steps.map((s) => s.changes.get('clk'))).toEqual(['0', '1', '0', '1', '0', undefined, '1', '0'])
+    expect(steps.map((s) => s.changes.get('count'))).toEqual([
+      '0000',
+      '0001',
+      undefined,
+      '0010',
+      undefined,
+      undefined,
+      '0000',
+      undefined,
+    ])
+    expect(vcd).toMatch(/\$comment Synthetic time: .*2 time units.* \$end/)
   })
 
   it('VCD of a design with x values and internal wires parses', () => {
@@ -214,6 +235,103 @@ describe('trace recorder', () => {
     const ids = Array.from({ length: 10_000 }, (_, i) => vcdId(i))
     expect(new Set(ids).size).toBe(ids.length)
     for (const id of ids) expect(id).toMatch(/^[!-~]+$/)
+  })
+})
+
+/**
+ * A posedge and a negedge toggle register in one design (negedge = $_DFF_P_ behind a $_NOT_, as
+ * dfflegalize emits it). clk = 2, nclk = 7, qp = 5, qn = 6, both = qp ^ qn = 8, en (unused input) = 3.
+ */
+function mixedEdgeNetlist(): YosysNetlist {
+  const cell = (type: YosysCell['type'], conns: Record<string, Bit>): YosysCell => ({
+    hide_name: 1,
+    type,
+    parameters: {},
+    attributes: {},
+    port_directions: Object.fromEntries(
+      Object.keys(conns).map((p) => [p, p === 'Y' || p === 'Q' ? 'output' : 'input']),
+    ),
+    connections: Object.fromEntries(Object.entries(conns).map(([p, b]) => [p, [b]])),
+  })
+  return {
+    creator: 'test',
+    modules: {
+      mixed: {
+        attributes: {},
+        ports: {
+          clk: { direction: 'input', bits: [2] },
+          en: { direction: 'input', bits: [3] },
+          qp: { direction: 'output', bits: [5] },
+          qn: { direction: 'output', bits: [6] },
+        },
+        cells: {
+          ninv: cell('$_NOT_', { A: 2, Y: 7 }),
+          ffp: cell('$_DFF_P_', { C: 2, D: 9, Q: 5 }),
+          tp: cell('$_NOT_', { A: 5, Y: 9 }),
+          ffn: cell('$_DFF_P_', { C: 7, D: 10, Q: 6 }),
+          tn: cell('$_NOT_', { A: 6, Y: 10 }),
+          x: cell('$_XOR_', { A: 5, B: 6, Y: 8 }),
+        },
+        netnames: {
+          nclk: { hide_name: 0, bits: [7], attributes: {} },
+          both: { hide_name: 0, bits: [8], attributes: {} },
+        },
+      },
+    },
+  }
+}
+
+describe('trace recorder: clock edges (finding 3)', () => {
+  const mixed = () => {
+    const net = mixedEdgeNetlist()
+    const sim = createSimulator(net, 'mixed')
+    return { sim, rec: createTraceRecorder(sim, net, 'mixed') }
+  }
+
+  it('marks clock inputs with their active edge and falling-edge signals with stepPhase', () => {
+    const sig = (name: string) => mixed().rec.trace.signals.find((s) => s.name === name)!
+    expect(sig('clk').clock).toBe('both')
+    expect(sig('en').clock).toBeUndefined()
+    expect(sig('qp').stepPhase).toBeUndefined() // posedge register
+    expect(sig('qn').stepPhase).toBe('fall') // negedge register
+    expect(sig('nclk').stepPhase).toBe('fall') // reads the clock
+    expect(sig('both').stepPhase).toBe('fall') // depends on the negedge register
+    const posOnly = setup('counter4').rec.trace.signals
+    expect(posOnly.map((s) => [s.name, s.clock, s.stepPhase])).toEqual([
+      ['clk', 'posedge', undefined],
+      ['rst', undefined, undefined],
+      ['count', undefined, undefined],
+    ])
+  })
+
+  it('a negedge-only design reports negedge', () => {
+    const net = mixedEdgeNetlist()
+    const m = net.modules.mixed
+    delete m.cells.ffp
+    const sim = createSimulator(net, 'mixed')
+    expect(createTraceRecorder(sim, net, 'mixed').trace.signals[0].clock).toBe('negedge')
+  })
+
+  it('VCD shows real clock edges: posedge register changes on the rise, negedge register on the fall', () => {
+    const { sim, rec } = mixed()
+    rec.sample() // #0
+    sim.step()
+    rec.sample() // sample 1: rise at #2, fall at #3
+    sim.setInput('en', 1)
+    rec.sample() // sample 2: input change at #4
+    sim.step()
+    rec.sample() // sample 3: rise at #6, fall at #7
+    const { steps } = parseVcd(rec.toVcd())
+    const at = (t: number) => Object.fromEntries(steps.find((s) => s.t === t)?.changes ?? [])
+    expect(steps.map((s) => s.t)).toEqual([0, 2, 3, 4, 6, 7])
+    expect(at(0)).toMatchObject({ clk: '0', qp: '0', qn: '0', both: '0', nclk: '1' })
+    expect(at(2)).toEqual({ clk: '1', qp: '1' })
+    expect(at(3)).toEqual({ clk: '0', qn: '1' })
+    expect(at(4)).toEqual({ en: '1' })
+    expect(at(6)).toEqual({ clk: '1', qp: '0' })
+    expect(at(7)).toEqual({ clk: '0', qn: '0' })
+    // nclk / both end each Step where they started, so the final values carry no change.
+    expect(rec.trace.samples.map((s) => s.values[0][0])).toEqual([0, 0, 0, 0]) // clk itself is sampled low
   })
 })
 
@@ -293,7 +411,7 @@ describe('trace recorder: snapshots and rewinding (Phase 8)', () => {
     expect(rec.trace).not.toBe(before)
     expect(rec.trace.samples.map((s) => s.cycle)).toEqual([0, 1, 2])
     expect(before.samples).toHaveLength(7) // old trace untouched
-    expect(parseVcd(rec.toVcd()).steps.at(-1)!.t).toBe(2)
+    expect(parseVcd(rec.toVcd()).steps.at(-1)!.t).toBe(5) // sample 2's falling edge
     rec.truncate!(10) // past the end: keeps everything
     expect(rec.trace.samples).toHaveLength(3)
     expect(rec.snapshotAt!(3)).toBeUndefined()
