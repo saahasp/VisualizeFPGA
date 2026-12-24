@@ -3,6 +3,7 @@
 // (no React re-render while zooming). React re-renders only for value changes and level changes.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BitId, ChipViewProps, Logic, PlacedDesign } from '../../shared/types.ts'
+import { unsimulatedShortName } from '../../shared/ice40.ts'
 import { usePanZoom, valueColor, type View } from '../render/index.ts'
 import { BoardArt, Leds, PackageLid } from './BoardArt.tsx'
 import { DetailPanel, type ExplodeState } from './DetailPanel.tsx'
@@ -325,6 +326,12 @@ export function ChipView({
           </button>
         ))}
       </nav>
+      {design.unsimulated && (
+        <div className="ch-banner" role="status" title={design.unsimulated.error.message}>
+          <b>Simulation unavailable:</b> {unsimulatedShortName(design.unsimulated.cells.map((c) => c.type))}{' '}
+          not supported. Placement and timing are shown; the chip's wires stay x.
+        </div>
+      )}
       <div className="ch-util">
         <b>{design.device}</b> · logic cells {u.logicCells} / {u.logicCellsTotal} (
         {((100 * u.logicCells) / u.logicCellsTotal).toFixed(1)}%) · IO {u.io} · tiles {model.used.length}

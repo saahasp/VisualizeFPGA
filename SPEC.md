@@ -89,11 +89,13 @@ synth returns `ok:false` with a message naming the cell, and `createSimulator` t
 - x-propagation is pessimistic but exact for controlling values: `0 & x = 0`, `1 | x = 1`, `x ^ _ = x`,
   `MUX` with `S = x` gives `A` if `A == B` else `x`.
 - Power-up / `reset()`: FFs = `init` if present else **0** (iCE40 behaviour); inputs = 0.
-- `step()`: every clock input → 1 (settle), → 0 (settle). FFs sample D on rising C, all at once
+- `step()`: every clock bit (`PortInfo.clockBits`; other bits of the port are left alone) → 1 (settle), → 0 (settle). FFs sample D on rising C, all at once
   (non-blocking semantics). Async R is level-sensitive.
 - Combinational loops: settle with an iteration cap; nets still changing get `'x'`.
 - A clock is any top-level input that (directly) drives a FF `C` pin. With `dfflegalize`, a negedge
   clock reaches `C` through a `$_NOT_`; treat inputs reaching `C` through `$_NOT_`/`$_BUF_` as clocks too.
+  Clocks are tracked per bit. FFs whose clock comes from logic (gated clock `posedge (clk & en)`) are not
+  clocked by `step()`; `Simulator.unclockedFlops` counts them so the UI can say so.
 
 ## Errors
 
@@ -540,7 +542,7 @@ expect ...                               same as check
 - Run (`RunTestbenchFn`): clear the recorder, `sim.reset()`, sample; after every set/step/reset take a
   sample; a check reads the latest sample (records `sample` and `cycle`). More than `MAX_TB_CYCLES` total
   cycles → error at that line. Parse errors: report all of them, run nothing. Never throws for user errors.
-- Every example has `examples/<name>.tb` (`Example.testbench`); all 75 checks pass (lead-verified with a
+- Every example has `examples/<name>.tb` (`Example.testbench`); all checks pass (75 at Phase 9, 96 now; lead-verified with a
   scratch runner before handing off).
 
 ### Time travel
@@ -618,9 +620,11 @@ so is part of the lesson.
 
 ### UI (Engineer B)
 
-- A **Timing** strip/panel: FPGA: "Max clock 154 MHz (critical path 6.49 ns: 3.4 logic + 3.1 routing)",
-  or "Input → output delay 6.12 ns" without a clock; the iCEstick runs at 12 MHz, so show the headroom
-  ("12.8× faster than the board's 12 MHz clock"). Gates: "Deepest logic: N gates (from → to)".
+- A **Timing** strip/panel: FPGA: "Est. Fmax 154 MHz (critical path: register → register 6.49 ns,
+  3.4 logic + 3.1 routing)"; without Fmax the headline names the shown path's kind and delay: "Input → output
+  6.12 ns" (combinational, no clock) or "Register → output 1.13 ns · No register-to-register Fmax reported"
+  (registers but no reg-to-reg path; never "no clock"). The iCEstick runs at 12 MHz, so show the ratio
+  ("12.8× the 12 MHz reference clock frequency"; not "faster"). Gates: "Deepest logic: N gates (from → to)".
 - **Show critical path** toggle: FPGA view lights up the path's cells and routed wires
   (`chipPathHighlight`), numbered in order; gate view lights up `GatePath.cells`/`bits` (a collapsed
   submodule box containing path cells lights up as a whole); the editor marks `lines`.
@@ -651,3 +655,18 @@ so is part of the lesson.
   OP_CAST". In 'auto' the analysis tries read_verilog first only to keep enum names, so its failure on
   SystemVerilog is expected: no warning now (the log still says "verilog failed; retried with slang").
   Gates/iCE40 keep fallback warnings (there slang itself failed).
+
+## Post-Phase 10: more examples, simulation-model disclosure
+
+- New examples (12 total, 96 testbench checks): `enable_counter` (clock enable inside
+  `always_ff @(posedge clk) if (en)`; the source explains why `posedge (clk & en)` is bad on FPGAs and isn't
+  driven by Step), `mult_comb` (8×8 multiply between an input and an output register; latency 2) and
+  `mult_pipe` (four 4×4 partial products registered, then added; latency 3). Both fit the HX1K
+  (160 / 169 LCs in the fixture run); estimated Fmax about 102 vs. 138 MHz on the fixture placement.
+  Their testbenches stream new inputs every cycle and check each product after its latency.
+- Tests with per-example expectations updated: example count, total checks (96), `SEQUENTIAL` in
+  `timing.test.ts`, and the gate→source link ratio lowered from 0.6 to 0.55 (enable_counter: 8 of 18 gates
+  are enable/reset muxes from Yosys's FF lowering, with no `src`).
+- UI: `src/ui/app/AboutSimulator.tsx` (native `popover`, toolbar "About" button) states the simulation model:
+  flip-flops start at 0, Z folded into x, FSM recoding suppressed in the analysis, Fmax = nextpnr's estimate
+  for one HX1K placement with automatic pins. Same list in README § Limitations / simulation model.

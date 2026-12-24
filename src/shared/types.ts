@@ -75,11 +75,22 @@ export type Logic = 0 | 1 | 'x'
 // Synthesis API (implemented in src/engine/synth)
 // ---------------------------------------------------------------------------
 
+/**
+ * Why a flow failed, for messages and UI (optional: unclassified errors have none).
+ * - 'invalid-hdl': the source doesn't parse/elaborate (syntax errors, unknown names, missing top module).
+ * - 'too-large': doesn't fit on the iCE40-HX1K (logic cells, I/O pins, global buffers, routing).
+ * - 'unsupported-primitive': a hard block the simulator can't model yet (e.g. block RAM).
+ * - 'unsupported-construct': valid HDL outside the supported subset (latches, negative-edge flip-flops…).
+ */
+export type ErrorKind = 'invalid-hdl' | 'too-large' | 'unsupported-primitive' | 'unsupported-construct'
+
 export interface SynthError {
   /** Human-readable message, ANSI color codes stripped, no "ERROR:" prefix. */
   message: string
   /** 1-based line in the user's source, when Yosys reports one. */
   line?: number
+  /** Classification (src/engine/synth/classify.ts). Absent = unclassified. */
+  kind?: ErrorKind
 }
 
 /**
@@ -162,6 +173,11 @@ export interface PortInfo {
   width: number
   /** True for inputs that drive the C pin of at least one flip-flop. */
   isClock: boolean
+  /**
+   * Indices (LSB-first) of the bits of this input that drive a flip-flop clock; step() pulses exactly
+   * these bits. Empty for non-clock ports. Optional so older mocks compile; both simulators set it.
+   */
+  clockBits?: readonly number[]
 }
 
 export interface Simulator {
@@ -170,6 +186,12 @@ export interface Simulator {
   readonly ports: readonly PortInfo[]
   /** Number of completed step() calls since creation/reset. */
   readonly cycle: number
+  /**
+   * Flip-flops whose clock is not driven (directly or through buffers/inverters) by any input bit, e.g. a
+   * gated clock `posedge (clk & en)`: step() does not clock them; only driving inputs does. Flip-flops
+   * with a constant clock are not counted. Optional so older mocks compile; both simulators set it.
+   */
+  readonly unclockedFlops?: number
 
   /**
    * Drive a top-level input and immediately settle combinational logic.
@@ -180,7 +202,8 @@ export interface Simulator {
   setInput(name: string, value: number | Logic[]): void
 
   /**
-   * One full clock period on every clock input: drive 1 (posedge, settle), then 0 (settle).
+   * One full clock period on every clock bit (PortInfo.clockBits): drive 1 (posedge, settle), then 0
+   * (settle). Other bits of the same port are left unchanged.
    * Increments `cycle`.
    */
   step(): void
@@ -297,6 +320,17 @@ export interface PlacedDesign {
   portOrder: string[]
   /** Phase 10: nextpnr's timing report (src/shared/timing.ts). Absent on old fixtures only. */
   timing?: TimingReport
+  /**
+   * Placed cells the iCE40 simulator can't model (e.g. ICESTORM_RAM). They are NOT in `cells` (but are
+   * in `netlist`). Present => the chip can't be simulated; placement, routing and timing are still valid.
+   */
+  unsimulated?: UnsimulatedCells
+}
+
+export interface UnsimulatedCells {
+  /** kind 'unsupported-primitive'; message starts with "Simulation unavailable:". */
+  error: SynthError
+  cells: { name: string; type: string; bel: Bel }[]
 }
 
 export type PnrResult =
@@ -310,7 +344,8 @@ export type PnrResult =
 export type PlaceAndRouteFn = (source: string, top?: string, opts?: FlowOptions) => Promise<PnrResult>
 
 /**
- * Simulator over a placed netlist (ICESTORM_LC / SB_IO / SB_GB). Same Simulator interface:
+ * Simulator over a placed netlist (ICESTORM_LC / SB_IO / SB_GB). Throws if `design.unsimulated` is set.
+ * Same Simulator interface:
  * ports are the user's top-level ports; getWireValues() is keyed by the placed netlist's BitIds.
  * Must agree with the gate-level simulator on every output, every cycle, for the same inputs.
  */
@@ -408,6 +443,25 @@ export interface TraceSignal {
   kind: 'input' | 'output' | 'internal'
   /** Bits in the gate-level netlist, LSB-first. */
   bits: Bit[]
+  /**
+   * Clock inputs only (PortInfo.isClock): the edge the flip-flops it drives react to, after following
+   * buffers/inverters ('unknown' = none could be traced). The waveform and VCD draw a synthetic pulse
+   * (high, then low) for it within every Step sample.
+   */
+  clock?: 'posedge' | 'negedge' | 'both' | 'unknown'
+  /**
+   * When this signal takes its new value within a Step sample: absent = at the rising clock edge
+   * (posedge registers); 'fall' = at the falling edge (negedge registers, logic that reads the clock).
+   */
+  stepPhase?: 'fall'
+}
+
+/**
+ * A Step sample: sim.cycle advanced since the previous sample (a full clock period ran in between).
+ * Other samples are input changes or resets. The first sample has nothing to compare with: false.
+ */
+export function isStepSample(samples: readonly TraceSample[], i: number): boolean {
+  return i > 0 && i < samples.length && samples[i].cycle > samples[i - 1].cycle
 }
 
 export interface TraceSample {

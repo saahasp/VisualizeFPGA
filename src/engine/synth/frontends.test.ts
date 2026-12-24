@@ -147,9 +147,9 @@ describe('fallback and errors on real designs', () => {
       expect(r.ok).toBe(false)
       if (r.ok) continue
       expect(r.errors).toEqual([
-        { message: "expected ';'", line: 2 },
-        { message: "use of undeclared identifier 'b'", line: 3 },
-        { message: 'expected expression', line: 4 },
+        { message: "expected ';'", line: 2, kind: 'invalid-hdl' },
+        { message: "use of undeclared identifier 'b'", line: 3, kind: 'invalid-hdl' },
+        { message: 'expected expression', line: 4, kind: 'invalid-hdl' },
       ])
       expect(JSON.stringify(r)).not.toContain('\\u001b')
       expect(r.log).toContain('Design elaboration failed') // still in the log, just not an error entry

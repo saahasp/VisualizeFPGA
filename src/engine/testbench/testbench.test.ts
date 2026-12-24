@@ -238,8 +238,8 @@ describe('runTestbench on the examples', () => {
     })
   }
 
-  it('all example checks ran (75)', () => {
-    expect(total).toBe(75)
+  it('all example checks ran (96)', () => {
+    expect(total).toBe(96)
   })
 
   it('a wrong check fails with the actual value', () => {

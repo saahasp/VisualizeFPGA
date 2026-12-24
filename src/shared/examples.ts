@@ -35,10 +35,13 @@ const ORDER = [
   'ripple_adder4',
   'mux2',
   'counter4',
+  'enable_counter',
   'traffic_light_fsm',
   'vending_machine',
   'gcd',
   'sv_alu',
+  'mult_comb',
+  'mult_pipe',
 ] as const
 
 const sources = import.meta.glob<string>('../../examples/*.sv', {

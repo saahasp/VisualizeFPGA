@@ -78,7 +78,7 @@ describe('testbench runs through the timeline (every example)', () => {
           if (when === 'now') total += r.checks.length
         }
       }
-      expect(total).toBe(75)
+      expect(total).toBe(96)
     })
 })
 
@@ -273,6 +273,7 @@ describe('gate and FPGA verdicts', () => {
       text: 'pending (placing on the iCE40…)',
     })
     expect(fpgaStatus(tl.outcome!, 'failed').kind).toBe('unavailable')
+    expect(fpgaStatus(tl.outcome!, 'unsimulated').kind).toBe('unavailable')
     const bad = tl.runTestbench('frobnicate', runTestbench)
     expect(bad.ok).toBe(false)
   })

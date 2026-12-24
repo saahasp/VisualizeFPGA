@@ -192,6 +192,11 @@
   fill: #4a3820;
   stroke: #d79a45;
 }
+.ch-tile-ram.ch-unsim {
+  fill: #3a2f14;
+  stroke: #d8b54a;
+  stroke-dasharray: 18 10;
+}
 .ch-tile:hover {
   stroke: #9cc7f5;
 }
@@ -376,6 +381,24 @@
 }
 .ch-util b {
   color: #dbe4ee;
+}
+.ch-banner {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100% - 20px));
+  padding: 6px 10px;
+  border: 1px solid #d8b54a;
+  border-radius: 6px;
+  background: #2b2412ee;
+  color: #f1e2b0;
+  font: 12px system-ui;
+  text-align: center;
+  pointer-events: none;
+}
+.ch-banner b {
+  color: #ffd866;
 }
 
 .ch-panel {

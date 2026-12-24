@@ -100,6 +100,10 @@ WordLevelNetlist, controlSignals, statusSignals }`, and an `analyzeDesign(source
 - Timing: fmax + critical path on the FPGA view, logic depth on the gate view — done (Phase 10, SPEC.md § Phase 10).
 - Later ideas: guided lessons (testbenches as automatic grading); iCEstick pins (PCF).
 
+- Examples: `enable_counter` (clock enable vs. gated clock) and the pipelining pair `mult_comb` /
+  `mult_pipe` (same 8×8 multiply; on the HX1K about 100 vs. 140 MHz, latency 2 vs. 3 cycles, one result per
+  cycle) — done (post-Phase 10). Also an "About" popover with the simulation-model limitations.
+
 ## Next (as of 2026-12-15)
 
 See HANDOFF.md § Open items. In short: test with real users first; then guided lessons if the goal is

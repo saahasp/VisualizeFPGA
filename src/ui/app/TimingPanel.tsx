@@ -11,6 +11,7 @@ import type {
   YosysModule,
 } from '../../shared/types.ts'
 import {
+  FMAX_NOTE,
   fpgaSummary,
   gateSummary,
   KIND_LABEL,
@@ -55,7 +56,7 @@ function FpgaSummaryText({ fpga, path }: { fpga: TimingFpgaState; path: TimingPa
   if (fpga.status === 'failed') {
     return (
       <span className="tm-failed" title={fpga.errors.map((e) => e.message).join('\n')}>
-        <b>No FPGA timing.</b> {pnrFailureReason(fpga.errors.map((e) => e.message))}
+        <b>No FPGA timing.</b> {pnrFailureReason(fpga.errors)}
       </span>
     )
   }
@@ -63,7 +64,8 @@ function FpgaSummaryText({ fpga, path }: { fpga: TimingFpgaState; path: TimingPa
   if (!s) return <span className="muted">no timing report</span>
   return (
     <span>
-      <b>{s.headline}</b> <span className="muted">({s.detail})</span>
+      <b title={s.headroom !== null ? FMAX_NOTE : undefined}>{s.headline}</b>{' '}
+      <span className="muted">({s.detail})</span>
       {s.headroom && <span className={s.tooSlow ? ' tm-slow' : ' tm-ok'}> · {s.headroom}</span>}
     </span>
   )
@@ -179,9 +181,11 @@ export function TimingPanel(p: TimingPanelProps) {
               </label>
             )}
             <p className="muted tm-note">
-              Gate depth counts gates (one unit each). The FPGA's numbers are real nanoseconds: one LUT holds
-              several gates, and on an FPGA the wires cost about as much time as the logic, so the two need
-              not agree. The clock can only tick as fast as the slowest register → register path.
+              Logic depth (gate levels) and routed delay measure different things. Gate depth counts gates
+              (one unit each). The FPGA's numbers are nanoseconds estimated by nextpnr for this placement: one
+              LUT holds several gates, and on an FPGA the wires cost about as much time as the logic, so the
+              two need not agree. Fmax is set by the slowest register → register path; a design without one
+              has no reported Fmax.
             </p>
           </div>
         </div>

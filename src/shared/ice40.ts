@@ -78,6 +78,25 @@ export function isIce40Cell(type: string): type is Ice40CellType {
   return (ICE40_CELLS as readonly string[]).includes(type)
 }
 
+/** Plain-English names of placed hard blocks outside ICE40_CELLS (placed and timed, but not simulated). */
+export const ICE40_PRIMITIVE_NAMES: Record<string, { short: string; long: string }> = {
+  ICESTORM_RAM: { short: 'block RAM', long: 'block RAM (SB_RAM40_4K / ICESTORM_RAM)' },
+  ICESTORM_PLL: { short: 'PLL', long: 'PLL (SB_PLL40 / ICESTORM_PLL)' },
+  SB_WARMBOOT: { short: 'warm boot', long: 'warm boot (SB_WARMBOOT)' },
+}
+
+/** "Simulation unavailable: block RAM (SB_RAM40_4K / ICESTORM_RAM) isn't supported by the simulator yet." */
+export function unsimulatedMessage(types: readonly string[]): string {
+  const names = [...new Set(types)].map((t) => ICE40_PRIMITIVE_NAMES[t]?.long ?? t)
+  const verb = names.length > 1 ? "aren't" : "isn't"
+  return `Simulation unavailable: ${names.join(' and ')} ${verb} supported by the simulator yet. Placement and timing are still shown.`
+}
+
+/** Short form for banners: "block RAM" (unknown types as-is). */
+export function unsimulatedShortName(types: readonly string[]): string {
+  return [...new Set(types)].map((t) => ICE40_PRIMITIVE_NAMES[t]?.short ?? t).join(' and ')
+}
+
 /**
  * Evaluate a LUT4. `init` is LUT_INIT as Yosys writes it: a 16-char binary string, MSB first
  * (init[0] is bit 15). Output = bit (I0 + 2·I1 + 4·I2 + 8·I3) of the INIT value.

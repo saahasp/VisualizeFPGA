@@ -26,6 +26,7 @@ import { ChipView } from '../chip/index.ts'
 import { FsmdView } from '../fsmd/index.ts'
 import { CircuitView } from '../render/index.ts'
 import { WaveformView, type WaveMarker } from '../wave/index.ts'
+import { AboutSimulator } from './AboutSimulator.tsx'
 import {
   analyzeDesign,
   analyzeGateDepth,
@@ -93,7 +94,8 @@ interface Design {
 
 interface Chip {
   design: PlacedDesign
-  sim: Simulator
+  /** null when the design has cells the iCE40 simulator can't model (design.unsimulated). */
+  sim: Simulator | null
 }
 
 /** Which frontend a successful flow used, and the preferred frontend's errors if it fell back. */
@@ -364,8 +366,9 @@ export function App() {
           })
           return
         }
-        const ice = createIce40Simulator(r.design)
-        tlRef.current?.attachIce(ice, { background: true })
+        // Unsimulatable cells (e.g. block RAM): still show the placement and timing, without values.
+        const ice = r.design.unsimulated ? null : createIce40Simulator(r.design)
+        if (ice) tlRef.current?.attachIce(ice, { background: true })
         setChip({ design: r.design, sim: ice })
         setPnr({ status: 'ok', ...info(r) })
         refresh()
@@ -989,6 +992,12 @@ export function App() {
     })
   const fsms = analysis.status === 'ok' ? analysis.analysis.fsms : undefined
   const hasClock = !!sim?.ports.some((p) => p.isClock)
+  // Exactly the bits Step pulses: "clk", or "p[0]" when only part of a port is a clock.
+  const clockBitNames = (sim?.ports ?? []).flatMap((p) => {
+    const bits = p.clockBits ?? (p.isClock ? [...Array(p.width).keys()] : [])
+    return bits.length === p.width && bits.length > 0 ? [p.name] : bits.map((i) => `${p.name}[${i}]`)
+  })
+  const unclockedFlops = sim?.unclockedFlops ?? 0
   const inputs = sim?.ports.filter((p) => p.direction !== 'output') ?? []
   const outputs = sim?.ports.filter((p) => p.direction === 'output') ?? []
 
@@ -1051,6 +1060,8 @@ export function App() {
   const tbErrors: TbError[] = tbResult && !tbResult.ok ? tbResult.errors : tbLiveErrors
   const tbChecks = useMemo(() => (tbResult?.ok ? tbResult.checks : []), [tbResult])
   const tbMismatch = tbRun?.outcome.mismatch ?? null
+  /** For the FPGA status: placed but not simulatable (e.g. block RAM) counts as unavailable. */
+  const placement = pnr.status === 'ok' && chip?.design.unsimulated ? 'unsimulated' : pnr.status
   const tbMismatchCheck = tbMismatch ? tbChecks[tbMismatch.check] : undefined
 
   // Testbench editor: error underlines (like source errors) and ✓/✗ gutter marks per check line.
@@ -1182,6 +1193,7 @@ export function App() {
     <div className="app">
       <header className="toolbar">
         <span className="brand">FPGA Visualizer</span>
+        <AboutSimulator />
         <select
           value={exampleName}
           onChange={(e) => onPickExample(e.target.value)}
@@ -1265,11 +1277,19 @@ export function App() {
             aria-selected={view === 'fpga'}
             className={view === 'fpga' ? 'on' : ''}
             onClick={openFpga}
-            title={pnr.status === 'failed' ? 'Place & route failed' : 'Design placed on an iCE40-HX1K'}
+            title={
+              pnr.status === 'failed'
+                ? 'Place & route failed'
+                : chip?.design.unsimulated
+                  ? `Placed on an iCE40-HX1K. ${chip.design.unsimulated.error.message}`
+                  : 'Design placed on an iCE40-HX1K'
+            }
           >
             FPGA
             {pnr.status === 'running' && <span className="spinner" />}
-            {pnr.status === 'failed' && <span className="warn">!</span>}
+            {(pnr.status === 'failed' || (pnr.status === 'ok' && chip?.design.unsimulated)) && (
+              <span className="warn">!</span>
+            )}
           </button>
           <button
             type="button"
@@ -1294,6 +1314,11 @@ export function App() {
           className="btn"
           disabled={!sim || running}
           onClick={() => perform({ t: 'step' })}
+          title={
+            clockBitNames.length > 0
+              ? `Step pulses ${clockBitNames.join(', ')} (1 then 0)`
+              : 'No clock input: Step only advances the cycle counter'
+          }
         >
           Step
         </button>
@@ -1345,6 +1370,13 @@ export function App() {
           <button type="button" className="link" onClick={() => setNotice(null)} aria-label="Dismiss">
             ×
           </button>
+        </div>
+      )}
+      {sim && unclockedFlops > 0 && (
+        <div className="notice" role="status">
+          {hasClock
+            ? `${unclockedFlops} flip-flop${unclockedFlops > 1 ? 's have a clock' : ' has a clock'} that is not an input (e.g. a gated clock): Step pulses only ${clockBitNames.join(', ')}; drive the other clock manually.`
+            : 'No clock input recognized (e.g. a gated clock) — Step only advances the cycle counter; drive the clock input manually.'}
         </div>
       )}
       <div className="main">
@@ -1453,8 +1485,8 @@ export function App() {
                       Gate: {gateStatus(tbRun.outcome).text}
                     </span>
                     {' · '}
-                    <span className={`tb-status ${fpgaStatus(tbRun.outcome, pnr.status).kind}`}>
-                      FPGA: {fpgaStatus(tbRun.outcome, pnr.status).text}
+                    <span className={`tb-status ${fpgaStatus(tbRun.outcome, placement).kind}`}>
+                      FPGA: {fpgaStatus(tbRun.outcome, placement).text}
                     </span>
                   </>
                 ) : tbRunning ? (
@@ -1640,8 +1672,12 @@ export function App() {
                   )
                 ) : pnr.status === 'failed' ? (
                   <div className="pnr-failed">
-                    <b>Place &amp; route failed.</b>
-                    <div>{pnrFailureReason(pnr.errors.map((e) => e.message))}</div>
+                    <b>
+                      {pnr.errors.some((e) => e.kind === 'too-large')
+                        ? "Doesn't fit on the iCE40-HX1K."
+                        : 'Place & route failed.'}
+                    </b>
+                    <div>{pnrFailureReason(pnr.errors)}</div>
                     <div>
                       The gate view and gate depth still work. Details are in the error panel ([P&amp;R]).
                     </div>

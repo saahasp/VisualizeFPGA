@@ -4,6 +4,10 @@ import { createIce40Simulator, createSimulator } from '../sim/index.ts'
 import { assertLockstep } from '../sim/lockstep.testutil.ts'
 import { pnrCore } from './pnrCore.ts'
 
+const RAM_SRC =
+  'module top(input clk,we,input [7:0] a,d,output reg [7:0] q); reg [7:0] m[0:255]; ' +
+  'always @(posedge clk) begin if(we)m[a]<=d; q<=m[a];end endmodule'
+
 describe('pnrCore (Yosys + nextpnr-ice40 in Node)', () => {
   for (const ex of EXAMPLES) {
     it(`${ex.name}: places and routes on the HX1K`, async () => {
@@ -39,19 +43,56 @@ describe('pnrCore (Yosys + nextpnr-ice40 in Node)', () => {
     const r = await pnrCore('module bad(input logic a, output logic y);\n  assign y = a\nendmodule\n')
     expect(r.ok).toBe(false)
     if (r.ok) return
-    expect(r.errors[0]).toMatchObject({ line: 2, message: expect.stringMatching(/expected ';'/) })
+    expect(r.errors[0]).toMatchObject({
+      line: 2,
+      kind: 'invalid-hdl',
+      message: expect.stringMatching(/expected ';'/),
+    })
     expect(r.errors[0].message).not.toContain('\u001b')
   })
 
-  it('design that does not fit -> ok:false with the nextpnr error', async () => {
+  it('design that does not fit (I/O) -> too-large with pin counts', async () => {
     const r = await pnrCore(
       'module big(input logic [119:0] a, output logic [119:0] y); assign y = ~a; endmodule',
     )
     expect(r.ok).toBe(false)
     if (r.ok) return
-    expect(r.errors[0].message).toMatch(/Unable to find a placement location/)
-    expect(r.errors[0].line).toBeUndefined()
-    expect(r.log).toContain('ERROR:')
+    expect(r.errors).toEqual([
+      {
+        kind: 'too-large',
+        message: 'Design too large for the iCE40-HX1K: it needs 240 I/O pins (the chip has 96).',
+      },
+    ])
+    expect(r.log).toMatch(/ERROR: Unable to find a placement location/) // raw text stays in the log
+  })
+
+  it('block RAM -> placed and timed, simulation unavailable (unsupported-primitive)', async () => {
+    const r = await pnrCore(RAM_SRC)
+    if (!r.ok) throw new Error(JSON.stringify(r.errors))
+    const u = r.design.unsimulated
+    expect(u?.error).toEqual({
+      kind: 'unsupported-primitive',
+      message: expect.stringMatching(
+        /^Simulation unavailable: block RAM \(SB_RAM40_4K \/ ICESTORM_RAM\) isn't supported by the simulator yet/,
+      ),
+    })
+    expect(u?.cells.map((c) => c.type)).toEqual(['ICESTORM_RAM'])
+    expect(u?.cells[0].bel.x === 3 || u?.cells[0].bel.x === 10).toBe(true) // a RAM column
+    expect(r.design.cells.every((c) => c.type !== ('ICESTORM_RAM' as string))).toBe(true)
+    expect(r.design.utilization.logicCells).toBeGreaterThan(0)
+    expect(r.design.timing?.paths.length).toBeGreaterThan(0)
+    expect(() => createIce40Simulator(r.design)).toThrow(/Simulation unavailable: block RAM/)
+  })
+
+  it('latch -> unsupported-construct (Yosys check), not invalid HDL', async () => {
+    const r = await pnrCore(
+      'module l(input logic en, d, output logic q); always_latch if (en) q = d; endmodule',
+    )
+    expect(r.ok).toBe(false)
+    if (r.ok) return
+    expect(r.errors).toHaveLength(1)
+    expect(r.errors[0].kind).toBe('unsupported-construct')
+    expect(r.errors[0].message).toMatch(/^Latches aren't supported/)
   })
 
   it('unknown top -> ok:false', async () => {

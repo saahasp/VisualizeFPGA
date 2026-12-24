@@ -39,12 +39,15 @@ describe('placeAndRoute timing (nextpnr --report)', () => {
     expect(t.paths.every((p) => p.kind === 'in-to-out' && p.clock === null)).toBe(true)
   })
 
-  it('a design that does not fit (tests/stress/mult24.sv) fails cleanly', async () => {
+  it('a design that does not fit (tests/stress/mult24.sv) fails cleanly: too-large, with counts', async () => {
     const r = await pnrCore(mult24Source, 'mult24')
     expect(r.ok).toBe(false)
     if (r.ok) return
-    expect(r.errors.length).toBeGreaterThan(0)
-    expect(r.errors[0].message.length).toBeGreaterThan(0)
+    expect(r.errors).toHaveLength(1)
+    expect(r.errors[0].kind).toBe('too-large')
+    expect(r.errors[0].message).toMatch(
+      /^Design too large for the iCE40-HX1K: it needs \d+ logic cells \(the chip has 1280\)\.$/,
+    )
   }, 120_000)
 
   it('clock port not named clk', async () => {

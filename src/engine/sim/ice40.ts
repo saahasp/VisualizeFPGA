@@ -81,6 +81,7 @@ function portOrder(mod: YosysModule<Ice40CellType>): string[] {
 }
 
 export const createIce40Simulator: CreateIce40SimulatorFn = (design) => {
+  if (design.unsimulated) throw new Error(design.unsimulated.error.message)
   const mod = design.netlist.modules?.top
   if (!mod) throw new Error('placed netlist has no module "top"')
   const space = new NetSpace()

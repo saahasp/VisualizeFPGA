@@ -60,9 +60,13 @@ export const gateStatus = (o: TbOutcome): TbStatus => statusOf(o.gate)
 
 /**
  * iCE40 ("FPGA") result. `placement`: the place & route state, since the timeline only knows the iCE40
- * simulator has not arrived (pending while placing, unavailable when placement failed or did not run).
+ * simulator has not arrived (pending while placing; unavailable when placement failed, did not run, or the
+ * placed design has cells the iCE40 simulator cannot model).
  */
-export function fpgaStatus(o: TbOutcome, placement: 'idle' | 'running' | 'ok' | 'failed'): TbStatus {
+export function fpgaStatus(
+  o: TbOutcome,
+  placement: 'idle' | 'running' | 'ok' | 'failed' | 'unsimulated',
+): TbStatus {
   const ice = o.ice
   if (ice.state === 'done') return statusOf(ice.result)
   if (ice.state === 'running') {
@@ -71,6 +75,8 @@ export function fpgaStatus(o: TbOutcome, placement: 'idle' | 'running' | 'ok' | 
   }
   if (ice.state === 'skipped') return { kind: 'unavailable', text: 'not run' }
   if (placement === 'failed') return { kind: 'unavailable', text: 'unavailable (place & route failed)' }
+  if (placement === 'unsimulated')
+    return { kind: 'unavailable', text: 'unavailable (the iCE40 simulator cannot model this design)' }
   if (placement === 'running') return { kind: 'pending', text: 'pending (placing on the iCE40…)' }
   if (placement === 'ok') return { kind: 'pending', text: 'pending' }
   return { kind: 'unavailable', text: 'unavailable (not placed)' }

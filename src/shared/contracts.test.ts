@@ -4,7 +4,7 @@ import { buildYosysScript, isAllowedCell } from './yosys.ts'
 
 describe('shared contracts', () => {
   it('every fixture has its top module and only allowed cells', () => {
-    expect(EXAMPLES).toHaveLength(9)
+    expect(EXAMPLES).toHaveLength(12)
     for (const ex of EXAMPLES) {
       const mod = ex.fixture.modules[ex.name]
       expect(mod, ex.name).toBeDefined()

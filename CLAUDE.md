@@ -12,6 +12,9 @@ Read `SPEC.md` and `src/shared/types.ts` before writing code.
   `UPDATE_LAYOUTS=1 npx vitest run src/ui/render/exampleLayouts.test.ts` to rewrite the precomputed example
   layouts (`src/ui/render/precomputed/`, generated, Prettier-ignored); the normal test run fails if they are stale.
 - `npm run chipdb` — build `public/nextpnr/ice40-1k.tar` (runs automatically before dev/build/test)
+- `npm run e2e` — Playwright browser smoke tests (`e2e/`, chromium): builds with `BASE_PATH=/VisualizeFPGA/` and
+  tests it via `vite preview`, like GitHub Pages. `npm run e2e:dev` runs them against the dev server. First
+  time: `npx playwright install chromium`. CI (`.github/workflows/ci.yml`) runs lint, prettier, tests, build, e2e.
 
 ## Folder ownership
 

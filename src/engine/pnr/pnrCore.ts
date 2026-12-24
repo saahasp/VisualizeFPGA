@@ -13,6 +13,7 @@ import { parsePlacedDesign } from '../../shared/placed.ts'
 import type { FlowOptions, PnrResult, SynthProgress, YosysNetlist } from '../../shared/types.ts'
 import { sortPortsBySource, type SvFrontend, YOSYS_INPUT_FILE } from '../../shared/yosys.ts'
 import { type Attempt, frontendOrder, withFrontends } from '../synth/frontend.ts'
+import { classifyErrors } from '../synth/classify.ts'
 import { runTool } from '../synth/runTool.ts'
 import { findTop, YOSYS_LOG_FILE } from '../synth/synthCore.ts'
 
@@ -54,7 +55,8 @@ async function pnrOnce(
     logFile: YOSYS_LOG_FILE,
     onProgress: opts.onYosysProgress,
   })
-  if (!syn.ok) return { result: syn, retry: true }
+  if (!syn.ok)
+    return { result: { ...syn, errors: classifyErrors(syn.errors, 'yosys', syn.log) }, retry: true }
   const final = (result: PnrResult): Attempt<PnrResult> => ({ result, retry: false })
   const synthJson = syn.files[ICE40_SYNTH_FILE]
   if (typeof synthJson !== 'string') {
@@ -65,7 +67,7 @@ async function pnrOnce(
   const topName = findTop(synthNetlist, top)
   if (topName === undefined) {
     const message = top ? `Top module "${top}" not found` : 'Could not determine the top module'
-    return final({ ok: false, errors: [{ message }], log: syn.log })
+    return final({ ok: false, errors: [{ message, kind: 'invalid-hdl' }], log: syn.log })
   }
   // Declaration order for the placed design's ports (slang may reorder struct/enum-typed ports).
   sortPortsBySource(synthNetlist.modules[topName])
@@ -80,7 +82,7 @@ async function pnrOnce(
     onProgress: opts.onNextpnrProgress,
   })
   const log = join(syn.log, pnr.log)
-  if (!pnr.ok) return final({ ok: false, errors: pnr.errors, log })
+  if (!pnr.ok) return final({ ok: false, errors: classifyErrors(pnr.errors, 'nextpnr', pnr.log), log })
   const placedJson = pnr.files[ICE40_PLACED_FILE]
   if (typeof placedJson !== 'string') {
     return final({ ok: false, errors: [{ message: `nextpnr produced no ${ICE40_PLACED_FILE}` }], log })

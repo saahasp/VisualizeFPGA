@@ -12,6 +12,7 @@ import {
   YOSYS_INPUT_FILE,
   YOSYS_OUTPUT_FILE,
 } from '../../shared/yosys.ts'
+import { classifyErrors, LATCH_HELP, LATCH_RE } from './classify.ts'
 import { type Attempt, frontendOrder, withFrontends } from './frontend.ts'
 import { runTool } from './runTool.ts'
 
@@ -51,10 +52,13 @@ export function disallowedCellErrors(netlist: YosysNetlist<string>): SynthError[
   for (const [modName, mod] of Object.entries(netlist.modules)) {
     for (const [cellName, cell] of Object.entries(mod.cells)) {
       if (cell.type === SCOPEINFO_CELL || isAllowedCell(cell.type)) continue
+      const what = `cell type ${cell.type} (cell "${cellName}" in module ${modName})`
       errors.push({
-        message:
-          `Unsupported cell type ${cell.type} (cell "${cellName}" in module ${modName}). ` +
-          'Only simple gates and positive-edge flip-flops are supported (no latches or memories).',
+        message: LATCH_RE.test(cell.type)
+          ? `${LATCH_HELP} (Unsupported ${what}.)`
+          : `Unsupported ${what}. ` +
+            'Only simple gates and positive-edge flip-flops are supported (no latches or memories).',
+        kind: 'unsupported-construct',
       })
     }
   }
@@ -71,9 +75,10 @@ export async function synthCore(
   top?: string,
   opts: SynthCoreOptions = {},
 ): Promise<SynthResult> {
-  return withFrontends<SynthResult>(frontendOrder('gates', opts), (frontend) =>
+  const r = await withFrontends<SynthResult>(frontendOrder('gates', opts), (frontend) =>
     synthOnce(source, top, frontend, opts.onProgress),
   )
+  return r.ok ? r : { ...r, errors: classifyErrors(r.errors, 'yosys', r.log) }
 }
 
 /** One Yosys run with a given mapping: either a final failure, or the raw netlist (still with $scopeinfo). */

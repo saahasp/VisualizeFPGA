@@ -8,13 +8,14 @@ import type {
   GatePath,
   PathKind,
   PlacedDesign,
+  SynthError,
   TimingPath,
   TimingReport,
   TimingStep,
   YosysModule,
 } from '../../shared/types.ts'
 
-/** The iCEstick's oscillator. */
+/** The reference clock: the iCEstick's 12 MHz oscillator. */
 export const BOARD_MHZ = 12
 
 export const KIND_LABEL: Record<PathKind, string> = {
@@ -28,38 +29,57 @@ const ns = (v: number) => v.toFixed(2)
 const ns1 = (v: number) => v.toFixed(1)
 
 export interface FpgaSummary {
-  /** Headline, e.g. "Max clock 154 MHz" or "Input → output delay 6.12 ns". */
+  /**
+   * Headline, e.g. "Est. Fmax 154 MHz", "Register → output 1.13 ns" (registers but no reg-to-reg path) or
+   * "Input → output 6.12 ns" (combinational). Without Fmax the delay is always that of `path`, named by its kind.
+   */
   headline: string
-  /** e.g. "critical path 6.49 ns: 3.4 logic + 3.1 routing". */
+  /** e.g. "critical path: register → register 6.49 ns, 3.4 logic + 3.1 routing". */
   detail: string
-  /** e.g. "12.8× faster than the board's 12 MHz clock"; null without a clock. */
+  /** e.g. "12.8× the 12 MHz reference clock frequency"; null without an Fmax. */
   headroom: string | null
-  /** The design can't run at the board clock. */
+  /** The design can't run at the reference clock. */
   tooSlow: boolean
 }
 
-/** Summary of nextpnr's report; `path` is the path to describe (default: the critical one). */
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** Tooltip for the Fmax headline: what the number is (and isn't). */
+export const FMAX_NOTE =
+  'Estimated by nextpnr for this placement: 1 / the slowest register → register path. ' +
+  'A frequency ratio is not a measure of throughput or latency.'
+
+/**
+ * Summary of nextpnr's report; `path` is the path to describe (default: the critical one). The delay shown
+ * and the label next to it always come from the same path. "No clock" only when no reported path touches a
+ * register (every path is input → output).
+ */
 export function fpgaSummary(report: TimingReport, path = criticalPath(report)): FpgaSummary | null {
   if (!path) return null
   const { logicNs, routingNs } = pathBreakdown(path)
   const split = `${ns1(logicNs)} logic + ${ns1(routingNs)} routing`
+  const pathText = `${KIND_LABEL[path.kind]} ${ns(path.delayNs)} ns`
   const clock = report.clocks[0]
   if (!clock) {
+    const registers = report.paths.some((p) => p.kind !== 'in-to-out')
     return {
-      headline: `Input → output delay ${ns(path.delayNs)} ns`,
-      detail: `${split}; no clock, so no max clock speed`,
+      headline: `${capitalize(KIND_LABEL[path.kind])} ${ns(path.delayNs)} ns`,
+      detail: registers
+        ? `${split} · No register-to-register Fmax reported`
+        : `${split}; combinational (no registers), so no clock and no Fmax`,
       headroom: null,
       tooSlow: false,
     }
   }
   const ratio = clock.fmaxMHz / BOARD_MHZ
+  const critical = path === criticalPath(report) && path.kind === 'reg-to-reg'
   return {
-    headline: `Max clock ${Math.round(clock.fmaxMHz)} MHz`,
-    detail: `critical path ${ns(path.delayNs)} ns: ${split}`,
+    headline: `Est. Fmax ${Math.round(clock.fmaxMHz)} MHz`,
+    detail: `${critical ? 'critical path: ' : ''}${pathText}, ${split}`,
     headroom:
       ratio >= 1
-        ? `${ratio.toFixed(1)}× faster than the board's ${BOARD_MHZ} MHz clock`
-        : `too slow for the board's ${BOARD_MHZ} MHz clock (needs ${ns1(1000 / BOARD_MHZ)} ns per tick)`,
+        ? `${ratio.toFixed(1)}× the ${BOARD_MHZ} MHz reference clock frequency`
+        : `below the ${BOARD_MHZ} MHz reference clock frequency (needs ${ns1(1000 / BOARD_MHZ)} ns per tick)`,
     tooSlow: ratio < 1,
   }
 }
@@ -181,8 +201,14 @@ const SITE_LABEL: Record<string, string> = {
   SB_GB: 'global (clock) buffers than the chip has',
 }
 
-/** Why place & route failed, in plain words (nextpnr's messages name long internal cells). */
-export function pnrFailureReason(messages: readonly string[]): string {
+/**
+ * Why place & route failed, in plain words. Classified errors (`kind`) already are; for others, nextpnr's
+ * messages name long internal cells, so known ones are rephrased and the rest shortened.
+ */
+export function pnrFailureReason(errors: readonly SynthError[]): string {
+  const classified = errors.find((e) => e.kind)
+  if (classified) return classified.message
+  const messages = errors.map((e) => e.message)
   for (const m of messages) {
     const full = /no BELs remaining to implement cell type '([^']+)'/.exec(m)
     if (full)
