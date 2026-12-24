@@ -6,7 +6,7 @@ import type { PortInfo, Simulator, TbCommand, TraceRecorder, YosysNetlist } from
 import { createIce40Simulator, createSimulator } from '../sim/index.ts'
 import { synthCore } from '../synth/synthCore.ts'
 import { createTraceRecorder } from '../trace/index.ts'
-import { parseTestbench, runTestbench } from './index.ts'
+import { parseTestbench, runTestbench, startTestbench } from './index.ts'
 
 const PORTS: PortInfo[] = [
   { name: 'clk', direction: 'input', width: 1, isClock: true },
@@ -373,4 +373,44 @@ describe('speed', () => {
     expect(r.ok && r.checks[0].pass).toBe(true)
     expect(ms).toBeLessThan(5000)
   }, 60_000)
+})
+
+describe('startTestbench (resumable runs)', () => {
+  for (const ex of EXAMPLES)
+    it(`${ex.name}: advancing 1 / 3 samples at a time gives the same result and trace as runTestbench`, () => {
+      const whole = gate(ex.name)
+      const expected = runTestbench(ex.testbench, whole.sim, whole.rec)
+      for (const n of [1, 3]) {
+        const g = gate(ex.name)
+        const seen: number[] = []
+        const r = startTestbench(ex.testbench, g.sim, g.rec, { onCheck: (c) => seen.push(c.line) })
+        let calls = 0
+        while (!r.advance(n)) calls++
+        expect(r.done).toBe(true)
+        expect(r.result()).toEqual(expected)
+        expect(g.rec.trace).toEqual(whole.rec.trace)
+        expect(seen).toEqual(expected.ok ? expected.checks.map((c) => c.line) : [])
+        if (n === 1) expect(calls).toBeGreaterThan(1)
+      }
+    })
+
+  it('progress, a stopped run (partial result), and errors that stop before anything ran', () => {
+    const g = gate('counter4')
+    const r = startTestbench(
+      'reset\nset rst = 0\nstep 5\ncheck count == 5\nstep 1000\ncheck count == 0',
+      g.sim,
+      g.rec,
+    )
+    expect(r.totalCycles).toBe(1005)
+    expect(r.done).toBe(false)
+    expect(r.advance(100)).toBe(false)
+    expect(r.taken).toBe(100)
+    expect(r.line).toBe(5)
+    const partial = r.result()
+    expect(partial.ok && partial.checks.map((c) => c.pass)).toEqual([true])
+    expect(partial.ok && partial.cycles).toBe(r.cycles)
+    const bad = startTestbench('frobnicate', g.sim, g.rec)
+    expect(bad.done && bad.taken).toBe(0)
+    expect(bad.result().ok).toBe(false)
+  })
 })
