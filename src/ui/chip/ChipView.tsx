@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BitId, ChipViewProps, Logic, PlacedDesign } from '../../shared/types.ts'
 import { unsimulatedShortName } from '../../shared/ice40.ts'
 import { usePanZoom, valueColor, type View } from '../render/index.ts'
-import { BoardArt, Leds, PackageLid } from './BoardArt.tsx'
+import { BoardArt, Leds, PackageLid, VIRTUAL_LEDS_TITLE } from './BoardArt.tsx'
 import { DetailPanel, type ExplodeState } from './DetailPanel.tsx'
 import { buildChipModel, PACKAGE, tileRect, WORLD, type ChipModel, type SlotInfo } from './geometry.ts'
 import { GbSlot, IoSlot, LogicCellDetail, LogicCellSlot, Routes, TileGrid, TileSkeleton } from './Tiles.tsx'
@@ -335,6 +335,10 @@ export function ChipView({
       <div className="ch-util">
         <b>{design.device}</b> · logic cells {u.logicCells} / {u.logicCellsTotal} (
         {((100 * u.logicCells) / u.logicCellsTotal).toFixed(1)}%) · IO {u.io} · tiles {model.used.length}
+        {' · '}
+        <span className="ch-virtual" title={VIRTUAL_LEDS_TITLE}>
+          Virtual LEDs · automatic pin placement
+        </span>
       </div>
       <div className="cv-controls">
         <button type="button" onClick={() => pz.zoomCenter(1.25)} title="Zoom in">

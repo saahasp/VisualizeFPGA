@@ -29,6 +29,17 @@ export interface PanZoomOptions {
 
 const CLICK_SLOP = 4
 
+/** Bumped by `refitAllViews`; each view refits once on its next resize even after the user zoomed. */
+let refitEpoch = 0
+
+/**
+ * Ask every pan/zoom view to refit on its next resize, even if the user has panned or zoomed. Call it just
+ * before a deliberate layout change (e.g. the diagram Focus mode), so the diagram fills its new size.
+ */
+export function refitAllViews() {
+  refitEpoch++
+}
+
 export function usePanZoom(opts: PanZoomOptions) {
   const optsRef = useRef(opts)
   useEffect(() => {
@@ -145,11 +156,18 @@ export function usePanZoom(opts: PanZoomOptions) {
     [zoomAt],
   )
 
-  // Refit on resize until the user interacts.
+  // Refit on resize until the user interacts (or once after `refitAllViews`).
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
-    const ro = new ResizeObserver(() => !interacted.current && optsRef.current.onResize?.())
+    let seenEpoch = refitEpoch
+    const ro = new ResizeObserver(() => {
+      if (seenEpoch !== refitEpoch) {
+        seenEpoch = refitEpoch
+        interacted.current = false
+      }
+      if (!interacted.current) optsRef.current.onResize?.()
+    })
     ro.observe(el)
     return () => ro.disconnect()
   }, [])

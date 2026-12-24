@@ -59,6 +59,10 @@ import {
   type ShareView,
 } from './shareLink.ts'
 import { TimingPanel, type TimingFpgaState } from './TimingPanel.tsx'
+import { AdvancedMenu } from './AdvancedMenu.tsx'
+import { useFocusMode } from './focusMode.ts'
+import { dismissTryThis, isTryThisDismissed } from './tryThis.ts'
+import { TryThisCard } from './TryThisCard.tsx'
 import {
   chipHighlight,
   gateHighlight,
@@ -263,6 +267,8 @@ export function App() {
   const [tbActiveLine, setTbActiveLine] = useState<number | null>(null)
   const [tbRunning, setTbRunning] = useState(false)
   const [waveOpen, setWaveOpen] = useState(true)
+  const [focusMode, toggleFocusMode] = useFocusMode()
+  const [tryThisDismissed, setTryThisDismissed] = useState(isTryThisDismissed)
   const [waveHeight, setWaveHeight] = useState(220)
   /** Phase 10: critical path toggle, the picked path kinds (null = the critical/deepest), chip focus. */
   const [timing, setTiming] = useState<{ show: boolean; fpga: PathKind | null; gate: PathKind | null }>({
@@ -917,6 +923,7 @@ export function App() {
             : 'download failed (retries on next run)'
       return { t, state: st.state, text: `${TOOL_LABEL[t]}: ${text}` }
     })
+  const toolsTitle = `One-time downloads, cached afterwards: synthesizer ${TOOL_SIZE.yosys}, FPGA tools ${TOOL_SIZE.nextpnr} more.`
   const fsms = analysis.status === 'ok' ? analysis.analysis.fsms : undefined
   const hasClock = !!sim?.ports.some((p) => p.isClock)
   // Exactly the bits Step pulses: "clk", or "p[0]" when only part of a port is a clock.
@@ -1105,7 +1112,7 @@ export function App() {
   const isModified = exampleName !== '' && EXAMPLES.find((e) => e.name === exampleName)?.source !== source
 
   return (
-    <div className="app">
+    <div className={`app${focusMode ? ' focus' : ''}`}>
       <header className="toolbar">
         <span className="brand">FPGA Visualizer</span>
         <AboutSimulator />
@@ -1149,24 +1156,6 @@ export function App() {
             'Synthesize'
           )}
         </button>
-        <select
-          className="parser"
-          value={frontend}
-          onChange={(e) => onPickFrontend(e.target.value as ShareFrontend)}
-          aria-label="Parser"
-          title="SystemVerilog parser (Yosys frontend)"
-        >
-          {(Object.keys(FRONTEND_LABEL) as ShareFrontend[]).map((f) => (
-            <option key={f} value={f}>
-              Parser: {FRONTEND_LABEL[f]}
-            </option>
-          ))}
-        </select>
-        {usedBadge && (
-          <span className={`fe-badge${usedBadge.fallback ? ' fallback' : ''}`} title={usedBadge.title}>
-            {usedBadge.text}
-          </span>
-        )}
         <button
           type="button"
           className="btn"
@@ -1261,22 +1250,55 @@ export function App() {
         >
           Reset
         </button>
-        <span
-          className="tool-status"
-          title={`One-time downloads, cached afterwards: synthesizer ${TOOL_SIZE.yosys}, FPGA tools ${TOOL_SIZE.nextpnr} more.`}
-        >
-          {toolStatus.map((x) => (
-            <span key={x.t} className={`tool tool-${x.state}`}>
-              {x.text}
-            </span>
-          ))}
-        </span>
+        <span className="toolbar-spacer" />
+        {toolStatus.some((x) => x.state !== 'ready') && (
+          <span className="tool-status" title={toolsTitle}>
+            {toolStatus
+              .filter((x) => x.state !== 'ready')
+              .map((x) => (
+                <span key={x.t} className={`tool tool-${x.state}`}>
+                  {x.text}
+                </span>
+              ))}
+          </span>
+        )}
         <span
           className={`cycle${viewing !== null ? ' past' : ''}`}
           title={viewing !== null ? 'Viewing the past' : undefined}
         >
           {viewing !== null && '⏪ '}cycle <b>{snap.cycle}</b>
         </span>
+        <button
+          type="button"
+          className={`btn${focusMode ? ' on' : ''}`}
+          aria-pressed={focusMode}
+          onClick={toggleFocusMode}
+          title={
+            focusMode
+              ? 'Show the editor and waveform again (F or Esc)'
+              : 'Give the diagram the whole window (F)'
+          }
+        >
+          Focus
+        </button>
+        <AdvancedMenu
+          parser={frontend}
+          parserOptions={(Object.keys(FRONTEND_LABEL) as ShareFrontend[]).map((f) => ({
+            value: f,
+            label: FRONTEND_LABEL[f],
+          }))}
+          onParserChange={onPickFrontend}
+          usedBadge={usedBadge}
+          tools={toolStatus}
+          toolsTitle={toolsTitle}
+        >
+          <div className="adv-row adv-keys">
+            <span className="adv-label">Keys</span>
+            <span>
+              <kbd>F</kbd> focus the diagram · <kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> synthesize / run tests
+            </span>
+          </div>
+        </AdvancedMenu>
       </header>
 
       {notice && (
@@ -1481,6 +1503,20 @@ export function App() {
         </section>
 
         <section className="right">
+          {exampleName === 'counter4' && !tryThisDismissed && design && (
+            <TryThisCard
+              input={{
+                ran: !!tbRun,
+                past: viewing !== null,
+                count: snap.ports.count ? bitsToNumber(snap.ports.count) : null,
+                cycle: snap.cycle,
+              }}
+              onDismiss={() => {
+                dismissTryThis()
+                setTryThisDismissed(true)
+              }}
+            />
+          )}
           <div className={`circuit${view === 'gates' ? '' : ' view-hidden'}`}>
             {design ? (
               <CircuitView

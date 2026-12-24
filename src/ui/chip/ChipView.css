@@ -585,3 +585,28 @@
   font-weight: 700;
   fill: #0b111a;
 }
+
+/* Finding 7: the LEDs are virtual probes (no pin constraints), labeled as such */
+.ch-leds-frame {
+  fill: none;
+  stroke: #d8e6dc;
+  stroke-opacity: 0.45;
+  stroke-width: 40px;
+  stroke-dasharray: 160 120;
+}
+.ch-leds-caption {
+  font-size: 250px;
+  fill: #e8f3eb;
+  opacity: 0.9;
+  cursor: help;
+}
+.ch-util .ch-virtual {
+  color: #dbe4ee;
+  pointer-events: auto;
+  cursor: help;
+  text-decoration: underline dotted #6b7c8e;
+  text-underline-offset: 2px;
+}
+.ch-util {
+  max-width: calc(100% - 140px);
+}
