@@ -1363,8 +1363,12 @@ export function App() {
               ? 'Show the editor and waveform again (F or Esc)'
               : 'Give the diagram the whole window (F)'
           }
+          aria-label="Focus"
         >
-          Focus
+          <span className="focus-icon" aria-hidden="true">
+            ⛶
+          </span>
+          <span className="focus-text">Focus</span>
         </button>
         <AdvancedMenu
           parser={frontend}

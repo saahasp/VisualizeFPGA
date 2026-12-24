@@ -721,14 +721,29 @@ kbd {
 
 /* Narrower windows: icon-only Advanced, then drop the brand and shrink the slider; below ~1000 px the
    toolbar wraps onto a second row. */
+.about-icon,
+.focus-icon {
+  display: none;
+}
 @media (max-width: 1439px) {
+  .about-icon {
+    display: inline;
+  }
+  .about-text,
   .adv-text {
     display: none;
   }
 }
 @media (max-width: 1279px) {
+  .focus-icon {
+    display: inline;
+  }
+  .focus-text,
   .brand {
     display: none;
+  }
+  .toolbar {
+    gap: 4px;
   }
   .speed input {
     width: 48px;

@@ -12,8 +12,12 @@ export function AboutSimulator() {
         className="btn about-btn"
         popoverTarget={ABOUT_ID}
         title="What the simulator does and doesn't model"
+        aria-label="About the simulator"
       >
-        About
+        <span className="about-icon" aria-hidden="true">
+          ⓘ
+        </span>
+        <span className="about-text">About</span>
       </button>
       <div id={ABOUT_ID} popover="auto" className="about-pop" role="dialog" aria-label="About the simulator">
         <h2>About the simulator</h2>
