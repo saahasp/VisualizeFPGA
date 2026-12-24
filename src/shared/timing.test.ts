@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { EXAMPLES } from './examples.ts'
 import { chipPathHighlight, clockPort, criticalPath, parseTimingReport, pathBreakdown } from './timing.ts'
 
-const SEQUENTIAL = new Set(['counter4', 'traffic_light_fsm', 'vending_machine', 'gcd'])
+const SEQUENTIAL = new Set([
+  'counter4',
+  'enable_counter',
+  'traffic_light_fsm',
+  'vending_machine',
+  'gcd',
+  'mult_comb',
+  'mult_pipe',
+])
 
 describe('Phase 10 timing reports', () => {
   for (const ex of EXAMPLES) {

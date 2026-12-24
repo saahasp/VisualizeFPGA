@@ -1,0 +1,22 @@
+# Counter with a clock enable: it only counts on cycles where en = 1. Reset wins over en.
+set rst = 1
+step
+check count == 0 "reset clears the counter"
+set rst = 0
+
+# en = 0: the clock keeps running, but the count holds
+step 3; check count == 0 "en = 0 holds the value"
+
+set en = 1
+step;   check count == 1 "en = 1 counts"
+step 4; check count == 5
+
+set en = 0
+step 5; check count == 5 "paused: still 5 after 5 more clock cycles"
+
+set en = 1
+step 10; check count == 15
+step;    check count == 0 "wraps around after 15"
+
+set rst = 1
+step; check count == 0 "synchronous reset, even while enabled"

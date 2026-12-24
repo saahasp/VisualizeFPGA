@@ -1,0 +1,14 @@
+# Pipelined multiply: latency 3 cycles (one more than mult_comb), still one result per cycle.
+# (Flip-flops start at 0, so p is 0 until the first product arrives.)
+set a = 3; set b = 5
+step;   check p == 0 "after 1 cycle the inputs are registered"
+step;   check p == 0 "after 2 cycles the four partial products are registered, the sum isn't yet"
+step;   check p == 15 "3 * 5 = 15 after 3 cycles (latency 3)"
+
+# Same input stream as mult_comb. Each result appears 3 cycles after its inputs.
+set a = 12;  set b = 12;  step
+set a = 200; set b = 100; step
+set a = 255; set b = 255; step;  check p == 144   "12 * 12, 3 cycles after it went in"
+set a = 0;   set b = 77;  step;  check p == 20000 "200 * 100, one cycle later (throughput 1/cycle)"
+step;                            check p == 65025 "255 * 255, the largest product"
+step;                            check p == 0     "0 * 77"
