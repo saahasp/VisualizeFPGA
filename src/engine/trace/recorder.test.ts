@@ -4,7 +4,7 @@ import type { Logic, Simulator, YosysNetlist } from '../../shared/types.ts'
 import { rng } from '../sim/lockstep.testutil.ts'
 import { createSimulator } from '../sim/index.ts'
 import { createTraceRecorder } from './index.ts'
-import { vcdId } from './recorder.ts'
+import { createSampleStore, vcdId } from './recorder.ts'
 
 const example = (name: string) => EXAMPLES.find((e) => e.name === name)!
 const setup = (name: string, opts?: { maxSamples?: number }) => {
@@ -336,5 +336,50 @@ describe('trace recorder: snapshots and rewinding (Phase 8)', () => {
     rec.sample()
     expect(rec.snapshotAt!(0)).toBeUndefined()
     expect(rec.trace.samples).toHaveLength(1)
+  })
+})
+
+describe('sample storage (append buffer, batched publication)', () => {
+  it('evicts, truncates and restores with consistent indices across compactions', () => {
+    const store = createSampleStore(3)
+    const s = (cycle: number) => ({ cycle, values: [] })
+    for (let c = 0; c < 10; c++) store.push(s(c), { cycle: c })
+    expect(store.published().map((x) => x.cycle)).toEqual([7, 8, 9])
+    expect([0, 1, 2].map((i) => store.snapshotAt(i)?.cycle)).toEqual([7, 8, 9])
+    expect(store.snapshotAt(3)).toBeUndefined()
+    store.truncate(0)
+    store.push(s(20), { cycle: 20 })
+    store.push(s(21), { cycle: 21 })
+    store.push(s(22), { cycle: 22 })
+    expect(store.published().map((x) => x.cycle)).toEqual([20, 21, 22])
+    expect(store.snapshotAt(0)?.cycle).toBe(20)
+    store.truncate(1.5) // non-integer: no-op
+    expect(store.length).toBe(3)
+  })
+
+  it('publishes one array per change, not per read; old arrays never mutate', () => {
+    const store = createSampleStore(5)
+    store.push({ cycle: 0, values: [] }, undefined)
+    const a = store.published()
+    expect(store.published()).toBe(a)
+    store.push({ cycle: 1, values: [] }, undefined)
+    const b = store.published()
+    expect(b).not.toBe(a)
+    expect(a).toHaveLength(1)
+    expect(b).toHaveLength(2)
+  })
+
+  it('100,000 samples with a 10,000 limit stay fast (no per-sample copy of the history)', () => {
+    const { sim, rec } = setup('counter4', { maxSamples: 10_000 })
+    const t0 = performance.now()
+    for (let i = 0; i < 100_000; i++) {
+      sim.step()
+      rec.sample()
+    }
+    const ms = performance.now() - t0
+    expect(rec.trace.samples).toHaveLength(10_000)
+    expect(rec.trace.samples[9_999].cycle).toBe(100_000)
+    expect(rec.snapshotAt!(0)!.cycle).toBe(90_001)
+    expect(ms).toBeLessThan(5_000)
   })
 })

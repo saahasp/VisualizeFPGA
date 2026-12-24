@@ -13,6 +13,74 @@ import type {
 
 const DEFAULT_MAX_SAMPLES = 10_000
 
+/**
+ * Sample storage for recorders: append-only buffer with a moving start (old samples are dropped by
+ * advancing `head`, compacted now and then), so sample() is O(1) amortized instead of copying the whole
+ * array. Readers get a published copy, made at most once per change (batched publication): a testbench
+ * run of 100,000 steps copies once at the end, not once per step.
+ */
+export interface SampleStore {
+  readonly length: number
+  push(sample: TraceSample, snapshot: SimSnapshot | undefined): void
+  clear(): void
+  /** Keep samples 0..index (non-integer index: no-op; negative: empty). */
+  truncate(index: number): void
+  snapshotAt(index: number): SimSnapshot | undefined
+  /** Current samples: the same array until the next change, then a new one (old arrays never mutate). */
+  published(): TraceSample[]
+}
+
+export function createSampleStore(maxSamples: number): SampleStore {
+  const max = Math.max(1, maxSamples)
+  let buf: TraceSample[] = []
+  let snaps: (SimSnapshot | undefined)[] = []
+  let head = 0
+  let pub: TraceSample[] = []
+  let dirty = false
+  return {
+    get length() {
+      return buf.length - head
+    },
+    push(sample, snapshot) {
+      buf.push(sample)
+      snaps.push(snapshot)
+      if (buf.length - head > max) head++
+      // Compact once the dropped prefix is as long as the kept part (amortized O(1) per sample).
+      if (head > 0 && head >= buf.length - head) {
+        buf = buf.slice(head)
+        snaps = snaps.slice(head)
+        head = 0
+      }
+      dirty = true
+    },
+    clear() {
+      buf = []
+      snaps = []
+      head = 0
+      dirty = true
+    },
+    truncate(index) {
+      if (!Number.isInteger(index)) return
+      const n = Math.max(0, Math.min(buf.length - head, index + 1))
+      buf.length = head + n
+      snaps.length = head + n
+      dirty = true
+    },
+    snapshotAt(index) {
+      return Number.isInteger(index) && index >= 0 && index < buf.length - head
+        ? snaps[head + index]
+        : undefined
+    },
+    published() {
+      if (dirty) {
+        pub = buf.slice(head)
+        dirty = false
+      }
+      return pub
+    },
+  }
+}
+
 /** VCD identifier for signal `i`: base-94 over the printable ASCII range '!'..'~'. */
 export function vcdId(i: number): string {
   let id = ''
@@ -53,50 +121,40 @@ export const createTraceRecorder: CreateTraceRecorderFn = (sim, netlist, top, op
     signals.push({ name, width: n.bits.length, kind: 'internal', bits: n.bits })
   }
 
-  let samples: TraceSample[] = []
-  /** Phase 8: simulator state at each sample (same indices as `samples`). */
-  let snapshots: (SimSnapshot | undefined)[] = []
+  const store = createSampleStore(maxSamples)
+  /** The published samples (what `trace` and toVcd show); refreshed lazily by publish(). */
+  let samples: TraceSample[] = store.published()
   let trace: Trace = { signals, samples }
+  const publish = () => {
+    const s = store.published()
+    if (s !== samples) {
+      samples = s
+      trace = { signals, samples }
+    }
+    return trace
+  }
 
   const recorder: TraceRecorder = {
     get trace() {
-      return trace
+      return publish()
     },
 
     sample() {
       const values = sim.getWireValues()
-      const sample: TraceSample = {
-        cycle: sim.cycle,
-        values: signals.map((s) =>
-          s.bits.map((b) => (typeof b === 'number' ? (values.get(b) ?? 'x') : constValue(b))),
-        ),
-      }
-      const keep =
-        samples.length >= maxSamples ? samples.slice(samples.length - maxSamples + 1) : samples.slice()
-      keep.push(sample)
-      samples = keep
-      // Snapshots are private, so this array can be updated in place.
-      if (snapshots.length >= maxSamples) snapshots.splice(0, snapshots.length - maxSamples + 1)
-      snapshots.push(sim.snapshot?.())
-      trace = { signals, samples }
+      store.push(
+        {
+          cycle: sim.cycle,
+          values: signals.map((s) =>
+            s.bits.map((b) => (typeof b === 'number' ? (values.get(b) ?? 'x') : constValue(b))),
+          ),
+        },
+        sim.snapshot?.(),
+      )
     },
 
-    clear() {
-      samples = []
-      snapshots = []
-      trace = { signals, samples }
-    },
-
-    snapshotAt(index) {
-      return Number.isInteger(index) && index >= 0 ? snapshots[index] : undefined
-    },
-
-    truncate(index) {
-      const n = Number.isInteger(index) ? Math.max(0, Math.min(samples.length, index + 1)) : samples.length
-      samples = samples.slice(0, n)
-      snapshots.length = n
-      trace = { signals, samples }
-    },
+    clear: () => store.clear(),
+    snapshotAt: (index) => store.snapshotAt(index),
+    truncate: (index) => store.truncate(index),
 
     toVcd() {
       const ids = signals.map((_, i) => vcdId(i))
@@ -125,6 +183,11 @@ export const createTraceRecorder: CreateTraceRecorderFn = (sim, netlist, top, op
       })
       return lines.join('\n') + '\n'
     },
+  }
+  const vcd = recorder.toVcd
+  recorder.toVcd = () => {
+    publish()
+    return vcd()
   }
   return recorder
 }

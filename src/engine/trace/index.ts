@@ -1,1 +1,1 @@
-export { createTraceRecorder } from './recorder.ts'
+export { createSampleStore, createTraceRecorder, type SampleStore } from './recorder.ts'
