@@ -661,10 +661,17 @@ export function App() {
       setTbProgress({ cycles: 0, totalCycles: 0, iceCycles: null })
       setTbRun(null)
       let outcome: TbOutcome
+      // Re-rendering the app is the costly part of a progress update: at most ~8 per second.
+      let shown = 0
       try {
         outcome = await tl.runTestbenchAsync(text, startTestbench, {
           signal: abort.signal,
-          onProgress: setTbProgress,
+          onProgress: (p) => {
+            const now = performance.now()
+            if (now - shown < 120) return
+            shown = now
+            setTbProgress(p)
+          },
         })
       } catch (e) {
         const gate: TestbenchResult = {
