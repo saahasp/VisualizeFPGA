@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { EXAMPLES } from '../../shared/examples.ts'
-import { criticalPath } from '../../shared/timing.ts'
+import { criticalPath, parseTimingReport } from '../../shared/timing.ts'
+import combGateReport from '../../../tests/fixtures/timing/comb_gate.timing.json'
+import feedbackCounterReport from '../../../tests/fixtures/timing/feedback_counter.timing.json'
+import loneDffReport from '../../../tests/fixtures/timing/lone_dff.timing.json'
 import { analyzeGateDepth } from './engine.ts'
 import {
   pnrFailureReason,
@@ -19,7 +22,7 @@ describe.each(EXAMPLES.map((e) => [e.name, e] as const))('timing panel data (%s)
 
   it('has a summary and one row per step, each pointing at a placed cell', () => {
     const s = fpgaSummary(report)!
-    expect(s.headline).toMatch(/^(Max clock \d+ MHz|Input → output delay \d+\.\d\d ns)$/)
+    expect(s.headline).toMatch(/^(Est\. Fmax \d+ MHz|Input → output \d+\.\d\d ns)$/)
     const rows = stepRows(path)
     expect(rows).toHaveLength(path.steps.length)
     const cells = new Set(e.placed.cells.map((c) => c.name))
@@ -59,15 +62,18 @@ describe.each(EXAMPLES.map((e) => [e.name, e] as const))('timing panel data (%s)
 describe('timing summaries', () => {
   it('gcd: about 154 MHz, split into logic + routing, with headroom over 12 MHz', () => {
     const s = fpgaSummary(ex('gcd').placed.timing!)!
-    expect(s.headline).toBe('Max clock 154 MHz')
-    expect(s.detail).toMatch(/^critical path 6\.49 ns: \d+\.\d logic \+ \d+\.\d routing$/)
-    expect(s.headroom).toBe("12.8× faster than the board's 12 MHz clock")
+    expect(s.headline).toBe('Est. Fmax 154 MHz')
+    expect(s.detail).toMatch(
+      /^critical path: register → register 6\.49 ns, \d+\.\d logic \+ \d+\.\d routing$/,
+    )
+    expect(s.headroom).toBe('12.8× the 12 MHz reference clock frequency')
     expect(s.tooSlow).toBe(false)
   })
 
   it('ripple_adder4: no clock, input → output delay in ns', () => {
     const s = fpgaSummary(ex('ripple_adder4').placed.timing!)!
-    expect(s.headline).toBe('Input → output delay 6.12 ns')
+    expect(s.headline).toBe('Input → output 6.12 ns')
+    expect(s.detail).toMatch(/combinational \(no registers\), so no clock and no Fmax$/)
     expect(s.headroom).toBeNull()
   })
 
@@ -83,6 +89,58 @@ describe('timing summaries', () => {
     const rows = stepRows(p)
     p.steps.forEach((s, i) => expect(rows[i].cell).toBe(s.type === 'routing' ? s.to.cell : s.from.cell))
     expect(rows.filter((r) => r.bar === 'routing').every((r) => r.type === 'routing')).toBe(true)
+  })
+})
+
+// Real nextpnr reports (scripts/gen-timing-fixtures.ts). The headline's delay and label name the same path.
+describe('timing headline follows the path kind (audit finding 2)', () => {
+  it('combinational gate: input → output, no clock', () => {
+    const r = parseTimingReport(combGateReport, ['a', 'b', 'y'])
+    expect(r.clocks).toEqual([])
+    const s = fpgaSummary(r)!
+    const p = criticalPath(r)!
+    expect(p.kind).toBe('in-to-out')
+    expect(s.headline).toBe(`Input → output ${p.delayNs.toFixed(2)} ns`)
+    expect(s.detail).toContain('no clock')
+    expect(s.headroom).toBeNull()
+  })
+
+  it('lone DFF: register paths but no reg-to-reg Fmax; never called clockless', () => {
+    const r = parseTimingReport(loneDffReport, ['clk', 'd', 'q'])
+    expect(r.clocks).toEqual([])
+    expect(r.paths.map((p) => p.kind).sort()).toEqual(['in-to-reg', 'reg-to-out'])
+    const crit = criticalPath(r)!
+    const s = fpgaSummary(r)!
+    expect(s.headline).toBe(
+      `${crit.kind === 'reg-to-out' ? 'Register → output' : 'Input → register'} ${crit.delayNs.toFixed(2)} ns`,
+    )
+    expect(s.detail).toMatch(/ · No register-to-register Fmax reported$/)
+    expect(s.detail).not.toMatch(/no clock|combinational/i)
+    expect(s.headroom).toBeNull()
+    // The other path, when picked, is labeled and timed as itself.
+    const other = r.paths.find((p) => p !== crit)!
+    expect(fpgaSummary(r, other)!.headline).toMatch(
+      new RegExp(`^(Register → output|Input → register) ${other.delayNs.toFixed(2)} ns$`),
+    )
+    expect(fpgaSummary(r, other)!.headline).not.toBe(s.headline)
+  })
+
+  it('feedback counter: estimated Fmax from the reg-to-reg path, as a ratio to the reference clock', () => {
+    const r = parseTimingReport(feedbackCounterReport, ['clk', 'count'])
+    expect(r.clocks.map((c) => c.port)).toEqual(['clk'])
+    const crit = criticalPath(r)!
+    expect(crit.kind).toBe('reg-to-reg')
+    const s = fpgaSummary(r)!
+    expect(s.headline).toBe(`Est. Fmax ${Math.round(r.clocks[0].fmaxMHz)} MHz`)
+    expect(s.detail).toMatch(
+      new RegExp(`^critical path: register → register ${crit.delayNs.toFixed(2)} ns, `),
+    )
+    expect(s.headroom).toMatch(/^\d+\.\d× the 12 MHz reference clock frequency$/)
+    expect(s.headroom).not.toContain('faster')
+    const out = r.paths.find((p) => p.kind === 'reg-to-out')!
+    expect(fpgaSummary(r, out)!.detail).toMatch(
+      new RegExp(`^register → output ${out.delayNs.toFixed(2)} ns, `),
+    )
   })
 })
 
