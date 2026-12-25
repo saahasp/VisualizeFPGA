@@ -1263,7 +1263,10 @@ export function App() {
               title="Changing an input or stepping continues from this moment and drops the later samples."
             >
               <span>
-                ⏪ Viewing cycle <b>{trace.samples[viewing]?.cycle ?? '?'}</b>{' '}
+                <svg className="travel-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                  <path d="M8 3 2 8l6 5zM14 3 8 8l6 5z" fill="currentColor" />
+                </svg>
+                Viewing cycle <b>{trace.samples[viewing]?.cycle ?? '?'}</b>{' '}
                 <span className="muted">
                   · sample {viewing}/{trace.samples.length - 1} · inputs or Step continue from here
                 </span>
@@ -1287,8 +1290,22 @@ export function App() {
                 <div className="wave-resize" onPointerDown={startWaveResize} title="Drag to resize" />
               )}
               <div className="wave-head">
-                <button type="button" className="link" onClick={() => setWaveOpen((o) => !o)}>
-                  {waveOpen ? '▾' : '▸'} Waveform
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => setWaveOpen((o) => !o)}
+                  aria-expanded={waveOpen}
+                >
+                  <svg
+                    className="wave-head-chev"
+                    viewBox="0 0 10 10"
+                    width="10"
+                    height="10"
+                    aria-hidden="true"
+                  >
+                    <path d="M3.5 2 7 5 3.5 8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                  </svg>
+                  Waveform
                 </button>
                 {!waveOpen && (
                   <span className="muted">
