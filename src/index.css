@@ -1,9 +1,161 @@
+/*
+ * Design tokens — the single source of truth for the app's look.
+ * Every stylesheet in src/ui/** should use these variables instead of hard-coded colours, so the
+ * views read as one instrument. Semantic signal colours (logic 1 / 0 / x, critical path, highlight)
+ * are shared by the circuit, chip, FSM-D and waveform views; keep them consistent.
+ */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+
+  /* Surfaces, darkest to lightest */
+  --bg-0: #080b10; /* canvas behind diagrams */
+  --bg-1: #0c1117; /* app background */
+  --bg-2: #11171f; /* panels, toolbar */
+  --bg-3: #161e28; /* raised controls */
+  --bg-4: #1c2632; /* hover */
+  --bg-5: #243142; /* active / pressed */
+  --bg-overlay: rgb(8 11 16 / 72%);
+  --bg-glass: rgb(17 23 31 / 82%);
+
+  /* Lines */
+  --line-1: #1a232e; /* hairline separators */
+  --line-2: #243040; /* panel borders */
+  --line-3: #33445a; /* control borders */
+  --line-4: #46607c; /* hover borders */
+
+  /* Text */
+  --text-1: #e6edf5; /* primary */
+  --text-2: #a9b8c9; /* secondary */
+  --text-3: #75879b; /* muted / labels */
+  --text-4: #526274; /* disabled / faint */
+  --text-on-accent: #ffffff;
+
+  /* Accent (interactive) */
+  --accent: #3b82f6;
+  --accent-hover: #5b9bff;
+  --accent-strong: #2563eb;
+  --accent-soft: rgb(59 130 246 / 16%);
+  --accent-ring: rgb(91 155 255 / 55%);
+  --accent-text: #8ab8ff;
+
+  /* Status */
+  --ok: #3ecf7a;
+  --ok-soft: rgb(62 207 122 / 14%);
+  --ok-text: #7fe0a6;
+  --warn: #f5b942;
+  --warn-soft: rgb(245 185 66 / 14%);
+  --warn-text: #ffd37a;
+  --err: #ff5c6c;
+  --err-soft: rgb(255 92 108 / 14%);
+  --err-text: #ff8f9a;
+  --info: #9cc7f5;
+
+  /* Signals (shared by every view) */
+  --sig-1: #3ee07a; /* logic high */
+  --sig-0: #4a6a58; /* logic low */
+  --sig-x: #ff5c6c; /* unknown / conflict */
+  --sig-z: #b48cf0; /* high impedance */
+  --sig-idle: #3a4a5c; /* wire with no value yet */
+  --sig-highlight: #ffd166; /* hover / source-linked highlight */
+  --sig-critical: #ff9f43; /* critical timing path */
+  --sig-clock: #9cc7f5;
+
+  /* Typography */
+  --font-ui:
+    'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --tracking-caps: 0.08em; /* for small uppercase labels */
+
+  /* Spacing (4 px grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-pill: 999px;
+  --control-h: 28px;
+
+  /* Depth */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 35%);
+  --shadow-2: 0 4px 14px rgb(0 0 0 / 40%), 0 1px 3px rgb(0 0 0 / 30%);
+  --shadow-3: 0 12px 40px rgb(0 0 0 / 55%), 0 2px 8px rgb(0 0 0 / 35%);
+  --inset-top: inset 0 1px 0 rgb(255 255 255 / 4%);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-med: 200ms;
+  --dur-slow: 320ms;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+    --dur-slow: 0ms;
+  }
+}
+
 html,
 body,
 #root {
   margin: 0;
   height: 100%;
+}
+body {
+  background: var(--bg-1);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* One consistent keyboard focus ring everywhere */
+:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 1px;
+}
+
+::selection {
+  background: rgb(59 130 246 / 35%);
+}
+
+/* Thin dark scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-3) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-3);
+  border: 3px solid transparent;
+  border-radius: var(--radius-pill);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--line-4);
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
