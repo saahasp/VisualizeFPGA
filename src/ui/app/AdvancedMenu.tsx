@@ -1,6 +1,7 @@
 // Toolbar "Advanced" popover: the rarely changed controls (parser choice) and background download status,
 // kept out of the main toolbar so it fits on one row.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronIcon, SlidersIcon } from './toolbarIcons.tsx'
 
 export interface AdvancedOption<T extends string> {
   value: T
@@ -58,12 +59,14 @@ export function AdvancedMenu<T extends string>(props: AdvancedMenuProps<T>) {
         aria-label="Advanced settings"
       >
         <span className="adv-icon" aria-hidden="true">
-          ⚙
+          <SlidersIcon />
         </span>
         <span className="adv-text">Advanced</span>
         {downloading && <span className="spinner" />}
         {(failed || usedBadge?.fallback) && <span className="warn">!</span>}
-        <span className="caret">▾</span>
+        <span className="caret" aria-hidden="true">
+          <ChevronIcon />
+        </span>
       </button>
       {open && (
         <div className="adv-pop" role="dialog" aria-label="Advanced settings">
