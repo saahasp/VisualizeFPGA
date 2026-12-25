@@ -1,11 +1,28 @@
+/*
+ * Gates view (schematic). Colours come from the design tokens in src/index.css; the few view-specific
+ * shades are defined once below as --cv-* so every rule stays readable.
+ * Performance: wire colour, halo and dots are three CSS-classed <path>s per value (see Wires), so no
+ * per-element filters or inline styles even on the big examples.
+ */
 .cv-root {
+  --cv-ink: #b4c2d2; /* symbol outlines */
+  --cv-ink-hover: var(--text-1);
+  --cv-body: #121a23; /* subtle gate body fill, a step above the canvas */
+  --cv-body-hover: var(--bg-3);
+  --cv-link: #5ce1e6; /* cells linked to the editor's current line */
+  --cv-link-fill: rgb(92 225 230 / 12%);
+  --cv-sel-fill: rgb(255 209 102 / 12%);
+  --cv-crit-fill: rgb(255 159 67 / 14%);
+  --cv-grid-dot: rgb(148 170 196 / 9%);
+
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #0f1419;
-  background-image: radial-gradient(#1c2530 1px, transparent 1px);
-  background-size: 20px 20px;
+  background-color: var(--bg-0);
+  background-image: radial-gradient(circle at center, var(--cv-grid-dot) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  background-position: 8px 8px;
   cursor: grab;
   user-select: none;
   touch-action: none;
@@ -17,27 +34,81 @@
   display: block;
   width: 100%;
   height: 100%;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
+
+/* ---- Wires ---------------------------------------------------------------------------------------- */
 .cv-wire path {
   fill: none;
-  stroke-width: 2;
   stroke-linejoin: round;
+  stroke-linecap: round;
 }
-.cv-wire-1 path:first-child {
-  stroke-width: 2.4;
-}
-.cv-body {
-  fill: #1b2430;
-  stroke: #b8c6d6;
+.cv-wire-line {
   stroke-width: 1.6;
+}
+.cv-wire-0 .cv-wire-line {
+  stroke: var(--sig-0);
+}
+.cv-wire-1 .cv-wire-line {
+  stroke: var(--sig-1);
+  stroke-width: 2;
+}
+.cv-wire-x .cv-wire-line {
+  stroke: var(--sig-x);
+  stroke-width: 1.6;
+}
+/* Soft glow under logic-1 wires: one wide translucent stroke, cheaper than an SVG filter. */
+.cv-wire .cv-wire-halo {
+  stroke: var(--sig-1);
+  stroke-width: 6;
+  stroke-opacity: 0.14;
+  pointer-events: none;
+}
+.cv-wire .cv-wire-dot {
+  stroke: none;
+}
+.cv-wire-0 .cv-wire-dot {
+  fill: var(--sig-0);
+}
+.cv-wire-1 .cv-wire-dot {
+  fill: var(--sig-1);
+}
+.cv-wire-x .cv-wire-dot {
+  fill: var(--sig-x);
+}
+
+/* ---- Logic-value fills (port badges, block pins, legend) ------------------------------------------ */
+.cv-v-1 {
+  fill: var(--sig-1);
+  background: var(--sig-1);
+}
+.cv-v-0 {
+  fill: var(--sig-0);
+  background: var(--sig-0);
+}
+.cv-v-x {
+  fill: var(--sig-x);
+  background: var(--sig-x);
+}
+
+/* ---- Gate symbols --------------------------------------------------------------------------------- */
+.cv-body {
+  fill: var(--cv-body);
+  stroke: var(--cv-ink);
+  stroke-width: 1.4;
   stroke-linejoin: round;
+  transition:
+    stroke var(--dur-fast) var(--ease-out),
+    fill var(--dur-fast) var(--ease-out);
 }
 .cv-line,
 .cv-stub {
   fill: none;
-  stroke: #b8c6d6;
-  stroke-width: 1.6;
+  stroke: var(--cv-ink);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .cv-hit {
   fill: transparent;
@@ -45,86 +116,124 @@
 .cv-cell {
   cursor: pointer;
 }
-.cv-cell:hover .cv-body {
-  stroke: #ffffff;
+/* Hover never hides the selection / source-link / critical-path colours. */
+.cv-cell:hover:not(.cv-selected, .cv-lit) .cv-body {
+  stroke: var(--cv-ink-hover);
+  fill: var(--cv-body-hover);
+}
+.cv-cell:hover:not(.cv-selected, .cv-lit) .cv-line,
+.cv-cell:hover:not(.cv-selected, .cv-lit) .cv-stub {
+  stroke: var(--cv-ink-hover);
 }
 .cv-selected .cv-body,
 .cv-selected .cv-line,
 .cv-selected .cv-stub {
-  stroke: #ffc94d;
+  stroke: var(--sig-highlight);
 }
 .cv-selected .cv-body {
-  fill: #2c2a1c;
+  fill: var(--cv-sel-fill);
+  stroke-width: 1.8;
 }
 .cv-pin-text {
-  font-size: 8px;
-  fill: #8fa3b8;
+  font-size: 7.5px;
+  font-weight: var(--fw-medium);
+  fill: var(--text-3);
 }
 .cv-type-text {
-  font-size: 7px;
-  fill: #8fa3b8;
+  font-size: 6.5px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.06em;
+  fill: var(--text-3);
+}
+.cv-selected .cv-pin-text,
+.cv-selected .cv-type-text {
+  fill: var(--sig-highlight);
 }
 .cv-cell-name {
-  font-size: 9px;
-  fill: #cfd9e3;
+  font-size: 8.5px;
+  fill: var(--text-2);
+  paint-order: stroke;
+  stroke: var(--bg-0);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.cv-const .cv-body {
+  fill: var(--bg-3);
+  stroke: var(--line-4);
 }
 .cv-const-text {
   font-size: 11px;
-  font-weight: 700;
-  fill: #e2e8f0;
+  font-weight: var(--fw-bold);
+  fill: var(--text-1);
 }
+
+/* ---- Top-level ports ------------------------------------------------------------------------------ */
 .cv-port-row {
-  fill: #18212c;
-  stroke: #4b5d71;
+  fill: var(--bg-3);
+  stroke: var(--line-3);
+  stroke-width: 1;
+  transition:
+    fill var(--dur-fast) var(--ease-out),
+    stroke var(--dur-fast) var(--ease-out);
 }
 .cv-port-input .cv-port-row {
-  stroke: #5f8fc2;
+  stroke: rgb(91 155 255 / 45%);
 }
 .cv-clickable {
   cursor: pointer;
 }
 .cv-clickable:hover .cv-port-row {
-  fill: #223247;
-  stroke: #9cc7f5;
+  fill: var(--bg-5);
+  stroke: var(--accent-hover);
 }
 .cv-port-text {
-  font-size: 11px;
-  fill: #dbe4ee;
+  font-size: 10.5px;
+  font-weight: var(--fw-medium);
+  fill: var(--text-1);
 }
 .cv-port-val {
-  stroke: none;
+  stroke: rgb(0 0 0 / 25%);
+  stroke-width: 0.75;
 }
 .cv-port-val-text {
   font-size: 10px;
-  font-weight: 700;
-  fill: #0b0f14;
+  font-weight: var(--fw-bold);
+  fill: var(--bg-0);
+}
+/* Logic 0 is a dark green: light digits read better on it. */
+.cv-port-val-text.cv-v-0 {
+  fill: var(--text-1);
 }
 .cv-net-labels text {
-  font-size: 9px;
-  fill: #9fc4e8;
+  font-size: 8.5px;
+  fill: var(--info);
   paint-order: stroke;
-  stroke: #0f1419;
+  stroke: var(--bg-0);
   stroke-width: 3px;
+  stroke-linejoin: round;
   pointer-events: none;
 }
+
+/* ---- Overlays (loading, errors) ------------------------------------------------------------------- */
 .cv-overlay {
   position: absolute;
   inset: 0;
   display: flex;
-  gap: 10px;
+  gap: var(--sp-3);
   align-items: center;
   justify-content: center;
-  color: #9fb3c8;
-  font: 14px system-ui;
+  color: var(--text-2);
+  font: var(--fw-regular) var(--fs-md) var(--font-ui);
 }
 .cv-error {
-  color: #ff8a95;
+  color: var(--err-text);
 }
 .cv-spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid #34475c;
-  border-top-color: #9cc7f5;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line-3);
+  border-top-color: var(--accent-hover);
   border-radius: 50%;
   animation: cv-spin 0.8s linear infinite;
 }
@@ -133,190 +242,264 @@
     transform: rotate(360deg);
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .cv-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ---- Floating zoom controls + legend (also used by the FPGA view) --------------------------------- */
 .cv-controls {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: var(--sp-3);
+  right: var(--sp-3);
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-lg);
+  background: var(--bg-glass);
+  box-shadow: var(--shadow-2), var(--inset-top);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 .cv-controls button {
-  min-width: 30px;
-  height: 28px;
-  border: 1px solid #34475c;
-  border-radius: 6px;
-  background: #18212c;
-  color: #dbe4ee;
-  font: 13px system-ui;
+  min-width: 26px;
+  height: calc(var(--control-h) - 4px);
+  padding: 0 var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-2);
+  font: var(--fw-medium) var(--fs-sm) var(--font-ui);
+  line-height: 1;
   cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
-.cv-controls button:hover {
-  background: #223247;
+.cv-controls button:hover:not(:disabled) {
+  background: var(--bg-4);
+  color: var(--text-1);
+}
+.cv-controls button:active:not(:disabled) {
+  background: var(--bg-5);
+}
+.cv-controls button:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 0;
+}
+.cv-controls button:disabled {
+  color: var(--text-4);
+  cursor: default;
+}
+.cv-controls-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 3px;
+  background: var(--line-4);
 }
 .cv-legend {
   position: absolute;
-  bottom: 10px;
-  right: 10px;
+  bottom: var(--sp-3);
+  right: var(--sp-3);
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: #18212ccc;
-  color: #9fb3c8;
-  font: 11px system-ui;
+  gap: var(--sp-1);
+  height: 22px;
+  padding: 0 var(--sp-3) 0 var(--sp-1);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-glass);
+  box-shadow: var(--shadow-1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-2);
+  font: var(--fw-medium) var(--fs-xs) var(--font-mono);
   pointer-events: none;
 }
 .cv-legend span {
   display: inline-block;
-  width: 14px;
-  height: 4px;
-  border-radius: 2px;
-  margin-left: 6px;
+  width: 12px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  margin-left: var(--sp-2);
+}
+.cv-legend .cv-v-1 {
+  box-shadow: 0 0 6px rgb(62 224 122 / 55%);
 }
 
-/* Phase 6: module instances */
+/* ---- Module instances (Phase 6) ------------------------------------------------------------------- */
 .cv-box-body {
-  fill: #5f8fc20d;
-  stroke: #4f7aa8;
-  stroke-width: 1.2;
-  stroke-dasharray: 5 3;
+  fill: rgb(91 155 255 / 4%);
+  stroke: rgb(91 155 255 / 50%);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
 }
 .cv-box-d1 .cv-box-body {
-  fill: #8f6fc210;
-  stroke: #8a6fbf;
+  fill: rgb(180 140 240 / 5%);
+  stroke: rgb(180 140 240 / 50%);
 }
 .cv-box-d2 .cv-box-body {
-  fill: #5fc28f0d;
-  stroke: #4fa87a;
+  fill: rgb(62 207 122 / 4%);
+  stroke: rgb(62 207 122 / 45%);
 }
 .cv-box-head {
   cursor: pointer;
 }
 .cv-box-head-bg {
-  fill: #1d2a3a;
+  fill: var(--bg-3);
   stroke: none;
+  transition: fill var(--dur-fast) var(--ease-out);
 }
 .cv-box-head:hover .cv-box-head-bg {
-  fill: #27384d;
+  fill: var(--bg-5);
 }
 .cv-box-title {
+  font-family: var(--font-ui);
   font-size: 11px;
-  font-weight: 600;
-  fill: #cfe0f3;
+  font-weight: var(--fw-semibold);
+  fill: var(--text-1);
 }
 .cv-box.cv-selected .cv-box-body,
 .cv-block.cv-selected .cv-block-body {
-  stroke: #ffc94d;
+  stroke: var(--sig-highlight);
   stroke-dasharray: none;
-  stroke-width: 1.8;
+  stroke-width: 1.6;
 }
 .cv-block {
   cursor: pointer;
 }
 .cv-block-body {
-  fill: #18222e;
-  stroke: #6f9fd2;
-  stroke-width: 1.6;
+  fill: var(--cv-body);
+  stroke: rgb(91 155 255 / 70%);
+  stroke-width: 1.4;
 }
 .cv-block-pin {
-  font-size: 10px;
-  fill: #b8c6d6;
+  font-size: 9.5px;
+  fill: var(--text-2);
 }
 .cv-block-val {
   font-size: 8px;
 }
-/* Source-line linking */
+
+/* ---- Source-line linking -------------------------------------------------------------------------- */
 .cv-dim {
-  opacity: 0.22;
+  opacity: 0.2;
 }
 .cv-lit .cv-body,
 .cv-lit .cv-line,
 .cv-lit .cv-stub,
 .cv-lit .cv-block-body {
-  stroke: #5ce1e6;
+  stroke: var(--cv-link);
 }
 .cv-lit .cv-body {
-  fill: #12343a;
+  fill: var(--cv-link-fill);
 }
 .cv-linking .cv-wire {
-  opacity: 0.55;
-}
-.cv-controls button:disabled {
   opacity: 0.45;
-  cursor: default;
 }
-/* Phase 8: size guard + "Laying out…" while a new collapse state is in the worker. */
+
+/* ---- Size guard + "Laying out…" (Phase 8) --------------------------------------------------------- */
 .cv-ask-wrap {
   z-index: 2;
-  background: #0f1419d9;
+  background: var(--bg-overlay);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   cursor: default;
 }
 .cv-ask {
   max-width: 440px;
-  padding: 18px 20px;
-  border: 1px solid #34475c;
-  border-radius: 10px;
-  background: #18212c;
-  color: #dbe4ee;
+  padding: var(--sp-4) var(--sp-5);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-lg);
+  background: var(--bg-2);
+  box-shadow: var(--shadow-3), var(--inset-top);
+  color: var(--text-1);
 }
 .cv-ask-title {
-  font-weight: 600;
-  margin-bottom: 8px;
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  margin-bottom: var(--sp-2);
 }
 .cv-ask-text {
-  font-size: 13px;
-  color: #9fb3c8;
-  margin-bottom: 14px;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--text-2);
+  margin-bottom: var(--sp-4);
 }
 .cv-ask-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .cv-ask-buttons button {
-  padding: 6px 12px;
-  border: 1px solid #34475c;
-  border-radius: 6px;
-  background: #223247;
-  color: #dbe4ee;
-  font: 13px system-ui;
+  height: var(--control-h);
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-3);
+  box-shadow: var(--inset-top);
+  color: var(--text-1);
+  font: var(--fw-medium) var(--fs-md) var(--font-ui);
   cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.cv-ask-buttons button:hover {
+  background: var(--bg-4);
+  border-color: var(--line-4);
 }
 .cv-ask-buttons button.cv-ask-primary {
-  border-color: #4a7fb8;
-  background: #2b5a8a;
+  border-color: var(--accent-strong);
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+.cv-ask-buttons button.cv-ask-primary:hover {
+  background: var(--accent-hover);
 }
 .cv-busy {
   position: absolute;
-  top: 10px;
-  left: 10px;
+  top: var(--sp-3);
+  left: var(--sp-3);
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   align-items: center;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: #18212ccc;
-  color: #9fb3c8;
-  font: 12px system-ui;
+  height: 24px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-glass);
+  box-shadow: var(--shadow-2);
+  color: var(--text-2);
+  font: var(--fw-medium) var(--fs-sm) var(--font-ui);
+}
+.cv-busy .cv-spinner {
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
 }
 
-/* Phase 10: critical path (instead of the cyan source-line link) */
+/* ---- Critical path (Phase 10; replaces the cyan source-line link) --------------------------------- */
 .cv-critical .cv-lit .cv-body,
 .cv-critical .cv-lit .cv-line,
 .cv-critical .cv-lit .cv-stub,
 .cv-critical .cv-lit .cv-block-body {
-  stroke: #ff9f43;
+  stroke: var(--sig-critical);
 }
 .cv-critical .cv-lit .cv-body,
 .cv-critical .cv-lit.cv-block .cv-block-body {
-  fill: #3a2612;
+  fill: var(--cv-crit-fill);
 }
 .cv-path-wire {
   fill: none;
-  stroke: #ff9f43;
-  stroke-width: 4;
+  stroke: var(--sig-critical);
+  stroke-width: 3.5;
   stroke-linejoin: round;
-  opacity: 0.9;
+  stroke-linecap: round;
+  opacity: 0.95;
   pointer-events: none;
 }

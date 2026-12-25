@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BitId, CircuitViewProps, HierarchyNode, Logic } from '../../shared/types.ts'
-import { bitValue, logicText, valueColor } from './colors.ts'
+import { bitValue, logicText } from './colors.ts'
 import { askBeforeDrawing, BLOCK_ROW, BOX_HEADER, GATE_LIMIT } from './graph.ts'
 import { allCells, cellsOnLines, instancePaths, visibleCellCount } from './hierarchy.ts'
 import {
@@ -48,6 +48,9 @@ export interface CircuitViewHierarchyProps {
 
 const EMPTY_SET: ReadonlySet<string> = new Set()
 
+/** CSS class suffix for a logic value (colours come from the --sig-* tokens in CircuitView.css). */
+const valClass = (v: Logic) => `cv-v-${v}`
+
 /** Expanded instance boxes (drawn under the wires). */
 function Boxes({ boxes, selected }: { boxes: readonly PlacedBox[]; selected: string | null }) {
   return (
@@ -91,8 +94,13 @@ function BlockNode({
     const x = side === 'in' ? 4 : n.width - 16
     return (
       <g key={`${side}${String(p.bit)}`}>
-        <rect x={x} y={p.y - 6} width={12} height={12} rx={2} fill={valueColor(v)} className="cv-port-val" />
-        <text className="cv-port-val-text cv-block-val" x={x + 6} y={p.y + 3.5} textAnchor="middle">
+        <rect x={x} y={p.y - 6} width={12} height={12} rx={2} className={`cv-port-val ${valClass(v)}`} />
+        <text
+          className={`cv-port-val-text cv-block-val ${valClass(v)}`}
+          x={x + 6}
+          y={p.y + 3.5}
+          textAnchor="middle"
+        >
           {logicText(v)}
         </text>
         <text
@@ -132,7 +140,10 @@ function BlockNode({
   )
 }
 
-/** Wires grouped by value into three <path>s: cheap to recolor, no matter how many edges. */
+/**
+ * Wires grouped by value into three <path>s: cheap to recolor, no matter how many edges. Colours come from
+ * CSS classes; logic-1 wires get a soft halo drawn as one extra wide translucent stroke (no SVG filter).
+ */
 function Wires({ layout, values }: { layout: Layout; values: ReadonlyMap<BitId, Logic> }) {
   const groups = useMemo(() => {
     const d: Record<string, string> = { '0': '', '1': '', x: '' }
@@ -146,15 +157,13 @@ function Wires({ layout, values }: { layout: Layout; values: ReadonlyMap<BitId, 
   }, [layout, values])
   return (
     <g>
-      {groups.map(({ v, d, j }) => {
-        const c = valueColor(v === 'x' ? 'x' : (Number(v) as 0 | 1))
-        return (
-          <g key={v} className={`cv-wire cv-wire-${v}`}>
-            <path d={d} stroke={c} />
-            <path d={j} fill={c} stroke="none" />
-          </g>
-        )
-      })}
+      {groups.map(({ v, d, j }) => (
+        <g key={v} className={`cv-wire cv-wire-${v}`}>
+          {v === '1' && d && <path className="cv-wire-halo" d={d} />}
+          <path className="cv-wire-line" d={d} />
+          <path className="cv-wire-dot" d={j} />
+        </g>
+      ))}
     </g>
   )
 }
@@ -172,7 +181,6 @@ function PortNode({
     <g transform={`translate(${n.x},${n.y})`} className={`cv-port cv-port-${n.kind}`}>
       {n.bits.map((bit, i) => {
         const v = bitValue(values, bit)
-        const c = valueColor(v)
         const y = i * PORT_ROW
         const boxX = isIn ? n.width - 22 : 4
         return (
@@ -200,10 +208,14 @@ function PortNode({
               width={18}
               height={PORT_ROW - 8}
               rx={3}
-              fill={c}
-              className="cv-port-val"
+              className={`cv-port-val ${valClass(v)}`}
             />
-            <text className="cv-port-val-text" x={boxX + 9} y={y + PORT_ROW / 2 + 4} textAnchor="middle">
+            <text
+              className={`cv-port-val-text ${valClass(v)}`}
+              x={boxX + 9}
+              y={y + PORT_ROW / 2 + 4}
+              textAnchor="middle"
+            >
               {logicText(v)}
             </text>
           </g>
@@ -505,6 +517,7 @@ export function CircuitView({
             </button>
             {hier && (
               <>
+                <span className="cv-controls-sep" aria-hidden="true" />
                 <button
                   type="button"
                   onClick={() => {
@@ -530,8 +543,7 @@ export function CircuitView({
             )}
           </div>
           <div className="cv-legend">
-            <span style={{ background: valueColor(1) }} /> 1 <span style={{ background: valueColor(0) }} /> 0{' '}
-            <span style={{ background: valueColor('x') }} /> x
+            <span className="cv-v-1" /> 1 <span className="cv-v-0" /> 0 <span className="cv-v-x" /> x
           </div>
         </>
       )}

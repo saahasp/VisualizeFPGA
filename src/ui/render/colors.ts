@@ -1,9 +1,14 @@
 import type { Bit, BitId, Logic } from '../../shared/types.ts'
 
+/**
+ * Logic-value colours as plain hex (they end up in SVG presentation attributes and inline styles of other
+ * views). Keep them equal to the --sig-1 / --sig-0 / --sig-x tokens in src/index.css; CircuitView itself
+ * colours wires and value badges through CSS classes that use those tokens directly.
+ */
 export const WIRE_COLORS = {
   1: '#3ee07a',
-  0: '#3a5a4a',
-  x: '#ff5566',
+  0: '#4a6a58',
+  x: '#ff5c6c',
 } as const
 
 /** Value of a connection bit: constants map directly ('z' -> 'x'); missing net ids read as 'x'. */
