@@ -103,6 +103,7 @@
     var(--shadow-1);
   color: var(--text-on-accent);
   font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
 }
 .btn.primary:hover:not(:disabled) {
   border-color: var(--accent);
@@ -750,11 +751,49 @@
 .toolbar-spacer {
   flex: 1;
 }
+/* Zero flex-basis: the download status never pushes the toolbar onto a second row; it takes whatever
+   space is left and truncates (full text in the tooltip). */
 .toolbar .tool-status {
+  flex: 100 1 0;
+  display: block;
+  container: tool-status / inline-size;
+  min-width: 0;
   margin-left: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  min-width: 0;
+  text-align: right;
+}
+.toolbar .tool-status .tool {
+  margin-left: 6px;
+}
+.toolbar .tool-status .tool + .tool {
+  margin-left: 10px;
+}
+.toolbar .tool-status::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-bottom: 1px;
+  border-radius: 50%;
+  background: var(--info);
+  animation: tool-status-pulse 1.2s ease-in-out infinite;
+}
+/* Too narrow to read: just the pulsing dot (the tooltip and the Advanced popover have the details) */
+@container tool-status (max-width: 140px) {
+  .tool-status .tool {
+    display: none;
+  }
+}
+@keyframes tool-status-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolbar .tool-status::before {
+    animation: none;
+  }
 }
 .btn.copied .ti {
   color: var(--ok);
@@ -986,7 +1025,8 @@ kbd {
   display: inline-flex;
 }
 @media (max-width: 1599px) {
-  .focus-text {
+  .focus-text,
+  .btn.primary .synth-long {
     display: none;
   }
   .btn.upload {

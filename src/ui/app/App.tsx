@@ -735,7 +735,13 @@ export function App() {
           {busy ? (
             <>
               <span className="spinner" />{' '}
-              {downloadPct !== null ? `Loading Yosys ${downloadPct}%` : 'Synthesizing…'}
+              {downloadPct !== null ? (
+                <span>
+                  <span className="synth-long">Loading </span>Yosys {downloadPct}%
+                </span>
+              ) : (
+                'Synthesizing…'
+              )}
             </>
           ) : (
             'Synthesize'
