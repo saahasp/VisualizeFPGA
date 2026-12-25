@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { currentStateIndex } from '../../shared/fsm.ts'
 import type { BitId, FsmInfo, Logic, YosysModule, YosysNetlist } from '../../shared/types.ts'
 import { usePanZoom } from '../render/index.ts'
+import { FitIcon } from './DatapathPane.tsx'
 import { buildStateGraph, layoutFsm, STATE_R, takenTransition } from './stateGraph.ts'
 import { objectId, useLayout } from './useLayout.ts'
 
@@ -61,11 +62,14 @@ export function StatePane({
         </span>
         <span className="fd-spacer" />
         <button type="button" onClick={fit} title="Fit to screen">
-          Fit
+          <FitIcon />
+          <span className="fd-btn-text">Fit</span>
         </button>
         {onClose && (
-          <button type="button" onClick={onClose} title="Close the state diagram">
-            ×
+          <button type="button" className="fd-icon-btn" onClick={onClose} title="Close the state diagram">
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M3 3l6 6M9 3l-6 6" />
+            </svg>
           </button>
         )}
       </div>
@@ -80,22 +84,22 @@ export function StatePane({
                 viewBox="0 0 10 10"
                 refX="9"
                 refY="5"
-                markerWidth="7"
-                markerHeight="7"
+                markerWidth="6"
+                markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M0,0 L10,5 L0,10 z" className="sd-arrowhead" />
+                <path d="M0,0.5 L10,5 L0,9.5 L2.5,5 z" className="sd-arrowhead" />
               </marker>
               <marker
                 id="sd-arrow-hot"
                 viewBox="0 0 10 10"
                 refX="9"
                 refY="5"
-                markerWidth="7"
-                markerHeight="7"
+                markerWidth="6"
+                markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M0,0 L10,5 L0,10 z" className="sd-arrowhead-hot" />
+                <path d="M0,0.5 L10,5 L0,9.5 L2.5,5 z" className="sd-arrowhead-hot" />
               </marker>
             </defs>
             <g ref={pz.gRef}>
@@ -114,7 +118,7 @@ export function StatePane({
                         y={a.label.y - 1}
                         width={a.label.width}
                         height={a.label.height}
-                        rx={3}
+                        rx={4}
                       />
                       {a.lines.map((l, i) => (
                         <text

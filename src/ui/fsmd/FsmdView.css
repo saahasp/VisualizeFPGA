@@ -1,9 +1,28 @@
+/*
+ * FSM-D view: controller + datapath block diagram (left) and the live state diagram (right).
+ * Colours come from the design tokens in src/index.css. Signal meanings match the Gates view:
+ * --sig-1 = active / logic high, --sig-x = unknown, --sig-z = control, --sig-critical = status.
+ */
 .fd-root {
+  /* Local tokens (FSM-D only) */
+  --fd-active: var(--sig-1);
+  --fd-active-soft: rgb(62 224 122 / 14%);
+  --fd-active-glow: rgb(62 224 122 / 45%);
+  --fd-status: var(--sig-critical);
+  --fd-control: var(--sig-z);
+  --fd-bus: var(--accent-hover);
+  --fd-block-fill: var(--bg-3);
+  --fd-block-stroke: #8a9bb0;
+  --fd-port-in: #5f8fc2;
+  --fd-active-text: color-mix(in srgb, var(--sig-1) 22%, white);
+  --fd-stroke: 1.5px;
+
   display: flex;
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: #0d1520;
+  background: var(--bg-0);
+  font-family: var(--font-ui);
 }
 .fd-pane {
   display: flex;
@@ -16,77 +35,189 @@
 }
 .fd-states {
   flex: 1;
-  border-left: 1px solid #22324a;
+  border-left: 1px solid var(--line-2);
 }
+
+/* ---- pane header ---- */
 .fd-pane-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 10px;
-  font-size: 12px;
-  color: #c9d6e6;
-  border-bottom: 1px solid #1c2a3d;
-  background: #111c2a;
+  gap: var(--sp-3);
+  height: 32px;
+  flex: none;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  border-bottom: 1px solid var(--line-1);
+  background: var(--bg-2);
+  box-shadow: var(--inset-top);
   white-space: nowrap;
   overflow: hidden;
+  container-type: inline-size;
+}
+.fd-pane-head > b {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.fd-pane-head > .fd-dim {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 .fd-pane-head button {
-  background: #1b2a3e;
-  color: #c9d6e6;
-  border: 1px solid #2d4260;
-  border-radius: 4px;
-  padding: 1px 8px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  height: 22px;
+  min-width: 22px;
+  padding: 0 var(--sp-2);
+  background: var(--bg-3);
+  color: var(--text-2);
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--inset-top);
+  font: var(--fw-medium) var(--fs-xs) / 1 var(--font-ui);
   cursor: pointer;
-  font-size: 12px;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 .fd-pane-head button:hover {
-  background: #24385a;
+  background: var(--bg-4);
+  border-color: var(--line-4);
+  color: var(--text-1);
+}
+.fd-pane-head button:active {
+  background: var(--bg-5);
+}
+.fd-pane-head button svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.fd-pane-head button.fd-icon-btn {
+  padding: 0;
+  width: 22px;
 }
 .fd-spacer {
   flex: 1;
 }
 .fd-dim {
-  color: #7d8fa6;
+  color: var(--text-3);
 }
 .fd-note {
-  color: #f0c060;
-  background: #2b2412;
-  border: 1px solid #5a4a1c;
-  border-radius: 4px;
-  padding: 0 6px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--sp-2);
+  color: var(--text-2);
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+}
+.fd-state-now {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 20px;
+  padding: 0 var(--sp-2);
+  color: var(--text-3);
+  background: var(--fd-active-soft);
+  border: 1px solid rgb(62 224 122 / 28%);
+  border-radius: var(--radius-pill);
+  font: var(--fs-xs) var(--font-mono);
+}
+.fd-state-now::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--fd-active);
+  box-shadow: 0 0 6px var(--fd-active-glow);
 }
 .fd-state-now b {
-  color: #ffd166;
+  color: var(--fd-active);
+  font-weight: var(--fw-semibold);
 }
 .fd-legend {
+  flex: none;
   display: flex;
   align-items: center;
-  gap: 4px;
-  color: #7d8fa6;
+  gap: var(--sp-1);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
 }
 .fd-legend i {
   display: inline-block;
-  width: 18px;
+  width: 16px;
   height: 0;
-  margin-left: 6px;
-  border-top: 2px dashed;
+  margin-left: var(--sp-2);
+  border-top: 1.5px dashed;
 }
 .fd-lg-status {
-  border-color: #f0a040;
+  border-color: var(--fd-status);
 }
 .fd-lg-control {
-  border-color: #b48cf0;
+  border-color: var(--fd-control);
 }
 .fd-legend .fd-lg-bus {
-  border-top: 3px solid #5d9be0;
+  border-top: 3px solid var(--fd-bus);
+  border-radius: 2px;
 }
+@container (max-width: 440px) {
+  .fd-legend {
+    display: none;
+  }
+}
+@container (max-width: 380px) {
+  .fd-pane-head > .fd-dim {
+    display: none;
+  }
+  .fd-pane-head .fd-btn-text {
+    display: none;
+  }
+  .fd-pane-head button:has(.fd-btn-text) {
+    padding: 0;
+    width: 22px;
+  }
+}
+@container (max-width: 260px) {
+  .fd-states .fd-pane-head > b {
+    display: none;
+  }
+}
+
+/* ---- canvas ---- */
 .fd-canvas {
+  container-type: size;
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  background-color: var(--bg-0);
+  background-image: radial-gradient(circle, rgb(255 255 255 / 4%) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 .fd-svg {
+  font-family: var(--font-ui);
   width: 100%;
   height: 100%;
   display: block;
@@ -103,199 +234,242 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #7d8fa6;
-  font-size: 13px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
   pointer-events: none;
 }
 .fd-err {
-  color: #ff7788;
+  color: var(--err-text);
+}
+.fd-empty {
+  position: absolute;
+  left: var(--sp-3);
+  bottom: var(--sp-3);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  max-width: 300px;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-glass);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(6px);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  pointer-events: none;
+}
+.fd-empty svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.4;
+}
+@container (max-width: 560px) or (max-height: 360px) {
+  .fd-empty > span > span {
+    display: none;
+  }
+}
+.fd-empty b {
+  display: block;
+  color: var(--text-2);
+  font-weight: var(--fw-semibold);
 }
 
 /* ---- datapath ---- */
 .fd-wire path {
   fill: none;
   stroke-linejoin: round;
+  stroke-linecap: round;
 }
 .fd-wire-status path {
-  stroke: #f0a040;
-  stroke-dasharray: 6 3;
+  stroke: var(--fd-status);
+  stroke-dasharray: 5 3;
 }
 .fd-wire-control path {
-  stroke: #b48cf0;
-  stroke-dasharray: 6 3;
+  stroke: var(--fd-control);
+  stroke-dasharray: 5 3;
 }
 .fd-wire-clock path {
-  stroke: #56677d;
+  stroke: var(--text-4);
   stroke-width: 1;
   stroke-dasharray: 2 3;
 }
 .fd-buswidth line {
-  stroke: #9fb4cc;
+  stroke: var(--text-2);
   stroke-width: 1.2;
 }
 .fd-buswidth text {
-  fill: #9fb4cc;
-  font:
-    9px ui-monospace,
-    monospace;
+  fill: var(--text-2);
+  font: 9px var(--font-mono);
 }
 .fd-block text {
-  font-family: ui-sans-serif, system-ui, sans-serif;
   pointer-events: none;
+}
+.fd-block rect,
+.fd-block path,
+.fd-block circle {
+  transition:
+    fill var(--dur-fast) var(--ease-out),
+    stroke var(--dur-fast) var(--ease-out);
 }
 .fd-clickable {
   cursor: pointer;
 }
 .fd-port {
-  fill: #152234;
-  stroke: #4a6a90;
-  stroke-width: 1.4;
+  fill: var(--bg-2);
+  stroke: var(--line-4);
+  stroke-width: var(--fd-stroke);
 }
-.fd-port-output {
-  fill: #18222e;
-  stroke: #6a8a70;
+.fd-input .fd-port {
+  stroke: var(--fd-port-in);
 }
-.fd-clickable .fd-port:hover {
-  stroke: #9cc4ff;
+.fd-clickable:hover .fd-port {
+  fill: var(--bg-4);
+  stroke: var(--sig-clock);
 }
 .fd-port-text {
-  fill: #dce7f5;
-  font-size: 12px;
+  fill: var(--text-1);
+  font-size: var(--fs-sm);
 }
 .fd-port-val {
-  fill: #ffd166;
-  font:
-    600 12px ui-monospace,
-    monospace;
+  fill: var(--text-1);
+  font: var(--fw-semibold) var(--fs-sm) var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .fd-const {
-  fill: #1a2230;
-  stroke: #3d4c60;
+  fill: var(--bg-2);
+  stroke: var(--line-3);
+  stroke-width: 1;
 }
 .fd-const-text {
-  fill: #a8b8cc;
-  font:
-    10px ui-monospace,
-    monospace;
+  fill: var(--text-2);
+  font: 10px var(--font-mono);
 }
-.fd-alu {
-  fill: #1d2c44;
-  stroke: #6b9bd8;
-  stroke-width: 1.6;
-}
-.fd-mux {
-  fill: #1b2938;
-  stroke: #7aa6c8;
-  stroke-width: 1.4;
+.fd-alu,
+.fd-mux,
+.fd-logic {
+  fill: var(--fd-block-fill);
+  stroke: var(--fd-block-stroke);
+  stroke-width: var(--fd-stroke);
+  stroke-linejoin: round;
 }
 .fd-cmp {
-  fill: #2a2314;
-  stroke: #e0a850;
-  stroke-width: 1.5;
+  fill: color-mix(in srgb, var(--fd-status) 10%, var(--bg-3));
+  stroke: var(--fd-status);
+  stroke-width: var(--fd-stroke);
 }
 .fd-op {
-  fill: #e6eefa;
-  font-size: 18px;
-  font-weight: 600;
+  fill: var(--text-1);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-semibold);
 }
 .fd-op-sm {
   font-size: 14px;
 }
 .fd-reg {
-  fill: #13283a;
-  stroke: #4fc0d0;
-  stroke-width: 1.8;
+  fill: color-mix(in srgb, var(--sig-clock) 8%, var(--bg-3));
+  stroke: var(--sig-clock);
+  stroke-width: var(--fd-stroke);
 }
 .fd-clk {
   fill: none;
-  stroke: #4fc0d0;
+  stroke: var(--sig-clock);
   stroke-width: 1.2;
+  stroke-linejoin: round;
 }
 .fd-reg-name {
-  fill: #e6f6fa;
-  font-size: 13px;
-  font-weight: 600;
+  fill: var(--text-1);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
 }
 .fd-reg-val {
-  fill: #ffd166;
-  font:
-    600 13px ui-monospace,
-    monospace;
+  fill: var(--sig-highlight);
+  font: var(--fw-semibold) var(--fs-md) var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .fd-pin-text {
-  fill: #7d8fa6;
+  fill: var(--text-3);
   font-size: 9px;
 }
-.fd-logic {
-  fill: #1a2433;
-  stroke: #5a6f8a;
+.fd-block[data-cell]:hover .fd-alu,
+.fd-block[data-cell]:hover .fd-mux,
+.fd-block[data-cell]:hover .fd-logic {
+  stroke: var(--text-1);
 }
 .fd-logic-text {
-  fill: #c9d6e6;
-  font-size: 11px;
+  fill: var(--text-2);
+  font-size: var(--fs-xs);
 }
 .fd-ctl {
-  fill: #1f1838;
-  stroke: #b48cf0;
-  stroke-width: 2;
+  fill: color-mix(in srgb, var(--fd-control) 10%, var(--bg-2));
+  stroke: var(--fd-control);
+  stroke-width: 1.8;
 }
 .fd-controller:hover .fd-ctl {
-  fill: #2a2050;
+  fill: color-mix(in srgb, var(--fd-control) 18%, var(--bg-2));
 }
 .fd-ctl-title {
-  fill: #e2d4ff;
-  font-size: 13px;
-  font-weight: 700;
+  fill: var(--text-1);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
 }
 .fd-ctl-state {
-  fill: #ffd166;
-  font:
-    600 12px ui-monospace,
-    monospace;
+  fill: var(--fd-active);
+  font: var(--fw-semibold) var(--fs-sm) var(--font-mono);
 }
 .fd-ctl-pin {
   font-size: 10px;
 }
 .fd-ctl-status {
-  fill: #f0b060;
+  fill: var(--fd-status);
 }
 .fd-ctl-control {
-  fill: #c8a8ff;
+  fill: color-mix(in srgb, var(--fd-control) 75%, white);
 }
 .fd-ctl-clock {
-  fill: #7d8fa6;
+  fill: var(--text-3);
 }
 
 /* ---- state diagram ---- */
 .sd-arc > path {
   fill: none;
-  stroke: #7d93b0;
-  stroke-width: 1.6;
+  stroke: var(--text-4);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition:
+    stroke var(--dur-slow) var(--ease-out),
+    stroke-width var(--dur-slow) var(--ease-out);
 }
 .sd-arrowhead {
-  fill: #7d93b0;
+  fill: var(--text-3);
 }
 .sd-arrowhead-hot {
-  fill: #ffd166;
+  fill: var(--fd-active);
 }
 .sd-arc-reset > path {
-  stroke: #55657a;
-  stroke-dasharray: 5 4;
+  stroke: var(--line-3);
+  stroke-dasharray: 4 4;
 }
 .sd-arc-hot > path {
-  stroke: #ffd166;
-  stroke-width: 2.6;
+  stroke: var(--fd-active);
+  stroke-width: 2.25;
+  filter: drop-shadow(0 0 3px var(--fd-active-glow));
 }
 .sd-arc > path.sd-pulse {
-  stroke: #fff2c0;
-  stroke-width: 5;
-  stroke-dasharray: 14 400;
-  stroke-linecap: round;
-  animation: sd-flow 0.9s ease-out forwards;
+  stroke: var(--fd-active-text);
+  stroke-width: 4;
+  stroke-dasharray: 16 400;
+  filter: drop-shadow(0 0 4px var(--fd-active));
+  animation: sd-flow calc(var(--dur-slow) * 2.8) var(--ease-out) forwards;
 }
 @keyframes sd-flow {
   from {
-    stroke-dashoffset: 14;
+    stroke-dashoffset: 16;
     opacity: 1;
   }
   to {
@@ -304,82 +478,99 @@
   }
 }
 .sd-label rect {
-  fill: #0d1520;
-  fill-opacity: 0.85;
+  fill: var(--bg-2);
+  stroke: var(--line-2);
+  stroke-width: 1;
+  transition:
+    fill var(--dur-slow) var(--ease-out),
+    stroke var(--dur-slow) var(--ease-out);
 }
 .sd-label text {
-  fill: #aebfd4;
-  font:
-    11px ui-monospace,
-    monospace;
+  fill: var(--text-2);
+  font: 11px var(--font-mono);
+}
+.sd-arc-reset .sd-label rect {
+  fill: var(--bg-1);
+  stroke: var(--line-1);
 }
 .sd-arc-reset .sd-label text {
-  fill: #6a7a90;
+  fill: var(--text-4);
+}
+.sd-arc-hot .sd-label rect {
+  fill: color-mix(in srgb, var(--fd-active) 12%, var(--bg-2));
+  stroke: rgb(62 224 122 / 45%);
 }
 .sd-label text.sd-label-hot {
-  fill: #ffd166;
-  font-weight: 700;
+  fill: var(--fd-active);
+  font-weight: var(--fw-bold);
 }
 .sd-circle {
-  fill: #16233a;
-  stroke: #8aa6cc;
-  stroke-width: 2;
+  fill: var(--bg-3);
+  stroke: var(--line-4);
+  stroke-width: 1.75;
+  transition:
+    fill var(--dur-slow) var(--ease-out),
+    stroke var(--dur-slow) var(--ease-out),
+    stroke-width var(--dur-slow) var(--ease-out);
+}
+.sd-state:hover .sd-circle {
+  stroke: var(--text-2);
 }
 .sd-inner {
   fill: none;
-  stroke: #8aa6cc;
-  stroke-width: 1.2;
+  stroke: var(--line-4);
+  stroke-width: 1;
+  transition: stroke var(--dur-slow) var(--ease-out);
 }
 .sd-name {
-  fill: #e6eefa;
-  font:
-    600 13px ui-sans-serif,
-    system-ui,
-    sans-serif;
+  fill: var(--text-1);
+  font: var(--fw-semibold) var(--fs-md) var(--font-ui);
+  transition: fill var(--dur-slow) var(--ease-out);
 }
 .sd-code {
-  fill: #7d8fa6;
-  font:
-    9px ui-monospace,
-    monospace;
+  fill: var(--text-3);
+  font: 9px var(--font-mono);
 }
 .sd-current .sd-circle {
-  fill: #3a3010;
-  stroke: #ffd166;
-  stroke-width: 3;
+  fill: color-mix(in srgb, var(--fd-active) 16%, var(--bg-2));
+  stroke: var(--fd-active);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 8px var(--fd-active-glow));
 }
 .sd-current .sd-inner {
-  stroke: #ffd166;
+  stroke: var(--fd-active);
 }
 .sd-current .sd-name {
-  fill: #ffe9a8;
+  fill: var(--fd-active-text);
+}
+.sd-current .sd-code {
+  fill: color-mix(in srgb, var(--fd-active) 70%, white);
 }
 .sd-glow {
   fill: none;
-  stroke: #ffd166;
-  stroke-width: 3;
-  animation: sd-glow 0.9s ease-out forwards;
+  stroke: var(--fd-active);
+  stroke-width: 2;
+  opacity: 0.2;
+  animation: sd-glow calc(var(--dur-slow) * 2.8) var(--ease-out) forwards;
 }
 @keyframes sd-glow {
   from {
-    opacity: 0.9;
+    opacity: 0.8;
     stroke-width: 10;
   }
   to {
-    opacity: 0.25;
+    opacity: 0.2;
     stroke-width: 2;
   }
 }
 .sd-reset-entry path {
   fill: none;
-  stroke: #8aa6cc;
+  stroke: var(--text-3);
   stroke-width: 1.4;
 }
 .sd-reset-entry text {
-  fill: #8aa6cc;
-  font:
-    10px ui-sans-serif,
-    system-ui,
-    sans-serif;
+  fill: var(--text-3);
+  font: var(--fs-xs) var(--font-ui);
   text-anchor: middle;
+  letter-spacing: 0.02em;
 }

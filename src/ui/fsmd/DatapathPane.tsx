@@ -9,8 +9,9 @@ import { useLayout } from './useLayout.ts'
 
 type Values = ReadonlyMap<BitId, Logic>
 
-const BUS = '#5d9be0'
-const UNMAPPED = '#4b5d71'
+// Design tokens (FsmdView.css / index.css); SVG presentation attributes resolve var().
+const BUS = 'var(--fd-bus)'
+const UNMAPPED = 'var(--sig-idle)'
 
 function edgeStyle(e: PlacedEdge, map: BitMap, values: Values) {
   const v = wordValue(e.bits, map, values)
@@ -170,6 +171,14 @@ function BlockShape({
   }
 }
 
+export function FitIcon() {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8" />
+    </svg>
+  )
+}
+
 export function DatapathPane({
   analysis,
   netlist,
@@ -246,12 +255,29 @@ export function DatapathPane({
           <i className="fd-lg-bus" /> bus
         </span>
         <button type="button" onClick={fit} title="Fit to screen">
-          Fit
+          <FitIcon />
+          <span className="fd-btn-text">Fit</span>
         </button>
       </div>
       <div className="fd-canvas" ref={pz.containerRef}>
         {error && <div className="fd-overlay fd-err">Layout failed: {error}</div>}
         {!layout && !error && <div className="fd-overlay">Laying out datapath…</div>}
+        {layout && !analysis.fsms.length && (
+          <div className="fd-empty">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="4" cy="8" r="2.5" />
+              <circle cx="12" cy="8" r="2.5" />
+              <path d="M6.5 8h3" strokeDasharray="1.5 1.5" />
+            </svg>
+            <span>
+              <b>Pure datapath</b>
+              <span>
+                No controller found, so there is no state diagram. Designs with an enumerated state register
+                show their FSM here.
+              </span>
+            </span>
+          </div>
+        )}
         {layout && (
           <svg ref={pz.svgRef} className="fd-svg" {...pz.handlers}>
             <g ref={pz.gRef}>
