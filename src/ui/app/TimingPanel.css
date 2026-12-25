@@ -1,55 +1,260 @@
+/* Timing strip: a compact metric bar under the views, with an expandable path breakdown. */
 .timing-panel {
-  border-top: 1px solid #22324a;
-  background: #0d1520;
-  font-size: 12px;
+  border-top: 1px solid var(--line-2);
+  background: var(--bg-2);
+  box-shadow: var(--inset-top);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+  container-type: inline-size;
 }
 .tm-head {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 16px;
-  padding: 5px 10px;
+  column-gap: var(--sp-3);
+  row-gap: 1px;
+  padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2);
 }
-.tm-title {
-  font-weight: 600;
+.tm-head .tm-title {
+  grid-row: 1 / span 2;
+  align-self: stretch;
+  height: auto;
+  border-right: 1px solid var(--line-1);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 }
+.tm-head [data-testid='timing-fpga'] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.tm-head [data-testid='timing-gates'] {
+  grid-column: 2;
+  grid-row: 2;
+}
+.tm-head .tm-toggle {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+.timing-panel.open .tm-head {
+  border-bottom: 1px solid var(--line-1);
+}
+
+/* "▸ Timing" disclosure */
+.timing-panel .tm-title {
+  margin-left: 0;
+  height: 22px;
+  padding: 0 var(--sp-2) 0 var(--sp-1);
+  border-radius: var(--radius-sm);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.timing-panel .tm-title:hover {
+  background: var(--bg-4);
+}
+.tm-caret {
+  display: inline-block;
+  width: 10px;
+  color: var(--text-3);
+  font-size: 10px;
+}
+
+/* One metric group: small-caps label + value */
 .tm-part {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--sp-2);
   min-width: 0;
+  min-height: 22px;
 }
 .tm-label {
-  font-size: 10px;
+  flex: none;
+  width: 40px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #7f93ad;
 }
-.tm-ok {
-  color: #6fcf97;
+.tm-summary {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
 }
-.tm-slow,
+/* Visual order only: metric, headroom chip, then the detail, which truncates (full text in its title). */
+.tm-summary > .tm-chip {
+  order: 1;
+}
+.tm-summary > .tm-detail {
+  order: 2;
+  flex: 1 1 0;
+}
+.tm-metric {
+  flex: none;
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+.tm-metric-k,
+.tm-gate-k {
+  color: var(--text-2);
+  font-weight: var(--fw-medium);
+}
+.tm-gate-k {
+  flex: none;
+  white-space: nowrap;
+}
+.tm-gate-v {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tm-metric-v {
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.tm-metric-v-sm {
+  font-size: var(--fs-md);
+}
+.tm-metric-u {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+}
+.tm-detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tm-dot {
+  display: none;
+}
+
+/* Headroom vs. the 12 MHz reference */
+.tm-chip {
+  display: inline-block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 1px var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tm-chip b {
+  font-family: var(--font-mono);
+  font-weight: var(--fw-semibold);
+}
+.tm-chip.tm-ok {
+  border-color: rgb(62 207 122 / 28%);
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+.tm-chip.tm-slow {
+  border-color: rgb(255 92 108 / 30%);
+  background: var(--err-soft);
+  color: var(--err-text);
+}
 .tm-failed {
-  color: #ff8a8a;
+  color: var(--err-text);
 }
+.tm-failed b {
+  color: var(--err);
+}
+
+/* Narrow panel: the detail gets its own line and the switch moves under the metrics. */
+@container (max-width: 640px) {
+  .tm-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .tm-head .tm-title {
+    grid-row: 1 / span 3;
+  }
+  .tm-head .tm-toggle {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: start;
+    margin: 2px 0 1px;
+  }
+  .tm-head [data-testid='timing-fpga'] .tm-summary {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .tm-head [data-testid='timing-fpga'] .tm-detail {
+    flex-basis: 100%;
+  }
+}
+
+/* "Show critical path": a real checkbox drawn as a switch */
 .tm-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-2);
   margin-left: auto;
+  color: var(--text-2);
   cursor: pointer;
   white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.tm-toggle:hover {
+  color: var(--text-1);
 }
 .tm-toggle.on {
-  color: #ff9f43;
+  color: var(--sig-critical);
 }
+.tm-toggle input {
+  appearance: none;
+  flex: none;
+  width: 26px;
+  height: 14px;
+  margin: 0;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-pill);
+  background: radial-gradient(circle at 6px 50%, var(--text-3) 4px, transparent 4.5px) var(--bg-3);
+  cursor: pointer;
+  transition:
+    background var(--dur-med) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.tm-toggle:hover input:not(:disabled) {
+  border-color: var(--line-4);
+}
+.tm-toggle input:checked {
+  border-color: var(--sig-critical);
+  background: radial-gradient(circle at 18px 50%, var(--bg-0) 4px, transparent 4.5px) var(--sig-critical);
+}
+.tm-toggle input:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 2px;
+}
+.tm-toggle:has(input:disabled) {
+  color: var(--text-4);
+  cursor: default;
+}
+.tm-toggle input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Expanded body */
 .tm-body {
   display: flex;
   flex-wrap: wrap; /* lead (Phase 10 integration): stack the columns when the panel is narrow */
-  gap: 18px;
-  padding: 4px 10px 8px;
+  gap: var(--sp-3) var(--sp-6);
+  padding: var(--sp-2) var(--sp-3) var(--sp-3);
   max-height: 170px;
   overflow: auto;
+  background: var(--bg-1);
 }
 .tm-col {
   min-width: 0;
@@ -59,57 +264,113 @@
 }
 .tm-gates {
   flex: 2 1 220px;
+  padding-left: var(--sp-4);
+  border-left: 1px solid var(--line-1);
 }
 .tm-pick {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-  color: #7f93ad;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+.tm-pick select {
+  height: 24px;
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-3);
+  color: var(--text-1);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-regular);
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.tm-pick select:hover {
+  border-color: var(--line-4);
 }
 .tm-legend {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
+  color: var(--text-3);
+  font-weight: var(--fw-regular);
+  letter-spacing: normal;
+  text-transform: none;
 }
 .tm-swatch {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 2px;
+}
+.tm-swatch.routing {
+  margin-left: var(--sp-2);
+}
+.timing-panel {
+  --tm-logic: var(--accent-hover); /* local: logic delay (blue), next to --sig-critical for wires */
 }
 .tm-swatch.logic,
 .tm-bar .logic {
-  background: #7aa2ff;
+  background: var(--tm-logic);
 }
 .tm-swatch.routing,
 .tm-bar .routing {
-  background: #ff9f43;
+  background: var(--sig-critical);
 }
+
+/* Path steps: a compact table */
 .tm-steps {
   list-style: none;
   margin: 0;
   padding: 0;
 }
+.tm-steps li + li .tm-step {
+  border-top: 1px solid var(--line-1);
+}
 .tm-step {
   display: grid;
   grid-template-columns: 22px 80px minmax(60px, 1fr) 62px minmax(0, 1.4fr);
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   width: 100%;
-  padding: 2px 4px;
+  min-height: 22px;
+  padding: 1px var(--sp-1);
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 .tm-step:hover {
-  background: #1a2738;
+  background: var(--bg-4);
+}
+.tm-step:active {
+  background: var(--bg-5);
+}
+.tm-step-head {
+  min-height: 18px;
+  color: var(--text-4);
+  font-size: 10px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  cursor: default;
+}
+.tm-step-head:hover {
+  background: none;
 }
 .tm-n {
   display: inline-grid;
@@ -117,40 +378,62 @@
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ff9f43;
-  color: #0b111a;
-  font-size: 11px;
-  font-weight: 700;
+  background: var(--sig-critical);
+  color: var(--bg-0);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+}
+.tm-type {
+  color: var(--text-2);
+}
+.tm-type.routing {
+  color: var(--text-3);
 }
 .tm-bar {
-  height: 8px;
-  background: #18222e;
-  border-radius: 2px;
+  height: 6px;
+  background: var(--bg-3);
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 .tm-bar span {
   display: block;
   height: 100%;
+  border-radius: var(--radius-pill);
 }
 .tm-ns {
-  text-align: right;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.tm-ns-u {
+  color: var(--text-3);
 }
 .tm-net {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #9fb3c8;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+.tm-step:hover .tm-net {
+  color: var(--text-2);
 }
 .tm-note {
-  margin: 4px 0 0;
-  line-height: 1.45;
+  max-width: 62ch;
+  margin: 0;
+  color: var(--text-3);
+  line-height: 1.5;
 }
+
+/* Monaco decorations for the highlighted path */
 .timing-line {
-  background: #ff9f4322;
+  background: rgb(255 159 67 / 13%);
 }
 .timing-glyph {
-  background: #ff9f43;
+  background: var(--sig-critical);
   width: 3px !important;
   margin-left: 3px;
 }

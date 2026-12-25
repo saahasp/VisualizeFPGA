@@ -45,6 +45,38 @@ export interface TimingPanelProps {
 
 const ns = (v: number) => v.toFixed(2)
 
+/**
+ * Purely visual: splits a headline like "Est. Fmax 448 MHz" or "Input → output 6.12 ns" into its label,
+ * number and unit so the number can be set large. The rendered text is unchanged.
+ */
+function Metric({ text }: { text: string }) {
+  const m = /^(.*\S)\s+(\d[\d.]*)\s+(MHz|ns)$/.exec(text)
+  if (!m) return <b className="tm-metric">{text}</b>
+  return (
+    <b className="tm-metric">
+      <span className="tm-metric-k">{m[1]}</span> <span className="tm-metric-v">{m[2]}</span>{' '}
+      <span className="tm-metric-u">{m[3]}</span>
+    </b>
+  )
+}
+
+/** Purely visual: sets the leading "37.3×" of the headroom text in bold. */
+function Headroom({ text, slow }: { text: string; slow: boolean }) {
+  const m = /^(\d[\d.]*×)(.*)$/.exec(text)
+  return (
+    <span className={`tm-chip ${slow ? 'tm-slow' : 'tm-ok'}`} title={text}>
+      {m ? (
+        <>
+          <b>{m[1]}</b>
+          {m[2]}
+        </>
+      ) : (
+        text
+      )}
+    </span>
+  )
+}
+
 function FpgaSummaryText({ fpga, path }: { fpga: TimingFpgaState; path: TimingPath | undefined }) {
   if (fpga.status === 'idle') return <span className="muted">not placed yet</span>
   if (fpga.status === 'running')
@@ -63,10 +95,32 @@ function FpgaSummaryText({ fpga, path }: { fpga: TimingFpgaState; path: TimingPa
   const s = fpga.report && fpgaSummary(fpga.report, path)
   if (!s) return <span className="muted">no timing report</span>
   return (
-    <span>
-      <b title={s.headroom !== null ? FMAX_NOTE : undefined}>{s.headline}</b>{' '}
-      <span className="muted">({s.detail})</span>
-      {s.headroom && <span className={s.tooSlow ? ' tm-slow' : ' tm-ok'}> · {s.headroom}</span>}
+    <span className="tm-summary">
+      <span title={s.headroom !== null ? FMAX_NOTE : undefined}>
+        <Metric text={s.headline} />
+      </span>{' '}
+      <span className="muted tm-detail" title={s.detail}>
+        ({s.detail})
+      </span>
+      {s.headroom && (
+        <>
+          <span className="tm-dot"> · </span>
+          <Headroom text={s.headroom} slow={s.tooSlow} />
+        </>
+      )}
+    </span>
+  )
+}
+
+/** Purely visual: sets the gate count of "4 gates (a → b)" as a mono number. */
+function GateText({ text }: { text: string }) {
+  const m = /^(\d+)( gates?)(.*)$/.exec(text)
+  if (!m) return <span className="tm-gate-v">{text}</span>
+  return (
+    <span className="tm-gate-v" title={text}>
+      <b className="tm-metric-v tm-metric-v-sm">{m[1]}</b>
+      {m[2]}
+      <span className="muted">{m[3]}</span>
     </span>
   )
 }
@@ -81,7 +135,10 @@ export function TimingPanel(p: TimingPanelProps) {
     <div className={`timing-panel${open ? ' open' : ''}`}>
       <div className="tm-head">
         <button type="button" className="link tm-title" onClick={() => setOpen((o) => !o)}>
-          {open ? '▾' : '▸'} Timing
+          <span className="tm-caret" aria-hidden="true">
+            {open ? '▾' : '▸'}
+          </span>{' '}
+          Timing
         </button>
         <span className="tm-part" data-testid="timing-fpga">
           <span className="tm-label">FPGA</span>
@@ -90,8 +147,9 @@ export function TimingPanel(p: TimingPanelProps) {
         <span className="tm-part" data-testid="timing-gates">
           <span className="tm-label">Gates</span>
           {p.gatePath ? (
-            <span>
-              <b>Deepest logic:</b> {gateSummary(p.gates?.mod, p.gatePath)}
+            <span className="tm-summary">
+              <b className="tm-gate-k">Deepest logic:</b>{' '}
+              <GateText text={gateSummary(p.gates?.mod, p.gatePath)} />
             </span>
           ) : (
             <span className="muted">{p.gates ? 'no gates between ports or registers' : '—'}</span>
@@ -107,7 +165,7 @@ export function TimingPanel(p: TimingPanelProps) {
             disabled={!canShow}
             onChange={(e) => p.onShowChange(e.target.checked)}
           />
-          Show critical path
+          <span>Show critical path</span>
         </label>
       </div>
       {open && (
@@ -133,28 +191,40 @@ export function TimingPanel(p: TimingPanelProps) {
               </label>
             )}
             {rows.length > 0 ? (
-              <ol className="tm-steps" aria-label="Critical path steps">
-                {rows.map((r) => (
-                  <li key={r.index}>
-                    <button
-                      type="button"
-                      className="tm-step"
-                      onClick={() => p.onStep(r)}
-                      title={`${r.cell} (tile X${r.loc[0]} Y${r.loc[1]})${r.lines.length ? ` — line ${r.lines.join(', ')}` : ''}\nClick to show it on the chip`}
-                    >
-                      <span className="tm-n" title={`Cell ${r.cellNo} on the chip`}>
-                        {r.cellNo}
-                      </span>
-                      <span className="tm-type">{STEP_LABEL[r.type]}</span>
-                      <span className="tm-bar">
-                        <span className={r.bar} style={{ width: `${Math.max(2, r.frac * 100)}%` }} />
-                      </span>
-                      <span className="tm-ns">{ns(r.delayNs)} ns</span>
-                      <code className="tm-net">{r.net ?? ''}</code>
-                    </button>
-                  </li>
-                ))}
-              </ol>
+              <>
+                <div className="tm-step tm-step-head" aria-hidden="true">
+                  <span>#</span>
+                  <span>Step</span>
+                  <span />
+                  <span className="tm-ns">Delay</span>
+                  <span>Net</span>
+                </div>
+                <ol className="tm-steps" aria-label="Critical path steps">
+                  {rows.map((r) => (
+                    <li key={r.index}>
+                      <button
+                        type="button"
+                        className="tm-step"
+                        onClick={() => p.onStep(r)}
+                        title={`${r.cell} (tile X${r.loc[0]} Y${r.loc[1]})${r.lines.length ? ` — line ${r.lines.join(', ')}` : ''}\nClick to show it on the chip`}
+                      >
+                        <span className="tm-n" title={`Cell ${r.cellNo} on the chip`}>
+                          {r.cellNo}
+                        </span>
+                        <span className={`tm-type ${r.bar}`}>{STEP_LABEL[r.type]}</span>
+                        <span className="tm-bar">
+                          <span className={r.bar} style={{ width: `${Math.max(2, r.frac * 100)}%` }} />
+                        </span>
+                        <span className="tm-ns">
+                          {ns(r.delayNs)}
+                          <span className="tm-ns-u"> ns</span>
+                        </span>
+                        <code className="tm-net">{r.net ?? ''}</code>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </>
             ) : (
               <div className="muted">
                 {p.fpga.status === 'failed'
