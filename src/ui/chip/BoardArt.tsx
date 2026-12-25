@@ -3,6 +3,7 @@
 // World units; see geometry.ts for the board/package rectangles.
 import { memo } from 'react'
 import type { Logic } from '../../shared/types.ts'
+import type { Rect } from '../render/index.ts'
 import { BOARD, PACKAGE, USB_PLUG } from './geometry.ts'
 
 const holeRow = (x0: number, x1: number, y: number, n: number) =>
@@ -53,10 +54,82 @@ const LED_POSITIONS = [
   { x: 20500, y: 3800 }, // center (green)
 ] as const
 
+/** Paint servers shared by the board, package and die (referenced from ChipView.css via url(#…)). */
+export function ChipDefs() {
+  return (
+    <>
+      <radialGradient id="ch-g-pcb" cx="38%" cy="30%" r="85%">
+        <stop offset="0" className="ch-stop-pcb-hi" />
+        <stop offset="0.55" className="ch-stop-pcb-mid" />
+        <stop offset="1" className="ch-stop-pcb-lo" />
+      </radialGradient>
+      <linearGradient id="ch-g-gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#f3dc96" />
+        <stop offset="0.5" stopColor="#cfa850" />
+        <stop offset="1" stopColor="#a5802f" />
+      </linearGradient>
+      <linearGradient id="ch-g-metal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#e4e8ec" />
+        <stop offset="0.18" stopColor="#c3c9d0" />
+        <stop offset="0.5" stopColor="#9da5ae" />
+        <stop offset="0.82" stopColor="#b9c0c8" />
+        <stop offset="1" stopColor="#868e97" />
+      </linearGradient>
+      <linearGradient id="ch-g-ic" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#2a2f36" />
+        <stop offset="1" stopColor="#15181c" />
+      </linearGradient>
+      <linearGradient id="ch-g-die" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#111a26" />
+        <stop offset="0.45" stopColor="#0b1119" />
+        <stop offset="0.7" stopColor="#121624" />
+        <stop offset="1" stopColor="#0a0f16" />
+      </linearGradient>
+      <radialGradient id="ch-g-glow-g">
+        <stop offset="0" className="ch-stop-glow-g" />
+        <stop offset="1" className="ch-stop-glow-g" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id="ch-g-glow-r">
+        <stop offset="0" className="ch-stop-glow-r" />
+        <stop offset="1" className="ch-stop-glow-r" stopOpacity="0" />
+      </radialGradient>
+    </>
+  )
+}
+
+/** Silkscreen corner marks around a component footprint. */
+function SilkCorners({ x, y, width, height, m, len }: Rect & { m: number; len: number }) {
+  const l = x - m
+  const t = y - m
+  const r = x + width + m
+  const b = y + height + m
+  const d =
+    `M${l},${t + len}V${t}H${l + len}M${r - len},${t}H${r}V${t + len}` +
+    `M${r},${b - len}V${b}H${r - len}M${l + len},${b}H${l}V${b - len}`
+  return <path className="ch-silk-line" d={d} />
+}
+
 export const BoardArt = memo(function BoardArt() {
   const { x, y, width, height } = BOARD
   return (
     <g className="ch-board">
+      {/* soft drop shadow (stacked rects: no filter, stays cheap at any zoom) */}
+      <rect
+        className="ch-shadow"
+        x={x - 300}
+        y={y + 80}
+        width={width + 600}
+        height={height + 520}
+        rx={1300}
+      />
+      <rect
+        className="ch-shadow"
+        x={x - 120}
+        y={y + 160}
+        width={width + 240}
+        height={height + 220}
+        rx={1050}
+      />
       {/* USB plug: metal shell + tongue */}
       <rect
         className="ch-usb"
@@ -89,6 +162,14 @@ export const BoardArt = memo(function BoardArt() {
       {TRACES.map((d) => (
         <path key={d} className="ch-trace" d={d} />
       ))}
+      <SilkCorners x={3500} y={2300} width={2800} height={2800} m={260} len={600} />
+      <SilkCorners {...PACKAGE} m={400} len={900} />
+      <text className="ch-silk-sm" x={3500} y={2000}>
+        U2
+      </text>
+      <text className="ch-silk-sm" x={PACKAGE.x - 560} y={PACKAGE.y + 160} textAnchor="end">
+        U1
+      </text>
 
       {/* USB-UART bridge chip */}
       <rect className="ch-ic" x={3500} y={2300} width={2800} height={2800} rx={80} />

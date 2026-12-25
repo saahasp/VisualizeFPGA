@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BitId, ChipViewProps, Logic, PlacedDesign } from '../../shared/types.ts'
 import { unsimulatedShortName } from '../../shared/ice40.ts'
 import { usePanZoom, valueColor, type View } from '../render/index.ts'
-import { BoardArt, Leds, PackageLid, VIRTUAL_LEDS_TITLE } from './BoardArt.tsx'
+import { BoardArt, ChipDefs, Leds, PackageLid, VIRTUAL_LEDS_TITLE } from './BoardArt.tsx'
 import { DetailPanel, type ExplodeState } from './DetailPanel.tsx'
 import { buildChipModel, PACKAGE, tileRect, WORLD, type ChipModel, type SlotInfo } from './geometry.ts'
 import { GbSlot, IoSlot, LogicCellDetail, LogicCellSlot, Routes, TileGrid, TileSkeleton } from './Tiles.tsx'
@@ -242,9 +242,7 @@ export function ChipView({
     <div className={`ch-root${pathHighlight ? ' ch-showing-path' : ''}`} ref={pz.containerRef}>
       <svg ref={pz.svgRef} className="ch-svg" {...pz.handlers}>
         <defs>
-          <filter id="ch-glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="180" />
-          </filter>
+          <ChipDefs />
         </defs>
         <g ref={pz.gRef}>
           <BoardArt />
@@ -333,14 +331,18 @@ export function ChipView({
         </div>
       )}
       <div className="ch-util">
-        <b>{design.device}</b> · logic cells {u.logicCells} / {u.logicCellsTotal} (
-        {((100 * u.logicCells) / u.logicCellsTotal).toFixed(1)}%) · IO {u.io} · tiles {model.used.length}
+        <b>{design.device}</b> · logic cells{' '}
+        <span className="ch-num">
+          {u.logicCells} / {u.logicCellsTotal}
+        </span>{' '}
+        <span className="ch-num ch-pct">({((100 * u.logicCells) / u.logicCellsTotal).toFixed(1)}%)</span> · IO{' '}
+        <span className="ch-num">{u.io}</span> · tiles <span className="ch-num">{model.used.length}</span>
         {' · '}
         <span className="ch-virtual" title={VIRTUAL_LEDS_TITLE}>
           Virtual LEDs · automatic pin placement
         </span>
       </div>
-      <div className="cv-controls">
+      <div className="cv-controls ch-zoom">
         <button type="button" onClick={() => pz.zoomCenter(1.25)} title="Zoom in">
           +
         </button>
@@ -351,7 +353,7 @@ export function ChipView({
           Fit
         </button>
       </div>
-      <div className="cv-legend">
+      <div className="cv-legend ch-legend">
         <span style={{ background: valueColor(1) }} /> 1 <span style={{ background: valueColor(0) }} /> 0{' '}
         <span style={{ background: valueColor('x') }} /> x
       </div>

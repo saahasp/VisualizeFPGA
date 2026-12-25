@@ -19,6 +19,27 @@ export const TileGrid = memo(function TileGrid({ model }: { model: ChipModel }) 
         width={T * 14 + 60}
         height={T * 18 + 60}
       />
+      <rect
+        className="ch-die-ring"
+        x={model.tiles[0].rect.x - 18}
+        y={model.tiles[model.tiles.length - 1].rect.y - 18}
+        width={T * 14 + 36}
+        height={T * 18 + 36}
+      />
+      {/* soft halo behind used tiles (a wide non-scaling stroke: cheap at any zoom) */}
+      {model.tiles.map((t) =>
+        t.kind === 'empty' || !t.cells.length ? null : (
+          <rect
+            key={`h${t.x},${t.y}`}
+            className={`ch-tile-halo ch-halo-${t.kind}`}
+            x={t.rect.x + 6}
+            y={t.rect.y + 6}
+            width={T - 12}
+            height={T - 12}
+            rx={10}
+          />
+        ),
+      )}
       {model.tiles.map((t) =>
         t.kind === 'empty' ? null : (
           <rect
