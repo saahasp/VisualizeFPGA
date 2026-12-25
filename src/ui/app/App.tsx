@@ -942,7 +942,10 @@ export function App() {
                 onClick={() => void runTests()}
                 title="Run the testbench on the design (Ctrl/Cmd+Enter in the testbench editor)"
               >
-                ▶ Run tests
+                <svg className="tb-run-icon" viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M2 1.2v7.6a.6.6 0 0 0 .9.5l6-3.8a.6.6 0 0 0 0-1L2.9.7a.6.6 0 0 0-.9.5z" />
+                </svg>
+                Run tests
               </button>
             )}
           </div>
@@ -950,7 +953,7 @@ export function App() {
             <Suspense fallback={<div className="placeholder">Loading editor…</div>}>
               <EditorPane
                 language="systemverilog"
-                theme="vs-dark"
+                theme="fpga-dark"
                 value={source}
                 onChange={(v) => setSource(v ?? '')}
                 onMount={onEditorMount}
@@ -968,7 +971,7 @@ export function App() {
               <EditorPane
                 path="testbench.tb"
                 language={TB_LANGUAGE}
-                theme="vs-dark"
+                theme="fpga-dark"
                 value={tbText}
                 onChange={(v) => setTbText(v ?? '')}
                 onMount={onTbEditorMount}
@@ -994,7 +997,7 @@ export function App() {
                     <span className={`tb-status ${gateStatus(tbRun.outcome).kind}`}>
                       Gate: {gateStatus(tbRun.outcome).text}
                     </span>
-                    {' · '}
+                    <span className="muted">·</span>
                     <span className={`tb-status ${fpgaStatus(tbRun.outcome, placement).kind}`}>
                       FPGA: {fpgaStatus(tbRun.outcome, placement).text}
                     </span>

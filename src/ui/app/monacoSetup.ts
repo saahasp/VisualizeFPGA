@@ -49,3 +49,74 @@ monaco.languages.setMonarchTokensProvider(TB_LANGUAGE, {
     ],
   },
 })
+
+// Editor theme matching the design tokens in src/index.css. Monaco needs literal colours, so these mirror
+// the token values (comments name the token). Defined at module load, i.e. before any editor mounts.
+export const EDITOR_THEME = 'fpga-dark'
+monaco.editor.defineTheme(EDITOR_THEME, {
+  base: 'vs-dark',
+  inherit: true,
+  rules: [
+    { token: '', foreground: 'e6edf5' }, // --text-1
+    { token: 'comment', foreground: '75879b', fontStyle: 'italic' }, // --text-3
+    { token: 'keyword', foreground: '8ab8ff' }, // --accent-text
+    { token: 'keyword.directive', foreground: 'f0a868' },
+    { token: 'type', foreground: 'c4a5f5' }, // --sig-z, lighter
+    { token: 'identifier', foreground: 'e6edf5' }, // --text-1
+    { token: 'variable.predefined', foreground: '9cc7f5' }, // --info
+    { token: 'number', foreground: 'f5c46b' }, // --warn, softened
+    { token: 'number.hex', foreground: 'f5c46b' },
+    { token: 'number.float', foreground: 'f5c46b' },
+    { token: 'string', foreground: '7fe0a6' }, // --ok-text
+    { token: 'string.include.identifier', foreground: '7fe0a6' },
+    { token: 'operator', foreground: 'a9b8c9' }, // --text-2
+    { token: 'delimiter', foreground: 'a9b8c9' },
+  ],
+  colors: {
+    'editor.background': '#0c1117', // --bg-1
+    'editor.foreground': '#e6edf5', // --text-1
+    'editorGutter.background': '#0c1117',
+    'editorLineNumber.foreground': '#526274', // --text-4
+    'editorLineNumber.activeForeground': '#a9b8c9', // --text-2
+    'editor.lineHighlightBackground': '#11171f', // --bg-2
+    'editor.lineHighlightBorder': '#00000000',
+    'editorCursor.foreground': '#5b9bff', // --accent-hover
+    'editor.selectionBackground': '#3b82f64d', // --accent @ 30%
+    'editor.inactiveSelectionBackground': '#3b82f626',
+    'editor.selectionHighlightBackground': '#3b82f61f',
+    'editor.wordHighlightBackground': '#3b82f61f',
+    'editor.wordHighlightStrongBackground': '#3b82f62e',
+    'editor.findMatchBackground': '#ffd16659', // --sig-highlight
+    'editor.findMatchHighlightBackground': '#ffd16626',
+    'editorBracketMatch.background': '#3b82f61f',
+    'editorBracketMatch.border': '#46607c', // --line-4
+    'editorIndentGuide.background1': '#1a232e', // --line-1
+    'editorIndentGuide.activeBackground1': '#33445a', // --line-3
+    'editorWhitespace.foreground': '#243040', // --line-2
+    'editorError.foreground': '#ff5c6c', // --err
+    'editorWarning.foreground': '#f5b942', // --warn
+    'editorInfo.foreground': '#9cc7f5', // --info
+    'editorOverviewRuler.border': '#00000000',
+    'editorOverviewRuler.errorForeground': '#ff5c6c',
+    'editorOverviewRuler.warningForeground': '#f5b942',
+    'scrollbar.shadow': '#00000000',
+    'scrollbarSlider.background': '#33445a80', // --line-3
+    'scrollbarSlider.hoverBackground': '#46607ca0', // --line-4
+    'scrollbarSlider.activeBackground': '#46607cc0',
+    'editorWidget.background': '#11171f', // --bg-2
+    'editorWidget.border': '#243040', // --line-2
+    'editorHoverWidget.background': '#11171f',
+    'editorHoverWidget.border': '#243040',
+    'editorSuggestWidget.background': '#11171f',
+    'editorSuggestWidget.border': '#243040',
+    'editorSuggestWidget.selectedBackground': '#1c2632', // --bg-4
+    'input.background': '#0c1117',
+    'input.border': '#33445a',
+    focusBorder: '#5b9bff8c', // --accent-ring
+    'menu.background': '#11171f',
+    'menu.border': '#243040',
+    'menu.selectionBackground': '#1c2632',
+    'widget.shadow': '#00000080',
+    'editorStickyScroll.background': '#0c1117',
+  },
+})
