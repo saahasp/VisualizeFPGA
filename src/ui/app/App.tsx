@@ -1,49 +1,16 @@
 import type { OnMount } from '@monaco-editor/react'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { EXAMPLES } from '../../shared/examples.ts'
 import { lutInitToVerilog } from '../../shared/ice40.ts'
-import type { SvFrontend } from '../../shared/yosys.ts'
-import type {
-  AnalysisResult,
-  BitId,
-  DesignAnalysis,
-  EngineTool,
-  HierarchyNode,
-  Logic,
-  PathKind,
-  PlacedDesign,
-  PnrResult,
-  RenderEvent,
-  Simulator,
-  SynthError,
-  TbCheck,
-  TbError,
-  TestbenchResult,
-  Trace,
-  YosysNetlist,
-} from '../../shared/types.ts'
+import type { Logic, PathKind, RenderEvent, TbCheck } from '../../shared/types.ts'
 import { ChipView } from '../chip/index.ts'
 import { FsmdView } from '../fsmd/index.ts'
 import { CircuitView } from '../render/index.ts'
-import { WaveformView, type WaveMarker } from '../wave/index.ts'
+import { WaveformView } from '../wave/index.ts'
 import { AboutSimulator } from './AboutSimulator.tsx'
-import {
-  analyzeDesign,
-  analyzeGateDepth,
-  createTraceRecorder,
-  createIce40Simulator,
-  createSimulator,
-  hasPreload,
-  hasTestbenchRunner,
-  parseTestbench,
-  placeAndRoute,
-  preload,
-  startTestbench,
-  setPnrProgress,
-  setSynthProgress,
-  synthesize,
-} from './engine.ts'
-import { planFlows, type FlowRequest } from './flows.ts'
+import { allFlowErrors, allFlowWarnings, parsedByBadge } from './designFlow.ts'
+import { analyzeGateDepth, synthesize } from './engine.ts'
+import type { FlowRequest } from './flows.ts'
 import { bitsToNumber, bitsToString, toggleBit } from './logic.ts'
 import {
   defaultTestbench,
@@ -54,11 +21,9 @@ import {
   lineStatus,
   STARTER_TESTBENCH,
 } from './testbench.ts'
-import { MAX_SAMPLES, Timeline, type Action, type TbOutcome, type TbProgress } from './timeline.ts'
-import { cellLines, instanceLines, pickHierarchy, validCollapsed } from './sourceLink.ts'
-import { loadExampleLayout } from '../render/exampleLayouts.ts'
+import { tbProgressText } from './testbenchRun.ts'
+import { cellLines, instanceLines, validCollapsed } from './sourceLink.ts'
 import { findInstance, instanceTitle } from '../render/hierarchy.ts'
-import { seedLayout } from '../render/layout.ts'
 import {
   decodeShareHash,
   encodeShareHash,
@@ -79,6 +44,12 @@ import {
   pnrFailureReason,
   type StepRow,
 } from './timingView.ts'
+import { TOOL_SIZE, TOOLS_TITLE } from './toolchain.ts'
+import { useDesignFlow } from './useDesignFlow.ts'
+import { useLatest } from './useLatest.ts'
+import { useTestbenchRun } from './useTestbenchRun.ts'
+import { useTimeline } from './useTimeline.ts'
+import { useToolchain } from './useToolchain.ts'
 import './App.css'
 
 type MonacoEditor = Parameters<OnMount>[0]
@@ -86,60 +57,7 @@ type Monaco = Parameters<OnMount>[1]
 
 const EditorPane = lazy(() => import('./EditorPane.tsx'))
 
-interface Design {
-  netlist: YosysNetlist
-  top: string
-  sim: Simulator
-  /** The source this netlist was synthesized from (source links are only valid while it's unchanged). */
-  source: string
-  /** Normalized module tree (flat designs: top node only). */
-  hierarchy: HierarchyNode
-}
-
-interface Chip {
-  design: PlacedDesign
-  /** null when the design has cells the iCE40 simulator can't model (design.unsimulated). */
-  sim: Simulator | null
-}
-
-/** Which frontend a successful flow used, and the preferred frontend's errors if it fell back. */
-interface FlowInfo {
-  frontend?: SvFrontend
-  warnings: SynthError[]
-  /** Shown from bundled example results (Phase 7), no tool ran. */
-  precomputed?: boolean
-}
-
-type PnrState =
-  | { status: 'idle' }
-  | { status: 'running' }
-  | ({ status: 'ok' } & FlowInfo)
-  | { status: 'failed'; errors: SynthError[] }
-
-type AnalysisState =
-  | { status: 'idle' }
-  | { status: 'running' }
-  | ({ status: 'ok'; analysis: DesignAnalysis } & FlowInfo)
-  | { status: 'failed'; errors: SynthError[] }
-
 type ViewName = ShareView
-
-/** Download state of an engine tool, for the status indicator (Phase 7). */
-type ToolStatus =
-  { state: 'idle' } | { state: 'downloading'; pct: number } | { state: 'ready' } | { state: 'failed' }
-
-const TOOL_LABEL: Record<EngineTool, string> = { yosys: 'Synthesizer', nextpnr: 'FPGA tools' }
-const TOOL_SIZE: Record<EngineTool, string> = { yosys: '~18 MB', nextpnr: '~6 MB' }
-
-/** Run `fn` when the browser is idle (after the first paint). */
-function whenIdle(fn: () => void): () => void {
-  if (typeof requestIdleCallback === 'function') {
-    const h = requestIdleCallback(fn, { timeout: 3000 })
-    return () => cancelIdleCallback(h)
-  }
-  const t = setTimeout(fn, 300)
-  return () => clearTimeout(t)
-}
 
 const FRONTEND_KEY = 'fpga-visualizer.frontend'
 const FRONTEND_LABEL: Record<ShareFrontend, string> = {
@@ -147,7 +65,6 @@ const FRONTEND_LABEL: Record<ShareFrontend, string> = {
   slang: 'SystemVerilog (slang)',
   verilog: 'Legacy (read_verilog)',
 }
-const USED_LABEL: Record<SvFrontend, string> = { slang: 'slang', verilog: 'read_verilog' }
 
 function loadFrontend(): ShareFrontend {
   try {
@@ -166,12 +83,6 @@ function saveFrontend(f: ShareFrontend) {
     // storage disabled
   }
 }
-
-const info = (r: { frontend?: SvFrontend; warnings?: SynthError[]; precomputed?: boolean }): FlowInfo => ({
-  frontend: r.frontend,
-  warnings: r.warnings ?? [],
-  precomputed: r.precomputed,
-})
 
 /** Replace the URL hash without triggering hashchange. */
 function setUrlHash(hash: string) {
@@ -195,59 +106,13 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-interface Snapshot {
-  values: ReadonlyMap<BitId, Logic>
-  /** Values before the last clock step (only right after a step), for the FSM-D transition animation. */
-  previousValues?: ReadonlyMap<BitId, Logic>
-  iceValues: ReadonlyMap<BitId, Logic>
-  ports: Record<string, Logic[]>
-  cycle: number
-  /** Output ports on which the iCE40 simulator disagrees with the gate-level one. */
-  mismatch: string[]
-}
-
 const DEFAULT_EXAMPLE = 'counter4'
 const DEFAULT_SOURCE = EXAMPLES.find((e) => e.name === DEFAULT_EXAMPLE)!.source
 const TB_LANGUAGE = 'fpga-testbench' // registered in monacoSetup.ts
 type EditorTab = 'source' | 'tb'
 
-/**
- * Latest testbench run: gate and iCE40 results (src/ui/app/timeline.ts). `stale`: the trace no longer
- * holds its samples (changed afterwards).
- */
-interface TbRun {
-  outcome: TbOutcome
-  stale: boolean
-}
-/** "12,345 / 100,001 cycles" for the run in progress (plus the iCE40 replay when it lags behind). */
-function tbProgressText(p: TbProgress | null): string {
-  if (!p || !p.totalCycles) return 'running…'
-  const n = (x: number) => x.toLocaleString('en-US')
-  const ice = p.iceCycles !== null && p.iceCycles < p.cycles ? ` (FPGA ${n(p.iceCycles)})` : ''
-  return `${n(p.cycles)} / ${n(p.totalCycles)} cycles${ice}`
-}
-
-/** Trace index of a check's moment, or null when it is gone (trace changed, or pushed out of the history). */
-function checkSampleIndex(c: TbCheck, run: TbRun | null, base: number, trace: Trace | null): number | null {
-  if (!run || run.stale || !trace) return null
-  const i = c.sample + run.outcome.base - base
-  return i >= 0 && i < trace.samples.length ? i : null
-}
-
-const EMPTY: Snapshot = { values: new Map(), iceValues: new Map(), ports: {}, cycle: 0, mismatch: [] }
-
-function outputMismatch(gate: Simulator, ice: Simulator): string[] {
-  const g = gate.getOutputs()
-  const i = ice.getOutputs()
-  return Object.keys(g).filter((k) => JSON.stringify(g[k]) !== JSON.stringify(i[k]))
-}
-
 /** "Explode a LUT": the LUT function as a tiny module, through the normal gate-level synthesizer. */
 const explodeLut = (init: string) => synthesize(lutInitToVerilog(init), 'lut4')
-
-function errorMessage(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
 
 export function App() {
   const [exampleName, setExampleName] = useState(DEFAULT_EXAMPLE)
@@ -256,19 +121,9 @@ export function App() {
   const [frontend, setFrontend] = useState<ShareFrontend>(loadFrontend)
   /** Top module requested by a share link (cleared when another design is loaded). */
   const [linkTop, setLinkTop] = useState<string | undefined>(undefined)
-  const [synthInfo, setSynthInfo] = useState<FlowInfo>({ warnings: [] })
   const [notice, setNotice] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const [busy, setBusy] = useState(false)
-  /** First-time Yosys download progress, 0–100; null when not downloading. */
-  const [downloadPct, setDownloadPct] = useState<number | null>(null)
-  const [errors, setErrors] = useState<SynthError[]>([])
-  const [log, setLog] = useState('')
   const [showLog, setShowLog] = useState(false)
-  const [design, setDesign] = useState<Design | null>(null)
-  const [snap, setSnap] = useState<Snapshot>(EMPTY)
-  const [running, setRunning] = useState(false)
-  const [hz, setHz] = useState(4)
   const [selectedCell, setSelectedCell] = useState<string | null>(null)
   /** Selected instance box in the gate view. */
   const [selectedInst, setSelectedInst] = useState<string | null>(null)
@@ -277,26 +132,8 @@ export function App() {
   /** Editor line the user clicked/moved to: its gates are highlighted in the gate view. */
   const [cursorLine, setCursorLine] = useState<number | null>(null)
   const [view, setView] = useState<ViewName>('gates')
-  const [chip, setChip] = useState<Chip | null>(null)
-  const [pnr, setPnr] = useState<PnrState>({ status: 'idle' })
-  const [pnrDownloadPct, setPnrDownloadPct] = useState<number | null>(null)
-  const [analysis, setAnalysis] = useState<AnalysisState>({ status: 'idle' })
-  const [trace, setTrace] = useState<Trace | null>(null)
-  /** Id of trace sample 0 (Timeline.firstSampleId), to place a run's checks after old samples dropped out. */
-  const [sampleBase, setSampleBase] = useState(0)
-  /** Time travel: the sample being viewed; null = live (follow the latest sample). */
-  const [viewing, setViewing] = useState<number | null>(null)
-  /** "Continued from cycle N…" after acting while viewing the past. */
-  const [travelNote, setTravelNote] = useState<string | null>(null)
   const [editorTab, setEditorTab] = useState<EditorTab>('source')
   const [tbText, setTbText] = useState(() => defaultTestbench(DEFAULT_SOURCE))
-  const [tbRun, setTbRun] = useState<TbRun | null>(null)
-  /** Testbench line of the result the user clicked (highlighted in the testbench editor). */
-  const [tbActiveLine, setTbActiveLine] = useState<number | null>(null)
-  const [tbRunning, setTbRunning] = useState(false)
-  /** Progress of the run in progress, and how to cancel it. */
-  const [tbProgress, setTbProgress] = useState<TbProgress | null>(null)
-  const tbAbort = useRef<AbortController | null>(null)
   const [waveOpen, setWaveOpen] = useState(true)
   const [focusMode, toggleFocusMode] = useFocusMode()
   const [tryThisDismissed, setTryThisDismissed] = useState(isTryThisDismissed)
@@ -311,235 +148,100 @@ export function App() {
     null,
   )
 
-  const [tools, setTools] = useState<Record<EngineTool, ToolStatus>>({
-    yosys: { state: 'idle' },
-    nextpnr: { state: 'idle' },
-  })
-  const markReady = useCallback(
-    (t: EngineTool) => setTools((s) => (s[t].state === 'ready' ? s : { ...s, [t]: { state: 'ready' } })),
-    [],
-  )
-  /** Download progress from the engine (real runs and preloads report to the same callbacks). */
-  const toolProgress = useCallback((t: EngineTool, pct: number) => {
-    setTools((s) => (s[t].state === 'ready' ? s : { ...s, [t]: { state: 'downloading', pct } }))
-  }, [])
-
-  /** Both simulators, the waveform recorder and time travel (src/ui/app/timeline.ts). */
-  const tlRef = useRef<Timeline | null>(null)
   const editorRef = useRef<MonacoEditor | null>(null)
   const tbEditorRef = useRef<MonacoEditor | null>(null)
   const tbDecorations = useRef<ReturnType<MonacoEditor['createDecorationsCollection']> | null>(null)
   const [tbEditorReady, setTbEditorReady] = useState(false)
   const [monaco, setMonaco] = useState<Monaco | null>(null)
-  const requestId = useRef(0)
   /** Collapsed paths to apply to the next synthesized design (from a link, or [] for a new design). */
   const pendingCollapsed = useRef<string[] | null>(null)
   const decorations = useRef<ReturnType<MonacoEditor['createDecorationsCollection']> | null>(null)
   const timingDecorations = useRef<ReturnType<MonacoEditor['createDecorationsCollection']> | null>(null)
 
-  /** Re-read both simulators and the trace. `stepped` keeps the old values (FSM-D transition animation). */
-  const refresh = useCallback((opts: { stepped?: boolean } = {}) => {
-    const tl = tlRef.current
-    if (!tl) return setSnap(EMPTY)
-    const sim = tl.sim
-    const ice = tl.ice
-    setTrace(tl.trace)
-    setSampleBase(tl.firstSampleId)
-    setViewing(tl.viewing)
-    setSnap((s) => ({
-      values: new Map(sim.getWireValues()),
-      previousValues: opts.stepped ? s.values : undefined,
-      iceValues: ice ? new Map(ice.getWireValues()) : new Map(),
-      ports: sim.getPortValues(),
-      cycle: sim.cycle,
-      mismatch: ice ? outputMismatch(sim, ice) : [],
-    }))
-  }, [])
+  /** The engine's WASM tools: downloads and background preloading. */
+  const {
+    rows: toolStatus,
+    synthDownloadPct: downloadPct,
+    pnrDownloadPct,
+    markReady,
+    warmUp,
+  } = useToolchain()
 
-  /** Place & route after a successful synthesis; the iCE40 sim then catches up on any user actions. */
-  const runPnr = useCallback(
-    async (src: string, top: string, frontend: ShareFrontend, id: number, pre?: PnrResult) => {
-      setPnr({ status: 'running' })
-      try {
-        const r = pre ?? (await placeAndRoute(src, top, { frontend }))
-        if (id !== requestId.current) return
-        if (!pre) markReady('nextpnr')
-        setLog((l) => `${l}\n\n===== iCE40 place & route =====\n${r.log}`)
-        if (!r.ok) {
-          setPnr({
-            status: 'failed',
-            errors: r.errors.length ? r.errors : [{ message: 'Place & route failed' }],
-          })
-          return
-        }
-        // Unsimulatable cells (e.g. block RAM): still show the placement and timing, without values.
-        const ice = r.design.unsimulated ? null : createIce40Simulator(r.design)
-        if (ice) tlRef.current?.attachIce(ice, { background: true })
-        setChip({ design: r.design, sim: ice })
-        setPnr({ status: 'ok', ...info(r) })
-        refresh()
-      } catch (e) {
-        if (id === requestId.current) setPnr({ status: 'failed', errors: [{ message: errorMessage(e) }] })
-      }
+  /** Both simulators, the waveform recorder, time travel and the clock (useTimeline.ts). */
+  const timeline = useTimeline({
+    onError: (message) => setErrors([{ message }]),
+    // The run's later samples are gone: its markers no longer point anywhere.
+    onContinued: (c, tl) => tb.continued(c, tl),
+  })
+  const {
+    tlRef,
+    snap,
+    trace,
+    sampleBase,
+    viewing,
+    travelNote,
+    setTravelNote,
+    running,
+    setRunning,
+    hz,
+    setHz,
+    perform,
+    viewSample,
+    backToLive,
+  } = timeline
+
+  /** Synthesis, then place & route and FSM-D analysis (useDesignFlow.ts). */
+  const { busy, errors, setErrors, log, synthInfo, design, chip, pnr, analysis, runSynth } = useDesignFlow({
+    timeline,
+    markReady,
+    onDesign: (d, tl) => {
+      tb.attach(tl)
+      setSelectedCell(null)
+      setSelectedInst(null)
+      setCursorLine(null)
+      const wanted = pendingCollapsed.current
+      pendingCollapsed.current = null
+      setCollapsed((prev) => validCollapsed(d.hierarchy, wanted ?? prev))
     },
-    [refresh, markReady],
-  )
-
-  /** Word-level FSM-D analysis after a successful synthesis; failures only affect the FSM-D tab. */
-  const runAnalysis = useCallback(
-    async (src: string, top: string, frontend: ShareFrontend, id: number, pre?: AnalysisResult) => {
-      setAnalysis({ status: 'running' })
-      try {
-        const r = pre ?? (await analyzeDesign(src, top, { frontend }))
-        if (id !== requestId.current) return
-        setLog((l) => `${l}\n\n===== FSM-D analysis =====\n${r.log}`)
-        if (r.ok) setAnalysis({ status: 'ok', analysis: r.analysis, ...info(r) })
-        else
-          setAnalysis({
-            status: 'failed',
-            errors: r.errors.length ? r.errors : [{ message: 'FSM-D analysis failed' }],
-          })
-      } catch (e) {
-        if (id === requestId.current)
-          setAnalysis({ status: 'failed', errors: [{ message: errorMessage(e) }] })
-      }
-    },
-    [],
-  )
-
-  const runSynth = useCallback(
-    async (src: string, req: FlowRequest): Promise<boolean> => {
-      const id = ++requestId.current
-      setBusy(true)
-      setRunning(false)
-      setPnr((p) => (p.status === 'failed' ? { status: 'idle' } : p))
-      try {
-        // Unedited example with default options: bundled results, no WASM needed (Phase 7).
-        const plan = planFlows(src, req)
-        const pre = plan.kind === 'precomputed' ? plan.results : undefined
-        const r = pre ? pre.synth : await synthesize(src, req.top, { frontend: req.frontend })
-        if (id !== requestId.current) return false
-        if (!pre) markReady('yosys')
-        setLog(r.log)
-        setSynthInfo(r.ok ? info(r) : { warnings: [] })
-        if (!r.ok) {
-          setErrors(r.errors.length ? r.errors : [{ message: 'Synthesis failed (no error message)' }])
-          return false
-        }
-        let sim: Simulator
-        try {
-          sim = createSimulator(r.netlist, r.top)
-        } catch (e) {
-          setErrors([{ message: `Simulator: ${errorMessage(e)}` }])
-          return false
-        }
-        let rec = null
-        try {
-          rec = createTraceRecorder(sim, r.netlist, r.top, { maxSamples: MAX_SAMPLES })
-        } catch (e) {
-          console.error('Trace recorder failed', e)
-        }
-        const tl = new Timeline(sim, rec)
-        // The iCE40 result usually arrives after the gate result (placement, then a time-sliced replay).
-        tl.onOutcome = (o) => setTbRun((r) => (r && r.outcome.id === o.id ? { ...r, outcome: o } : r))
-        tlRef.current?.cancelRun()
-        tlRef.current = tl
-        setTravelNote(null)
-        setTbRun(null)
-        setTbActiveLine(null)
-        setErrors([])
-        setSelectedCell(null)
-        setSelectedInst(null)
-        setCursorLine(null)
-        const hierarchy = pickHierarchy(r, src)
-        // Bundled example: its stored gate layout too, so the first paint needs no ELK download.
-        const stored = pre ? loadExampleLayout(r.top) : undefined
-        if (stored) seedLayout(r.netlist.modules[r.top], { hierarchy }, stored)
-        const wanted = pendingCollapsed.current
-        pendingCollapsed.current = null
-        setCollapsed((prev) => validCollapsed(hierarchy, wanted ?? prev))
-        setDesign({ netlist: r.netlist, top: r.top, sim, source: src, hierarchy })
-        setChip(null)
-        refresh()
-        void runPnr(src, r.top, req.frontend, id, pre?.pnr)
-        void runAnalysis(src, r.top, req.frontend, id, pre?.analysis)
-        return true
-      } catch (e) {
-        if (id === requestId.current) setErrors([{ message: `Synthesis crashed: ${errorMessage(e)}` }])
-        return false
-      } finally {
-        if (id === requestId.current) setBusy(false)
-      }
-    },
-    [refresh, runPnr, runAnalysis, markReady],
-  )
-
-  const flow: FlowRequest = { frontend, top: linkTop }
-  // Latest state for the Ctrl+Enter editor commands, the hash loader and runTests.
-  const latest = useRef({ source, runSynth, flow, tbText, design })
-  useEffect(() => {
-    latest.current = { source, runSynth, flow, tbText, design }
   })
 
-  // Show the one-time ~18 MB Yosys download (cached by the browser afterwards).
-  useEffect(() => {
-    let last = -1
-    setSynthProgress((done, total) => {
-      const pct = total > 0 ? Math.floor((100 * done) / total) : 0
-      if (pct === last) return
-      last = pct
-      setDownloadPct(pct >= 100 ? null : pct)
-      toolProgress('yosys', pct)
-    })
-    return () => setSynthProgress(undefined)
-  }, [toolProgress])
+  const flow: FlowRequest = { frontend, top: linkTop }
+  const sim = design?.sim ?? null
 
-  // First-time nextpnr chip-database download.
-  useEffect(() => {
-    let last = -1
-    setPnrProgress((done, total) => {
-      const pct = total > 0 ? Math.floor((100 * done) / total) : 0
-      if (pct === last) return
-      last = pct
-      setPnrDownloadPct(pct >= 100 ? null : pct)
-      toolProgress('nextpnr', pct)
-    })
-    return () => setPnrProgress(undefined)
-  }, [toolProgress])
-
-  /** Preload a tool once in the background (no-op until the engine provides preload). */
-  const preloaded = useRef(new Set<EngineTool>())
-  const warmUp = useCallback(
-    async (t: EngineTool): Promise<boolean> => {
-      if (preloaded.current.has(t)) return true
-      preloaded.current.add(t)
-      if (hasPreload)
-        setTools((s) => (s[t].state === 'idle' ? { ...s, [t]: { state: 'downloading', pct: 0 } } : s))
-      const ok = await preload(t)
-      if (!hasPreload) return ok
-      if (ok) markReady(t)
-      else {
-        preloaded.current.delete(t) // the next real run (or visit to the view) retries
-        setTools((s) => (s[t].state === 'ready' ? s : { ...s, [t]: { state: 'failed' } }))
-      }
-      return ok
+  /** Testbench runs: chunked, cancellable, separate Gate and FPGA verdicts (useTestbenchRun.ts). */
+  const tb = useTestbenchRun({
+    tlRef,
+    refresh: timeline.refresh,
+    text: tbText,
+    sim,
+    trace,
+    sampleBase,
+    onOpen: () => setEditorTab('tb'),
+    prepare: () => (!design || design.source !== source ? runSynth(source, flow) : true),
+    onStart: () => {
+      setRunning(false)
+      setTravelNote(null)
     },
-    [markReady],
-  )
+  })
+  const {
+    run: tbRun,
+    running: tbRunning,
+    progress: tbProgress,
+    activeLine: tbActiveLine,
+    setActiveLine: setTbActiveLine,
+    result: tbResult,
+    errors: tbErrors,
+    checks: tbChecks,
+    mismatch: tbMismatch,
+    mismatchCheck: tbMismatchCheck,
+    markers: waveMarkers,
+    checkIndex,
+    runTests,
+    cancel: cancelTests,
+  } = tb
 
-  // After the first paint: warm up Yosys, then (when idle again) nextpnr.
-  useEffect(() => {
-    let cancelNext = () => {}
-    const cancel = whenIdle(() => {
-      void warmUp('yosys').then((ok) => {
-        if (ok) cancelNext = whenIdle(() => void warmUp('nextpnr'))
-      })
-    })
-    return () => {
-      cancel()
-      cancelNext()
-    }
-  }, [warmUp])
+  // Latest state for the Ctrl+Enter editor command and the hash loader.
+  const latest = useLatest({ runSynth, flow })
 
   // Load the design from the URL hash on startup and on hashchange (share links, SPEC Phase 5).
   useEffect(() => {
@@ -594,149 +296,11 @@ export function App() {
     void load()
     window.addEventListener('hashchange', load)
     return () => window.removeEventListener('hashchange', load)
-  }, [])
+  }, [latest])
 
-  /**
-   * Apply one action to both simulators (lockstep), then refresh the views. While viewing the past this
-   * continues from there: the later samples are dropped, and the UI says so.
-   */
-  const perform = useCallback(
-    (a: Action) => {
-      const tl = tlRef.current
-      if (!tl) return
-      try {
-        const { continuedFrom: c } = tl.perform(a)
-        if (c) {
-          setTravelNote(
-            `Continued from cycle ${c.cycle} (sample #${c.sample}); ${c.dropped} later sample${c.dropped === 1 ? ' was' : 's were'} dropped.`,
-          )
-          // The run's later samples are gone: its markers no longer point anywhere.
-          setTbRun((r) =>
-            r &&
-            !r.stale &&
-            r.outcome.gate.ok &&
-            r.outcome.gate.checks.some((k) => tl.rawIndex(k.sample, r.outcome) > c.sample)
-              ? { ...r, stale: true }
-              : r,
-          )
-        }
-      } catch (e) {
-        setErrors([{ message: errorMessage(e) }])
-      }
-      refresh({ stepped: a.t === 'step' })
-    },
-    [refresh],
-  )
-
-  /** Time travel: show sample `i` everywhere (gates, FPGA, FSM-D, inputs/outputs). At the end = live. */
-  const viewSample = useCallback(
-    (i: number) => {
-      const tl = tlRef.current
-      if (!tl) return
-      setRunning(false)
-      setTravelNote(null)
-      tl.view(i)
-      refresh()
-    },
-    [refresh],
-  )
-
-  const backToLive = useCallback(() => {
-    tlRef.current?.live()
-    setTravelNote(null)
-    refresh()
-  }, [refresh])
-
-  /**
-   * Run the testbench on the current design (re-synthesizing first if the source was edited). Runs in time
-   * slices (the page stays responsive) with progress; cancelTests stops it.
-   */
-  const runTests = useCallback(async () => {
-    const { source: src, runSynth: synth, flow: fl, tbText: text, design: d } = latest.current
-    if (tbAbort.current) return
-    const abort = new AbortController()
-    tbAbort.current = abort
-    setTbRunning(true)
-    setEditorTab('tb')
-    try {
-      if (!d || d.source !== src) {
-        if (!(await synth(src, fl))) return
-      }
-      const tl = tlRef.current
-      if (!tl || abort.signal.aborted) return
-      setRunning(false)
-      setTravelNote(null)
-      setTbActiveLine(null)
-      setTbProgress({ cycles: 0, totalCycles: 0, iceCycles: null })
-      setTbRun(null)
-      let outcome: TbOutcome
-      // Re-rendering the app is the costly part of a progress update: at most ~8 per second.
-      let shown = 0
-      try {
-        outcome = await tl.runTestbenchAsync(text, startTestbench, {
-          signal: abort.signal,
-          onProgress: (p) => {
-            const now = performance.now()
-            if (now - shown < 120) return
-            shown = now
-            setTbProgress(p)
-          },
-        })
-      } catch (e) {
-        const gate: TestbenchResult = {
-          ok: false,
-          errors: [{ line: 1, message: `Testbench crashed: ${errorMessage(e)}` }],
-        }
-        outcome = { id: -1, gate, ice: { state: 'skipped' }, base: 0 }
-      }
-      // A newer design replaced this timeline meanwhile: its results don't apply.
-      if (tlRef.current !== tl) return
-      setTbRun({ outcome: tl.outcome?.id === outcome.id ? tl.outcome : outcome, stale: false })
-      refresh()
-    } finally {
-      if (tbAbort.current === abort) tbAbort.current = null
-      setTbRunning(false)
-      setTbProgress(null)
-    }
-  }, [refresh])
-  const cancelTests = useCallback(() => {
-    tbAbort.current?.abort()
-    tlRef.current?.cancelRun()
-  }, [])
-  const runTestsRef = useRef(runTests)
-  useEffect(() => {
-    runTestsRef.current = runTests
-  })
-
-  // Auto-run the clock.
-  useEffect(() => {
-    if (!running) return
-    const t = setInterval(() => perform({ t: 'step' }), 1000 / hz)
-    return () => clearInterval(t)
-  }, [running, hz, perform])
-
-  const allErrors = useMemo(
-    () => [
-      ...errors,
-      ...(pnr.status === 'failed' ? pnr.errors.map((e) => ({ ...e, message: `[P&R] ${e.message}` })) : []),
-      ...(analysis.status === 'failed'
-        ? analysis.errors.map((e) => ({ ...e, message: `[FSM-D] ${e.message}` }))
-        : []),
-    ],
-    [errors, pnr, analysis],
-  )
-
+  const allErrors = useMemo(() => allFlowErrors(errors, pnr, analysis), [errors, pnr, analysis])
   /** Fallback notes (e.g. slang's errors when read_verilog was used instead). */
-  const allWarnings = useMemo(
-    () => [
-      ...synthInfo.warnings,
-      ...(pnr.status === 'ok' ? pnr.warnings.map((e) => ({ ...e, message: `[P&R] ${e.message}` })) : []),
-      ...(analysis.status === 'ok'
-        ? analysis.warnings.map((e) => ({ ...e, message: `[FSM-D] ${e.message}` }))
-        : []),
-    ],
-    [synthInfo, pnr, analysis],
-  )
+  const allWarnings = useMemo(() => allFlowWarnings(synthInfo, pnr, analysis), [synthInfo, pnr, analysis])
 
   // Error markers in the editor.
   useEffect(() => {
@@ -790,7 +354,7 @@ export function App() {
       id: 'fpga.runTests',
       label: 'Run tests',
       keybindings: [m.KeyMod.CtrlCmd | m.KeyCode.Enter],
-      run: () => void runTestsRef.current(),
+      run: () => void runTests(),
     })
     tbDecorations.current = editor.createDecorationsCollection()
     setTbEditorReady(true)
@@ -807,9 +371,6 @@ export function App() {
       ed.setPosition({ lineNumber: line, column: 1 })
     })
   }
-
-  /** Trace index of a check's moment, or null when it is gone (trace changed, or pushed out). */
-  const checkIndex = (c: TbCheck): number | null => checkSampleIndex(c, tbRun, sampleBase, trace)
 
   /** A check result (row or waveform marker): jump to its moment and its line. */
   const openCheck = (c: TbCheck) => {
@@ -942,37 +503,8 @@ export function App() {
     window.addEventListener('pointerup', up)
   }
 
-  const sim = design?.sim ?? null
-
   /** "Parsed by" badge: the gate synthesis frontend; the tooltip lists every flow. */
-  const usedBadge = (() => {
-    if (!design) return null
-    const flows: [string, FlowInfo | null][] = [
-      ['Gates', synthInfo],
-      ['FPGA', pnr.status === 'ok' ? pnr : null],
-      ['FSM-D', analysis.status === 'ok' ? analysis : null],
-    ]
-    const lines = flows
-      .filter(([, f]) => f?.frontend)
-      .map(
-        ([n, f]) =>
-          `${n}: ${USED_LABEL[f!.frontend!]}${f!.warnings.length ? ' (fallback)' : ''}${
-            f!.precomputed ? ' (precomputed example)' : ''
-          }`,
-      )
-    const fallback = flows.some(([, f]) => f && f.warnings.length > 0)
-    const fe = synthInfo.frontend
-    if (!fe) return null // latest synthesis failed: the diagram is stale, don't claim it parsed
-    return {
-      text: USED_LABEL[fe],
-      fallback,
-      title:
-        `Parsed by\n${lines.join('\n')}${fallback ? '\nThe preferred parser failed; see the warnings.' : ''}` +
-        (synthInfo.precomputed
-          ? '\nPrecomputed example: shown from bundled results. Edit the code or change the parser to run Yosys.'
-          : ''),
-    }
-  })()
+  const usedBadge = parsedByBadge(!!design, synthInfo, pnr, analysis)
 
   // Opening the FPGA view for a design without bundled results: make sure nextpnr is on its way.
   const pnrPrecomputed = pnr.status === 'ok' && !!pnr.precomputed
@@ -981,22 +513,6 @@ export function App() {
     if (design && !pnrPrecomputed) void warmUp('nextpnr')
   }
 
-  /** Small non-blocking status: "Synthesizer: downloading 42%" → "ready". */
-  const toolStatus = (['yosys', 'nextpnr'] as const)
-    .filter((t) => tools[t].state !== 'idle' && !(t === 'nextpnr' && tools.yosys.state !== 'ready'))
-    .map((t) => {
-      const st = tools[t]
-      const text =
-        st.state === 'downloading'
-          ? st.pct >= 100
-            ? 'starting…'
-            : `downloading ${st.pct}%`
-          : st.state === 'ready'
-            ? 'ready'
-            : 'download failed (retries on next run)'
-      return { t, state: st.state, text: `${TOOL_LABEL[t]}: ${text}` }
-    })
-  const toolsTitle = `One-time downloads, cached afterwards: synthesizer ${TOOL_SIZE.yosys}, FPGA tools ${TOOL_SIZE.nextpnr} more.`
   const fsms = analysis.status === 'ok' ? analysis.analysis.fsms : undefined
   const hasClock = !!sim?.ports.some((p) => p.isClock)
   // Exactly the bits Step pulses: "clk", or "p[0]" when only part of a port is a clock.
@@ -1057,19 +573,8 @@ export function App() {
     if (lines.length) ed.revealLinesInCenterIfOutsideViewport(lines[0], lines[lines.length - 1])
   }, [selectionKey, monaco])
 
-  // Testbench problems: the last run's errors, else (as you type) the engine's parse errors.
-  const tbLiveErrors = useMemo<TbError[]>(() => {
-    if (!hasTestbenchRunner || !sim) return []
-    const p = parseTestbench(tbText, sim.ports)
-    return p.ok ? [] : p.errors
-  }, [tbText, sim])
-  const tbResult = tbRun?.outcome.gate ?? null
-  const tbErrors: TbError[] = tbResult && !tbResult.ok ? tbResult.errors : tbLiveErrors
-  const tbChecks = useMemo(() => (tbResult?.ok ? tbResult.checks : []), [tbResult])
-  const tbMismatch = tbRun?.outcome.mismatch ?? null
   /** For the FPGA status: placed but not simulatable (e.g. block RAM) counts as unavailable. */
   const placement = pnr.status === 'ok' && chip?.design.unsimulated ? 'unsimulated' : pnr.status
-  const tbMismatchCheck = tbMismatch ? tbChecks[tbMismatch.check] : undefined
 
   // Testbench editor: error underlines (like source errors) and ✓/✗ gutter marks per check line.
   useEffect(() => {
@@ -1119,27 +624,6 @@ export function App() {
         : []),
     ])
   }, [tbErrors, tbChecks, tbActiveLine, monaco, tbEditorReady])
-
-  const waveMarkers = useMemo<WaveMarker[]>(
-    () =>
-      tbRun && !tbRun.stale
-        ? tbChecks.flatMap((c, i) => {
-            // Samples pushed out of the history (long runs) have no marker.
-            const sample = checkSampleIndex(c, tbRun, sampleBase, trace)
-            if (sample === null) return []
-            return [
-              {
-                id: i,
-                sample,
-                pass: c.pass,
-                label: `${c.pass ? '✓' : '✗'} line ${c.line}: ${c.message ? `${c.message} — ` : ''}${describeCheck(c)}`,
-              },
-            ]
-          })
-        : [],
-    // `trace`: a new sample can push old ones out, which moves every index.
-    [tbRun, tbChecks, sampleBase, trace],
-  )
 
   const selectedInstInfo = useMemo(() => {
     if (!design || !selectedInst) return null
@@ -1337,7 +821,7 @@ export function App() {
         </button>
         <span className="toolbar-spacer" />
         {toolStatus.some((x) => x.state !== 'ready') && (
-          <span className="tool-status" title={toolsTitle}>
+          <span className="tool-status" title={TOOLS_TITLE}>
             {toolStatus
               .filter((x) => x.state !== 'ready')
               .map((x) => (
@@ -1379,7 +863,7 @@ export function App() {
           onParserChange={onPickFrontend}
           usedBadge={usedBadge}
           tools={toolStatus}
-          toolsTitle={toolsTitle}
+          toolsTitle={TOOLS_TITLE}
         >
           <div className="adv-row adv-keys">
             <span className="adv-label">Keys</span>
