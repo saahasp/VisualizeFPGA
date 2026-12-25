@@ -50,6 +50,18 @@ import { useLatest } from './useLatest.ts'
 import { useTestbenchRun } from './useTestbenchRun.ts'
 import { useTimeline } from './useTimeline.ts'
 import { useToolchain } from './useToolchain.ts'
+import {
+  BrandMark,
+  CheckIcon,
+  FocusIcon,
+  LinkIcon,
+  PauseIcon,
+  PlayIcon,
+  ResetIcon,
+  RewindIcon,
+  StepIcon,
+  UploadIcon,
+} from './toolbarIcons.tsx'
 import './App.css'
 
 type MonacoEditor = Parameters<OnMount>[0]
@@ -683,7 +695,10 @@ export function App() {
   return (
     <div className={`app${focusMode ? ' focus' : ''}`}>
       <header className="toolbar">
-        <span className="brand">FPGA Visualizer</span>
+        <span className="brand">
+          <BrandMark />
+          <span className="brand-name">FPGA Visualizer</span>
+        </span>
         <AboutSimulator />
         <select
           value={exampleName}
@@ -697,8 +712,9 @@ export function App() {
             </option>
           ))}
         </select>
-        <label className="btn">
-          Upload…
+        <label className="btn upload" title="Open a .sv / .v file from your computer">
+          <UploadIcon />
+          <span className="btn-label">Upload…</span>
           <input
             type="file"
             accept=".sv,.v,.svh,.vh"
@@ -719,7 +735,13 @@ export function App() {
           {busy ? (
             <>
               <span className="spinner" />{' '}
-              {downloadPct !== null ? `Loading Yosys ${downloadPct}%` : 'Synthesizing…'}
+              {downloadPct !== null ? (
+                <span>
+                  <span className="synth-long">Loading </span>Yosys {downloadPct}%
+                </span>
+              ) : (
+                'Synthesizing…'
+              )}
             </>
           ) : (
             'Synthesize'
@@ -727,11 +749,21 @@ export function App() {
         </button>
         <button
           type="button"
-          className="btn"
+          className={`btn copy${copied ? ' copied' : ''}`}
           onClick={() => void copyLink()}
           title="Copy a link to this design"
         >
-          {copied ? 'Copied ✓' : 'Copy link'}
+          {copied ? (
+            <>
+              <CheckIcon />
+              <span className="btn-label">Copied</span>
+            </>
+          ) : (
+            <>
+              <LinkIcon />
+              <span className="btn-label">Copy link</span>
+            </>
+          )}
         </button>
         <span className="sep" />
         <div className="seg" role="tablist" aria-label="View">
@@ -782,43 +814,68 @@ export function App() {
           </button>
         </div>
         <span className="sep" />
-        <button
-          type="button"
-          className="btn"
-          disabled={!sim || running}
-          onClick={() => perform({ t: 'step' })}
-          title={
-            clockBitNames.length > 0
-              ? `Step pulses ${clockBitNames.join(', ')} (1 then 0)`
-              : 'No clock input: Step only advances the cycle counter'
-          }
-        >
-          Step
-        </button>
-        {running ? (
-          <button type="button" className="btn" onClick={() => setRunning(false)}>
-            Pause
+        <div className="transport">
+          <button
+            type="button"
+            className="btn"
+            disabled={!sim || running}
+            onClick={() => perform({ t: 'step' })}
+            title={
+              clockBitNames.length > 0
+                ? `Step pulses ${clockBitNames.join(', ')} (1 then 0)`
+                : 'No clock input: Step only advances the cycle counter'
+            }
+          >
+            <StepIcon />
+            <span className="btn-label">Step</span>
           </button>
-        ) : (
-          <button type="button" className="btn" disabled={!sim || !hasClock} onClick={() => setRunning(true)}>
-            Run
+          {running ? (
+            <button
+              type="button"
+              className="btn on"
+              onClick={() => setRunning(false)}
+              title="Pause the clock"
+            >
+              <PauseIcon />
+              <span className="btn-label">Pause</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn"
+              disabled={!sim || !hasClock}
+              onClick={() => setRunning(true)}
+              title="Run the clock continuously"
+            >
+              <PlayIcon />
+              <span className="btn-label">Run</span>
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn"
+            disabled={!sim}
+            onClick={() => {
+              setRunning(false)
+              perform({ t: 'reset' })
+            }}
+            title="Reset the simulation to cycle 0"
+          >
+            <ResetIcon />
+            <span className="btn-label">Reset</span>
           </button>
-        )}
+        </div>
         <label className="speed" title="Clock speed while running">
-          <input type="range" min={1} max={30} value={hz} onChange={(e) => setHz(Number(e.target.value))} />
-          {hz} Hz
+          <input
+            type="range"
+            min={1}
+            max={30}
+            value={hz}
+            onChange={(e) => setHz(Number(e.target.value))}
+            style={{ '--pct': `${((hz - 1) / 29) * 100}%` } as React.CSSProperties}
+          />
+          <span className="speed-val">{hz} Hz</span>
         </label>
-        <button
-          type="button"
-          className="btn"
-          disabled={!sim}
-          onClick={() => {
-            setRunning(false)
-            perform({ t: 'reset' })
-          }}
-        >
-          Reset
-        </button>
         <span className="toolbar-spacer" />
         {toolStatus.some((x) => x.state !== 'ready') && (
           <span className="tool-status" title={TOOLS_TITLE}>
@@ -835,7 +892,8 @@ export function App() {
           className={`cycle${viewing !== null ? ' past' : ''}`}
           title={viewing !== null ? 'Viewing the past' : undefined}
         >
-          {viewing !== null && '⏪ '}cycle <b>{snap.cycle}</b>
+          {viewing !== null && <RewindIcon />}
+          <span className="cycle-label">cycle</span> <b>{snap.cycle}</b>
         </span>
         <button
           type="button"
@@ -850,7 +908,7 @@ export function App() {
           aria-label="Focus"
         >
           <span className="focus-icon" aria-hidden="true">
-            ⛶
+            <FocusIcon />
           </span>
           <span className="focus-text">Focus</span>
         </button>
