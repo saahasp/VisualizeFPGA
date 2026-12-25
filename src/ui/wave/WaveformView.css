@@ -1,53 +1,37 @@
+/* Waveform viewer — oscilloscope-style traces on the shared design tokens (src/index.css). */
 .wv-root {
+  /* Local tokens (waveform-only). */
+  --wv-ctl-h: 24px; /* compact toolbar controls inside the bottom panel */
+  --wv-names-w: 220px;
+  --wv-row-alt: rgb(255 255 255 / 1.8%);
+  --wv-row-hover: rgb(91 155 255 / 7%);
+  --wv-grid: rgb(255 255 255 / 3.5%);
+  --wv-bus-stroke: #5d9be0;
+  --wv-bus-fill: rgb(93 155 224 / 10%);
+  --wv-state-stroke: #a98be8;
+  --wv-state-fill: rgb(169 139 232 / 12%);
+
   position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: #0d1218;
-  color: #dbe4ee;
-  font: 12px system-ui;
+  background: var(--bg-1);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
 }
+
+/* ---------- Toolbar ---------- */
 .wv-toolbar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-bottom: 1px solid #1f2a36;
-}
-.wv-toolbar button,
-.wv-toolbar select {
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid #34475c;
-  border-radius: 5px;
-  background: #18212c;
-  color: #dbe4ee;
-  font: inherit;
-  cursor: pointer;
-}
-.wv-toolbar button:hover:not(:disabled) {
-  background: #223247;
-}
-.wv-toolbar button:disabled {
-  opacity: 0.45;
-}
-.wv-toolbar .wv-on {
-  color: #ff6b6b;
-  border-color: #6b3a3a;
-}
-.wv-title {
-  font-weight: 700;
-  white-space: nowrap;
-}
-.wv-dim {
-  color: #6b7c8e;
-}
-.wv-toolbar > .wv-dim {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  gap: var(--sp-2);
+  min-height: calc(var(--wv-ctl-h) + 2 * var(--sp-1));
+  padding: var(--sp-1) var(--sp-2);
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--line-1);
+  box-sizing: border-box;
 }
 .wv-toolbar > * {
   flex-shrink: 0;
@@ -56,20 +40,159 @@
 .wv-toolbar > .wv-spacer {
   flex-shrink: 1;
 }
+.wv-dim {
+  color: var(--text-3);
+}
+.wv-toolbar > .wv-dim {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wv-toolbar > .wv-caption {
+  font-size: var(--fs-xs);
+  color: var(--text-4);
+  cursor: help;
+}
 .wv-spacer {
   flex: 1;
 }
+
+.wv-toolbar button,
+.wv-toolbar select {
+  height: var(--wv-ctl-h);
+  padding: 0 var(--sp-2);
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-3);
+  box-shadow: var(--inset-top);
+  color: var(--text-1);
+  font: inherit;
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.wv-toolbar select {
+  padding-right: var(--sp-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+.wv-toolbar button:hover:not(:disabled),
+.wv-toolbar select:hover {
+  background: var(--bg-4);
+  border-color: var(--line-4);
+}
+.wv-toolbar button:active:not(:disabled) {
+  background: var(--bg-5);
+}
+.wv-toolbar button:disabled {
+  color: var(--text-4);
+  background: var(--bg-2);
+  border-color: var(--line-2);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Zoom −/+/Fit as one segmented control. */
+.wv-seg {
+  display: inline-flex;
+}
+.wv-toolbar .wv-seg > button {
+  border-radius: 0;
+  min-width: var(--wv-ctl-h);
+  padding: 0 var(--sp-2);
+}
+.wv-toolbar .wv-seg > button + button {
+  margin-left: -1px;
+}
+.wv-toolbar .wv-seg > button:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+.wv-toolbar .wv-seg > button:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.wv-toolbar .wv-seg > button:hover,
+.wv-toolbar .wv-seg > button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* Live: a dot that pulses red while the cursor follows the latest sample. */
+.wv-toolbar .wv-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+}
+.wv-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--text-4);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.wv-toolbar .wv-live.wv-on {
+  color: var(--err-text);
+  background: var(--err-soft);
+  border-color: rgb(255 92 108 / 40%);
+}
+.wv-toolbar .wv-live.wv-on:hover {
+  background: rgb(255 92 108 / 20%);
+  border-color: rgb(255 92 108 / 60%);
+}
+.wv-live.wv-on .wv-live-dot {
+  background: var(--err);
+  animation: wv-pulse 1.6s var(--ease-out) infinite;
+}
+@keyframes wv-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(255 92 108 / 60%);
+  }
+  70% {
+    box-shadow: 0 0 0 5px rgb(255 92 108 / 0%);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 92 108 / 0%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wv-live.wv-on .wv-live-dot {
+    animation: none;
+  }
+}
+
+/* ---------- Ruler ---------- */
 .wv-ruler-row {
   display: flex;
-  border-bottom: 1px solid #1f2a36;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--line-2);
 }
 .wv-names-head {
   flex: none;
-  width: 220px;
-  padding: 3px 8px;
-  color: #6b7c8e;
-  font-size: 11px;
-  border-right: 1px solid #1f2a36;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--wv-names-w);
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  box-sizing: border-box;
+  border-right: 1px solid var(--line-2);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+.wv-names-head-val {
+  font-family: var(--font-mono);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-4);
 }
 .wv-ruler,
 .wv-waves {
@@ -78,15 +201,38 @@
   touch-action: none;
 }
 .wv-tick {
-  stroke: #34475c;
+  stroke: var(--line-2);
+  shape-rendering: crispEdges;
+}
+.wv-tick-label {
+  stroke: var(--line-3);
 }
 .wv-tick-text {
-  font:
-    10px ui-monospace,
-    Menlo,
-    monospace;
-  fill: #7f93a8;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--text-3);
 }
+
+/* Cursor flag on the ruler (sample number). */
+.wv-cflag {
+  pointer-events: none;
+}
+.wv-cflag-box {
+  fill: var(--sig-highlight);
+}
+.wv-cflag-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  fill: var(--bg-0);
+}
+.wv-cflag-past .wv-cflag-box {
+  fill: var(--accent-hover);
+}
+
+/* ---------- Body ---------- */
 .wv-body {
   flex: 1;
   min-height: 0;
@@ -96,59 +242,116 @@
 }
 .wv-names {
   flex: none;
-  width: 220px;
-  border-right: 1px solid #1f2a36;
+  width: var(--wv-names-w);
+  background: var(--bg-2);
+  border-right: 1px solid var(--line-2);
 }
 .wv-name {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 4px 0 2px;
-  border-bottom: 1px solid #161e27;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-1) 0 2px;
+  border-bottom: 1px solid var(--line-1);
   box-sizing: border-box;
-  font:
-    12px ui-monospace,
-    Menlo,
-    monospace;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
   cursor: grab;
+  transition: background var(--dur-fast) var(--ease-out);
 }
-.wv-name:hover {
-  background: #141c25;
+.wv-name:active {
+  cursor: grabbing;
+}
+.wv-row-odd {
+  background-image: linear-gradient(var(--wv-row-alt), var(--wv-row-alt));
+}
+.wv-name.wv-row-hover {
+  background-color: var(--wv-row-hover);
 }
 .wv-grip {
-  color: #3a4a5c;
+  width: 10px;
+  flex: none;
+  color: var(--text-4);
   font-size: 10px;
+  letter-spacing: -2px;
+  opacity: 0.5;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.wv-name:hover .wv-grip {
+  opacity: 1;
 }
 .wv-label {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text-1);
 }
-.wv-kind-input .wv-label {
-  color: #9cc7f5;
+.wv-width {
+  margin-left: 1px;
+  color: var(--text-4);
 }
-.wv-kind-output .wv-label {
-  color: #f3d6a4;
+/* Signal kind: a small tick before the name (input blue, output amber, internal violet). */
+.wv-kind-input,
+.wv-kind-output,
+.wv-kind-internal {
+  box-shadow: inset 2px 0 0 var(--wv-kind);
+}
+.wv-kind-input {
+  --wv-kind: var(--sig-clock);
+}
+.wv-kind-output {
+  --wv-kind: var(--warn);
+}
+.wv-kind-internal {
+  --wv-kind: var(--sig-z);
 }
 .wv-kind-internal .wv-label {
-  color: #c9b6f2;
+  color: var(--text-2);
 }
 .wv-val {
   min-width: 34px;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   text-align: right;
-  font-weight: 700;
-  color: #e7eef5;
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-1);
+}
+.wv-val-1 {
+  color: var(--sig-1);
+}
+.wv-val-0 {
+  color: var(--text-3);
+}
+.wv-val-x {
+  color: var(--sig-x);
 }
 .wv-hide {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
   border: none;
+  border-radius: var(--radius-sm);
   background: none;
-  color: #4b5d71;
-  cursor: pointer;
+  color: var(--text-3);
   font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
   visibility: hidden;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.wv-name:hover .wv-hide {
+.wv-hide:hover {
+  background: var(--bg-5);
+  color: var(--text-1);
+}
+.wv-name:hover .wv-hide,
+.wv-hide:focus-visible {
   visibility: visible;
 }
 .wv-scroll {
@@ -157,104 +360,153 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
+
+/* ---------- Traces ---------- */
+.wv-row-bg {
+  fill: var(--wv-row-alt);
+}
+.wv-row-bg-hover {
+  fill: var(--wv-row-hover);
+}
 .wv-grid {
-  stroke: #161e27;
+  stroke: var(--line-1);
+  shape-rendering: crispEdges;
+}
+.wv-vgrid {
+  stroke: var(--wv-grid);
+  shape-rendering: crispEdges;
 }
 .wv-bit {
   fill: none;
-  stroke: #3ee07a;
+  stroke: var(--sig-1);
   stroke-width: 1.5;
+  stroke-linejoin: miter;
+  stroke-linecap: square;
 }
 .wv-high {
-  fill: #3ee07a18;
+  fill: rgb(62 224 122 / 9%);
+}
+.wv-bit-clock {
+  stroke: var(--sig-clock);
+}
+.wv-high-clock {
+  fill: rgb(156 199 245 / 8%);
+}
+.wv-hatch-line {
+  stroke: var(--sig-x);
+  stroke-width: 1.5;
+  stroke-opacity: 0.45;
 }
 .wv-x {
-  fill: #ff556644;
-  stroke: #ff5566;
+  fill: url(#wv-hatch);
+  stroke: var(--sig-x);
   stroke-width: 1;
 }
 .wv-bus {
-  fill: #19324d;
-  stroke: #5d9be0;
-  stroke-width: 1;
+  fill: var(--wv-bus-fill);
+  stroke: var(--wv-bus-stroke);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
 }
 .wv-bus-state {
-  fill: #2e2347;
-  stroke: #a98be8;
+  fill: var(--wv-state-fill);
+  stroke: var(--wv-state-stroke);
 }
 .wv-bus-x {
-  fill: #ff556633;
-  stroke: #ff5566;
+  fill: url(#wv-hatch);
+  stroke: var(--sig-x);
 }
 .wv-bus-text {
-  font:
-    11px ui-monospace,
-    Menlo,
-    monospace;
-  fill: #e7eef5;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  fill: var(--text-1);
   pointer-events: none;
 }
+.wv-edge {
+  fill: var(--sig-highlight);
+  stroke: var(--bg-1);
+  stroke-width: 0.75;
+}
+
+/* Cursor: sharp amber line while live, accent blue when parked in the past. */
 .wv-cursor {
-  stroke: #ffc94d;
-  stroke-width: 1.5;
+  stroke: var(--sig-highlight);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
   pointer-events: none;
 }
+.wv-cursor-past {
+  stroke: var(--accent-hover);
+}
+
 .wv-empty {
   position: absolute;
-  left: 230px;
-  top: 60px;
-  color: #6b7c8e;
+  left: calc(var(--wv-names-w) + var(--sp-3));
+  top: 64px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
   pointer-events: none;
 }
 
-/* Phase 6: instance groups */
+/* ---------- Instance groups ---------- */
 .wv-group {
-  cursor: pointer;
-  color: #cfe0f3;
-  font-weight: 600;
-  background: #1a2533;
   gap: 6px;
+  background: var(--bg-3);
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
 }
-.wv-group:hover {
-  background: #223247;
+.wv-group.wv-row-odd {
+  background-image: none;
+}
+.wv-group:hover,
+.wv-group.wv-row-hover {
+  background-color: var(--bg-4);
+  color: var(--text-1);
+}
+.wv-group .wv-label {
+  color: inherit;
 }
 .wv-group-arrow {
   width: 12px;
-  color: #8fa3b8;
+  color: var(--text-3);
+  text-align: center;
+}
+.wv-group-count {
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-5);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: var(--fw-medium);
+  line-height: 16px;
 }
 .wv-group-band {
-  fill: #1a2533;
+  fill: var(--bg-3);
 }
-.wv-cursor-past {
-  stroke: #6fb7ff;
-  stroke-width: 2;
-}
+
+/* ---------- Testbench markers ---------- */
 .wv-marker {
   cursor: pointer;
-  stroke: #0d1520;
+  stroke: var(--bg-1);
   stroke-width: 1;
 }
 .wv-marker-pass {
-  fill: #3fbf6f;
+  fill: var(--ok);
 }
 .wv-marker-fail {
-  fill: #ff5c6c;
+  fill: var(--err);
 }
 .wv-marker:hover {
-  stroke: #fff;
+  stroke: var(--text-1);
 }
 .wv-marker-line {
-  stroke: #ff5c6c;
-  stroke-opacity: 0.35;
+  stroke: var(--err);
+  stroke-opacity: 0.4;
   stroke-dasharray: 3 3;
   pointer-events: none;
-}
-.wv-toolbar > .wv-caption {
-  font-size: 11px;
-  font-style: italic;
-}
-.wv-edge {
-  fill: #ffd166;
-  stroke: #0d1218;
-  stroke-width: 0.75;
 }

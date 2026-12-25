@@ -2,7 +2,6 @@
 // drawn), draggable cursor with values, follow-latest, reorder (drag names) / hide, Export VCD.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { HierarchyNode, Trace, WaveformViewProps } from '../../shared/types.ts'
-import { valueColor, WIRE_COLORS } from '../render/index.ts'
 import {
   bitPath,
   bitSegments,
@@ -19,6 +18,8 @@ import { waveRows } from './groups.ts'
 import './WaveformView.css'
 
 const ROW_H = 24
+const RULER_H = 22
+const FLAG_H = 14
 const MIN_PX = 0.5
 const MAX_PX = 80
 
@@ -65,6 +66,8 @@ export function WaveformView({
   const [radix, setRadix] = useState<Radix>('hex')
   const [scrollLeft, setScrollLeft] = useState(0)
   const [vw, setVw] = useState(600)
+  // Purely visual: the row under the pointer is highlighted in both the name column and the trace.
+  const [hoverRow, setHoverRow] = useState<number | null>(null)
   // Order/hidden belong to one signal list; a new design starts with the defaults.
   const [lay, setLay] = useState<Layout>({ signals: null, order: [], hidden: new Set(), closed: new Set() })
   const fresh = lay.signals === trace.signals
@@ -190,7 +193,6 @@ export function WaveformView({
   return (
     <div className="wv-root">
       <div className="wv-toolbar">
-        <span className="wv-title">Waveforms</span>
         <span className="wv-dim">
           {n} sample{n === 1 ? '' : 's'}
           {sample ? ` · cursor #${cur} (cycle ${sample.cycle})` : ''}
@@ -208,15 +210,17 @@ export function WaveformView({
           {hasClock ? '; clock edges drawn synthetically' : ''}
         </span>
         <span className="wv-spacer" />
-        <button type="button" onClick={() => zoomTo(px / 1.5)} title="Zoom out (Ctrl+wheel)">
-          −
-        </button>
-        <button type="button" onClick={() => zoomTo(px * 1.5)} title="Zoom in (Ctrl+wheel)">
-          +
-        </button>
-        <button type="button" onClick={() => zoomTo(vw / Math.max(n, 1), 0)} title="Fit all samples">
-          Fit
-        </button>
+        <span className="wv-seg">
+          <button type="button" onClick={() => zoomTo(px / 1.5)} title="Zoom out (Ctrl+wheel)">
+            −
+          </button>
+          <button type="button" onClick={() => zoomTo(px * 1.5)} title="Zoom in (Ctrl+wheel)">
+            +
+          </button>
+          <button type="button" onClick={() => zoomTo(vw / Math.max(n, 1), 0)} title="Fit all samples">
+            Fit
+          </button>
+        </span>
         <select value={radix} onChange={(e) => setRadix(e.target.value as Radix)} title="Bus value format">
           <option value="hex">hex</option>
           <option value="dec">dec</option>
@@ -224,11 +228,12 @@ export function WaveformView({
         </select>
         <button
           type="button"
-          className={following ? 'wv-on' : ''}
+          className={`wv-live${following ? ' wv-on' : ''}`}
           onClick={() => onCursorChange?.(n - 1)}
           title="Follow the latest sample"
         >
-          ● Live
+          <span className="wv-live-dot" aria-hidden="true" />
+          Live
         </button>
         {hidden.size > 0 && (
           <select
@@ -259,28 +264,48 @@ export function WaveformView({
       </div>
 
       <div className="wv-ruler-row">
-        <div className="wv-names-head">signal</div>
-        <svg className="wv-ruler" width={vw} height={20} {...scrubHandlers}>
+        <div className="wv-names-head">
+          <span>signal</span>
+          <span className="wv-names-head-val">{radix}</span>
+        </div>
+        <svg className="wv-ruler" width={vw} height={RULER_H} {...scrubHandlers}>
           <g transform={`translate(${-scrollLeft},0)`}>
             {ticks.map((t) => (
               <g key={t.x}>
-                <line x1={t.x} x2={t.x} y1={t.major ? 8 : 14} y2={20} className="wv-tick" />
+                <line
+                  x1={t.x + 0.5}
+                  x2={t.x + 0.5}
+                  y1={t.label ? 4 : t.major ? 14 : 17}
+                  y2={RULER_H}
+                  className={t.label ? 'wv-tick wv-tick-label' : 'wv-tick'}
+                />
                 {t.label && (
-                  <text x={t.x + 3} y={11} className="wv-tick-text">
+                  <text x={t.x + 4} y={12} className="wv-tick-text">
                     {t.label}
                   </text>
                 )}
               </g>
             ))}
           </g>
-          {cursorX !== null && <line x1={cursorX} x2={cursorX} y1={0} y2={20} className="wv-cursor" />}
+          {cursorX !== null && (
+            <>
+              <line
+                x1={cursorX}
+                x2={cursorX}
+                y1={0}
+                y2={RULER_H}
+                className={`wv-cursor${following ? '' : ' wv-cursor-past'}`}
+              />
+              {sample && <CursorFlag x={cursorX} width={vw} text={`#${cur}`} past={!following} />}
+            </>
+          )}
           <g transform={`translate(${-scrollLeft},0)`}>
             {visibleMarkers.map((m) => {
               const x = m.sample * px + px / 2
               return (
                 <path
                   key={m.id}
-                  d={`M${x - 5},4 L${x + 5},4 L${x},13 Z`}
+                  d={`M${x - 5},${RULER_H - 11} L${x + 5},${RULER_H - 11} L${x},${RULER_H - 2} Z`}
                   className={`wv-marker ${m.pass ? 'wv-marker-pass' : 'wv-marker-fail'}`}
                   onPointerDown={(e) => {
                     e.stopPropagation()
@@ -296,20 +321,22 @@ export function WaveformView({
       </div>
 
       <div className="wv-body">
-        <div className="wv-names">
-          {rows.map((r) => {
+        <div className="wv-names" onPointerLeave={() => setHoverRow(null)}>
+          {rows.map((r, row) => {
+            const rowCls = `${row % 2 ? ' wv-row-odd' : ''}${row === hoverRow ? ' wv-row-hover' : ''}`
             if (r.kind === 'group')
               return (
                 <div
                   key={`g:${r.path}`}
-                  className="wv-name wv-group"
+                  className={`wv-name wv-group${rowCls}`}
+                  onPointerEnter={() => setHoverRow(row)}
                   style={{ height: ROW_H, paddingLeft: 4 + r.depth * 12 }}
                   onClick={() => toggleGroup(r.path)}
                   title={`${r.title} — ${r.count} signal${r.count === 1 ? '' : 's'}; click to ${r.open ? 'collapse' : 'expand'}`}
                 >
                   <span className="wv-group-arrow">{r.open ? '▾' : '▸'}</span>
                   <span className="wv-label">{r.title}</span>
-                  <span className="wv-dim">{r.count}</span>
+                  <span className="wv-group-count">{r.count}</span>
                 </div>
               )
             const si = r.si
@@ -319,8 +346,9 @@ export function WaveformView({
             return (
               <div
                 key={s.name}
-                className={`wv-name wv-kind-${s.kind}`}
+                className={`wv-name wv-kind-${s.kind}${rowCls}`}
                 style={{ height: ROW_H, paddingLeft: r.depth ? 4 + r.depth * 12 : undefined }}
+                onPointerEnter={() => setHoverRow(row)}
                 draggable
                 onDragStart={() => (dragFrom.current = si)}
                 onDragOver={(e) => e.preventDefault()}
@@ -330,17 +358,10 @@ export function WaveformView({
                 <span className="wv-grip">⋮⋮</span>
                 <span className="wv-label">
                   {r.label}
-                  {s.width > 1 && <span className="wv-dim">[{s.width - 1}:0]</span>}
+                  {s.width > 1 && <span className="wv-width">[{s.width - 1}:0]</span>}
                 </span>
                 <span
-                  className="wv-val"
-                  style={{
-                    color: v?.includes('x')
-                      ? WIRE_COLORS.x
-                      : v && s.width === 1
-                        ? valueColor(v[0])
-                        : undefined,
-                  }}
+                  className={`wv-val${v?.includes('x') ? ' wv-val-x' : v && s.width === 1 ? ` wv-val-${v[0]}` : ''}`}
                 >
                   {text}
                 </span>
@@ -368,8 +389,49 @@ export function WaveformView({
               height={height}
               style={{ position: 'sticky', left: 0 }}
               {...scrubHandlers}
+              onPointerMove={(e) => {
+                scrubHandlers.onPointerMove(e)
+                const row = Math.floor((e.clientY - e.currentTarget.getBoundingClientRect().top) / ROW_H)
+                setHoverRow(row >= 0 && row < rows.length ? row : null)
+              }}
+              onPointerLeave={() => setHoverRow(null)}
             >
+              <defs>
+                <pattern
+                  id="wv-hatch"
+                  width="6"
+                  height="6"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <line x1="0" y1="0" x2="0" y2="6" className="wv-hatch-line" />
+                </pattern>
+              </defs>
+              {rows.map((_, row) =>
+                row % 2 || row === hoverRow ? (
+                  <rect
+                    key={`bg${row}`}
+                    x={0}
+                    y={row * ROW_H}
+                    width={vw}
+                    height={ROW_H}
+                    className={row === hoverRow ? 'wv-row-bg wv-row-bg-hover' : 'wv-row-bg'}
+                  />
+                ) : null,
+              )}
               <g transform={`translate(${-scrollLeft},0)`}>
+                {ticks
+                  .filter((t) => t.label)
+                  .map((t) => (
+                    <line
+                      key={`v${t.x}`}
+                      x1={t.x + 0.5}
+                      x2={t.x + 0.5}
+                      y1={0}
+                      y2={height}
+                      className="wv-vgrid"
+                    />
+                  ))}
                 {rows.map((r, row) =>
                   r.kind === 'group' ? (
                     <rect
@@ -454,7 +516,7 @@ function Row({
         {segs
           .filter((s) => s.v === 'x')
           .map((s) => (
-            <rect key={s.x0} x={s.x0} y={top + 5} width={s.x1 - s.x0} height={ROW_H - 10} className="wv-x" />
+            <rect key={s.x0} x={s.x0} y={top + 3} width={s.x1 - s.x0} height={ROW_H - 6} className="wv-x" />
           ))}
         {segs
           .filter((s) => s.v === 1)
@@ -465,10 +527,10 @@ function Row({
               y={top + 3}
               width={s.x1 - s.x0}
               height={ROW_H - 6}
-              className="wv-high"
+              className={sig.clock ? 'wv-high wv-high-clock' : 'wv-high'}
             />
           ))}
-        <path d={bitPath(segs, top, ROW_H)} className="wv-bit" />
+        <path d={bitPath(segs, top, ROW_H)} className={sig.clock ? 'wv-bit wv-bit-clock' : 'wv-bit'} />
         {sig.clock &&
           px >= 6 &&
           clockEdges(segs, sig.clock)
@@ -510,6 +572,33 @@ function Row({
           </g>
         )
       })}
+    </g>
+  )
+}
+
+/** Small value tag pinned to the cursor line; flips to the left side near the right edge. */
+function CursorFlag({
+  x,
+  y = (RULER_H - FLAG_H) / 2,
+  width,
+  text,
+  past,
+}: {
+  x: number
+  y?: number
+  width: number
+  text: string
+  past?: boolean
+}) {
+  const w = Math.max(14, text.length * 6.6 + 8)
+  const left = x + 4 + w > width
+  const fx = left ? x - 4 - w : x + 4
+  return (
+    <g className={`wv-cflag${past ? ' wv-cflag-past' : ''}`}>
+      <rect x={fx} y={y} width={w} height={FLAG_H} rx={3} className="wv-cflag-box" />
+      <text x={fx + w / 2} y={y + FLAG_H / 2 + 3.5} textAnchor="middle" className="wv-cflag-text">
+        {text}
+      </text>
     </g>
   )
 }
